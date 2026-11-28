@@ -1,0 +1,22 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="HoReCa One Experimental Lab" Manufacturer="Aghanya Devanya Enterprises" Version="0.4.0" UpgradeCode="BAFB6111-B502-46D0-BF4A-20C53572F856" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer experimental build is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LabPrograms" Name="HoReCaOneUILab">
+        <Directory Id="INSTALLFOLDER" Name="Application">
+          <Component Id="LabExecutable" Guid="*" Bitness="always64">
+            <File Id="LabExe" Source="dist\HoReCaOneLab.exe" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="LabShortcut" Guid="*" Bitness="always64">
+        <Shortcut Id="StartLab" Name="HoReCa One Experimental Lab" Target="[INSTALLFOLDER]HoReCaOneLab.exe" WorkingDirectory="INSTALLFOLDER"/>
+        <RegistryValue Root="HKCU" Key="Software\AghanyaDevanya\HoReCaOneUILab" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Main" Title="HoReCa One Experimental Lab" Level="1"><ComponentRef Id="LabExecutable"/><ComponentRef Id="LabShortcut"/></Feature>
+  </Package>
+</Wix>
