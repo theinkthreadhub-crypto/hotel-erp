@@ -1216,7 +1216,10 @@ export class SetuHotel extends DurableObject {
     }
     // Hotel without a counter PC (made in Super Admin, used on phones): its licence is the cloud period, set only
     // here (the cloud's clock decides; phones never write it)
-    if(a.plan !== 'counter'){
+    // A hotel made in Super Admin that later got a Main Counter PC: the counter keeps its own licence copy. Writing the
+    // cloud period over it on every save made each counter save "changed" again: the counter and the cloud then saved
+    // back and forth without pause (thousands of requests a minute)
+    if(a.plan !== 'counter' && !a.counterSaveAt){
       const paidTs = (a.paidUntil && a.paidUntil > Date.now()) ? a.paidUntil : (a.status === 'active' ? (Date.now() + 365 * DAY) : a.paidUntil);
       const sub = { validUntil: a.lifetime ? '2099-12-31' : istDay(paidTs || (Date.now() + 30 * DAY)), isLifetime: !!a.lifetime, cloud: true,
         planName: a.lifetime ? 'Lifetime (HoReCa One Cloud)' : 'HoReCa One Cloud', status: a.lifetime ? 'lifetime' : 'active' };
@@ -1247,8 +1250,11 @@ export class SetuHotel extends DurableObject {
     const off = Object.keys(FEATURES).filter(k => !view.features[k]).flatMap(k => FEATURES[k].keys);
     if(off.length && this.meta.version){
       const old = JSON.parse(this.data()) || {};
+      // An empty list / map where the stored copy has none is the same thing (the SQLite counter always sends them):
+      // counting it as a change made the counter and the cloud save back and forth without pause
+      const blank = v => v == null || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
       off.forEach(k => {
-        if(same(d[k], old[k])) return;
+        if(same(d[k], old[k]) || (blank(d[k]) && blank(old[k]))) return;
         if(k in old) d[k] = old[k]; else delete d[k];
         changed = true;
       });

@@ -5641,6 +5641,7 @@ function save(){
     // LAN/desktop mode: the main-counter PC keeps the database on disk
     SRV.edits++;
     SRV.dirty = true;
+    SRV.lastSave = Date.now();   // smart QR: a save means the restaurant is busy
     try{ connMarkSaving(); }catch(e){}
     clearTimeout(SRV.timer);
     SRV.timer = setTimeout(srvPush, 150);
@@ -19994,6 +19995,21 @@ async function qrApi(path, body){
 }
 // Accepted (on any device) but not in this hotel's data yet, for over a minute: the device stopped half-way
 const qrStuck = () => qrNativeMode() ? [] : (QRS && QRS.orders || []).filter(o => o.status === 'accepted' && !D.qrDone.includes(o.id) && Date.now() - (o.decided || 0) > 60000);
+// Smart QR: how often the cloud is asked. Busy (a table running, an order / call waiting, a save in the last 15 min) =
+// fast; quiet (15–60 min) = 10 s; idle (> 1 hour) = 30 s. A new order or call makes it busy again at once.
+let QR_ACT = Date.now();
+function qrBusy(){
+  try{
+    if(Object.values(D.kaccha || {}).some(k => k && Array.isArray(k.items) && k.items.length)) return true;
+    if(typeof QRS === 'object' && QRS && ((QRS.orders || []).some(o => o.status === 'pending') || (QRS.calls || []).length)) return true;
+  }catch(e){}
+  return false;
+}
+function qrPace(fast){
+  if(qrBusy()) QR_ACT = Date.now();
+  const age = Date.now() - Math.max(QR_ACT, typeof SRV === 'object' && SRV.lastSave || 0);
+  return age < 900000 ? fast : age < 3600000 ? 10000 : 30000;
+}
 async function qrPoll(){
   clearTimeout(qrPoll.t);
   let next = 120000;
@@ -20001,7 +20017,8 @@ async function qrPoll(){
     if(qrReady() && qrNativeMode()){
       // Source of truth: counter's durable inbound staging queue. Do not
       // re-add cloud orders to D.kaccha; the inbound receiver alone does that.
-      const response = await srvFetch('/api/q/inbound-qr?status=pending&limit=100');
+      // busy=1 tells the counter program to keep its cloud checks fast (a table is running here)
+      const response = await srvFetch('/api/q/inbound-qr?status=pending&limit=100' + (qrBusy() ? '&busy=1' : ''));
       if(!response.ok) throw new Error('Local QR inbox: HTTP ' + response.status);
       const queue = await response.json();
       QR_NATIVE_ROWS = (queue.rows || []).map(o => ({
@@ -20015,21 +20032,23 @@ async function qrPoll(){
       QRS = {on: true, auto: false, localNative: true,
              orders: QR_NATIVE_ROWS, calls: QR_NATIVE_CALLS};
       QR_ERR = '';
-      next = 2500;   // this PC's own inbox: cheap to read often, so a guest order shows within seconds
+      next = 2500;   // this PC's own inbox (no internet request): cheap to read often, so a guest order shows within seconds
       const fresh = QR_NATIVE_ROWS.filter(o => !QR_SEEN.has(o.id));
       fresh.forEach(o => QR_SEEN.add(o.id));
       if(fresh.length){
+        QR_ACT = Date.now();
         playOrderChime();
         toast('New QR order: Table ' + fresh[0].tbl);
         if(!isModal() || $('#qr-panel')) qrPanel();
       }
       // Guest service calls still come from cloud. This is non-blocking:
       // an internet outage must never prevent viewing the local QR inbox.
-      if(Date.now() - QR_NATIVE_CALLS_AT > 5000){
+      if(Date.now() - QR_NATIVE_CALLS_AT > qrPace(5000)){
         QR_NATIVE_CALLS_AT = Date.now();
         qrApi('state').then(remote => {
           if(!qrNativeMode()) return;
           QR_NATIVE_CALLS = Array.isArray(remote.calls) ? remote.calls : [];
+          if(QR_NATIVE_CALLS.some(c => !QR_SEEN.has('call:' + c.id))){ QR_ACT = Date.now(); QR_NATIVE_CALLS.forEach(c => QR_SEEN.add('call:' + c.id)); }
           if(QRS && QRS.localNative) QRS.calls = QR_NATIVE_CALLS;
           qrCallAlert(QR_NATIVE_CALLS);
           qrPill();
@@ -20038,9 +20057,10 @@ async function qrPoll(){
     }else if(qrReady()){
       QRS = await qrApi('state'); QR_ERR = '';
       if(QRS.on){
-        next = 3000;
         const fresh = QRS.orders.filter(o => o.status === 'pending' && !QR_SEEN.has(o.id));
         fresh.forEach(x => QR_SEEN.add(x.id));
+        if(fresh.length || (QRS.calls || []).some(c => !QR_SEEN.has('call:' + c.id))){ QR_ACT = Date.now(); (QRS.calls || []).forEach(c => QR_SEEN.add('call:' + c.id)); }
+        next = qrPace(3000);
         qrCallAlert(QRS.calls);
         if(fresh.length){
           playOrderChime();

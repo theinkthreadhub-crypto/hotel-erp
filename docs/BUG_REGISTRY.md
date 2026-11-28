@@ -48,6 +48,7 @@
 | **BUG-0042** | Reports Said "Hotel counter has never synchronized" for Hotels Without a Counter PC and for JSON Counters | P2 (Medium) | RESOLVED | CHG-0059 | `tests/web_qr_daybook_e2e.cjs` [R1, R2] |
 | **BUG-0043** | Menu Cards Stretched to the Whole Box When a Category Had One Row (Thali Looked Huge) | P3 (Low) | RESOLVED | CHG-0059 | `tests/web_qr_daybook_e2e.cjs` [M] |
 | **BUG-0044** | Table QR: One Failed Check Paused Orders for 2 Minutes; Auto-Accept Cooked a Table's First Order; Weak Fake-Order Limits | **P1 (High)** | RESOLVED | CHG-0059 | `tests/web_qr_daybook_e2e.cjs` [Q1–Q7] |
+| **BUG-0045** | Counter and Cloud Saved Back and Forth Without Pause (13,000–14,000 Requests a Minute): Super Admin Hotel With a Counter; SQLite Counter With a Module Off | **P0 (Critical, cost)** | RESOLVED | CHG-0060 | `tests/smart_qr_pace_e2e.cjs` |
 
 ---
 
@@ -416,4 +417,8 @@
 ### BUG-0044: Table QR Speed, Bridge and Fake Orders
 - **Evidence (test [Q*]):** a single failed check of the counter's QR inbox waited 2 minutes before the next one; the counter checked every 6 s and the SQLite counter fetched from the cloud every 5 s; with "auto-accept" on, any order (also one sent from outside the hotel with a shared photo of the QR) was accepted and sent to the kitchen; up to 5 waiting orders per table and 50 of an item were allowed, with no order-value limit.
 - **Fix:** a failed check is retried in 5 s; the counter checks its inbox every 2.5 s (3 s from the cloud) and the SQLite counter fetches every 2.5 s (order on the counter in 1–2.3 s in the test); the guest page refreshes every 3 s while an order waits; a table's first order always waits for the staff (auto-accept only adds to a running table); at most 3 waiting orders and 12 orders in 30 minutes per table, 3 refused orders in 30 minutes stop the table, at most 20 of an item, orders above ₹5,000 (Settings `qrMaxOrder`) go through the staff.
+
+### BUG-0045: Endless Save Loop Between the Counter and the Cloud
+- **Evidence (`tests/smart_qr_pace_e2e.cjs`, request counter in front of a local Worker; same on the code live before today):** a counter linked to a hotel made in Super Admin (plan not "counter") sent `GET /api/version`, `GET /api/db`, `POST /api/db` about 14,000 times a minute: every save had the cloud write its own licence period over the counter's copy (and remove `lastSeen`), the save came back "changed", the counter merged its copy back and saved again. A SQLite counter looped the same way when a module was off (Online orders, Outlets): it always sends empty `onlineOrders` / `outlets`, the cloud removed them as "off" and called it a change. On Cloudflare this uses up the request allowance and slows everything that shares it (Table QR, sync).
+- **Fix:** the cloud sets the licence period only for a hotel without a Main Counter PC (no counter save yet); an empty list / map is the same as none for modules that are off. Now 24 requests a minute (JSON) and 54 (SQLite) while busy.
 

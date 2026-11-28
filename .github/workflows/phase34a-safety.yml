@@ -117,6 +117,8 @@ jobs:
         run: SETU_REQUIRE_WRANGLER=1 node tests/wa_credits_counter_e2e.cjs
       - name: Website sign-in, Reports warning, menu cards, Table QR speed and fake-order guards, Day Book to Owner (both engines)
         run: SETU_REQUIRE_WRANGLER=1 node tests/web_qr_daybook_e2e.cjs
+      - name: Smart QR pace (fast when busy, slow when idle) and no endless save loop with the cloud (both engines)
+        run: SETU_REQUIRE_WRANGLER=1 node tests/smart_qr_pace_e2e.cjs
 
   windows-counter-smoke:
     name: Windows EXE isolated counter smoke

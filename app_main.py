@@ -2992,7 +2992,8 @@ class CloudSync:
     def _loop(self):
         last_try = 0
         while True:
-            self.wake.wait(5 if self.status.get('ok') is not False else 20)
+            # A save here wakes this at once; the wait only paces how often cloud-side changes are looked for
+            self.wake.wait(pace(5, 15, 60) if self.status.get('ok') is not False else 20)
             woken = self.wake.is_set()
             self.wake.clear()
             if getattr(self.store, 'sync_blocked', None):
@@ -3737,6 +3738,8 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                     return self.send_json(403, {'error': 'manager only'})
                 if path[7:] == 'inbound-qr' and not self.role():
                     return self.send_json(401, {'error': 'staff login required'})
+                if path[7:] == 'inbound-qr' and qs.pop('busy', '') == '1':
+                    mark_activity()   # the counter screen has a running table: keep QR checks fast
                 try:
                     res = store.query(path[7:], qs)
                 except (ValueError, TypeError) as e:
@@ -5070,6 +5073,35 @@ class WhatsAppLink:
             return {**base, 'state': 'starting'}
 
 
+# Smart QR / cloud checks: fast while the restaurant is busy, slower when it is quiet, slow when idle.
+# "Busy" = a save on this PC (bill, KOT, QR order coming in) or a counter screen with a running table, in the last 15 minutes.
+ACTIVITY = {'at': time.time()}
+try:
+    PACE_SCALE = max(0.001, float(os.environ.get('SETU_PACE_SCALE') or 1))   # tests only: shorter busy / quiet windows
+except ValueError:
+    PACE_SCALE = 1.0
+
+
+PACE_HOOKS = []   # called when a quiet / idle counter becomes busy again (checks go fast at once)
+
+
+def mark_activity():
+    was_quiet = (time.time() - ACTIVITY['at']) / PACE_SCALE >= 900
+    ACTIVITY['at'] = time.time()
+    if was_quiet:
+        for hook in PACE_HOOKS:
+            try:
+                hook()
+            except Exception:
+                pass
+
+
+def pace(fast, quiet, idle):
+    """Seconds to wait before the next cloud check: busy (< 15 min) → fast, quiet (< 60 min) → quiet, else idle."""
+    age = (time.time() - ACTIVITY['at']) / PACE_SCALE
+    return fast if age < 900 else quiet if age < 3600 else idle
+
+
 class WaRelay:
     """Messages queued on the website (Hotel Setu Cloud) go out from the WhatsApp linked on this Main Counter PC.
     Every few seconds: tell the cloud this PC's WhatsApp state; when it is linked, take the waiting messages, send each
@@ -5079,7 +5111,18 @@ class WaRelay:
         self.store, self.cloud = store, cloud
         self.path = os.path.join(store.dir, 'setu-wa-relay.json')
         self.done = _read_json(self.path, {}) or {}
+        self.wake = threading.Event()
+        PACE_HOOKS.append(self.busy_again)
         threading.Thread(target=self._loop, daemon=True).start()
+
+    def busy_again(self):
+        inbound = getattr(getattr(self.store, 'dispatcher', None), 'inbound', None)
+        if inbound is not None:
+            inbound.poll_interval = pace(2.5, 10, 30)
+            ev = getattr(inbound, '_wake_event', None)
+            if ev is not None:
+                ev.set()
+        self.wake.set()
 
     def _loop(self):
         while True:
@@ -5088,9 +5131,14 @@ class WaRelay:
             except Exception as e:
                 self.store.log(f'WhatsApp website relay: {e!r}')
                 wait = 30
-            time.sleep(wait)
+            self.wake.wait(wait)
+            self.wake.clear()
 
     def tick(self):
+        # The SQLite counter's cloud inbox (Table QR orders, website bills) follows the same pace
+        inbound = getattr(getattr(self.store, 'dispatcher', None), 'inbound', None)
+        if inbound is not None:
+            inbound.poll_interval = pace(2.5, 10, 30)
         if not self.cloud.configured():
             return 30
         try:
@@ -5104,7 +5152,8 @@ class WaRelay:
             return 30
         msgs = (json.loads(text) or {}).get('messages') or []
         if not msgs:
-            return 8 if state == 'open' else 20
+            return pace(8, 20, 60) if state == 'open' else pace(20, 40, 90)
+        mark_activity()
         results = []
         for m in msgs:
             mid = str(m.get('id') or '')
@@ -5492,7 +5541,10 @@ def start_server(base_dir, data_dir, port):
     except OSError as e:
         store.log(f'Launch key not written: {e!r}')
     cloud = CloudSync(store)
-    store.on_write = cloud.wake.set
+    def _on_write():
+        mark_activity()
+        cloud.wake.set()
+    store.on_write = _on_write
     store.log(f'Server start: port {port}, database version {store.version}')
     # Windows lets a second process bind a port with SO_REUSEADDR; two servers would split the data
     http.server.ThreadingHTTPServer.allow_reuse_address = os.name != 'nt'
