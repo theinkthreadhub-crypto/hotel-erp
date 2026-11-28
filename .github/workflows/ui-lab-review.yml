@@ -1,0 +1,75 @@
+name: HoReCa One UI Lab - isolated browser and MSI review
+on:
+  push:
+    branches: [experiment/horeca-one-ui-lab]
+    paths: ['ui-lab/**', '.github/workflows/ui-lab-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate isolated review assets
+        run: node ui-lab/build-original-review.cjs
+      - name: Install build and test dependencies
+        run: |
+          python -m pip install pyinstaller==6.13.0 pywebview==5.4 playwright==1.51.0
+          python -m playwright install chromium
+      - name: Browser review and all original screen routes
+        id: browser
+        continue-on-error: true
+        run: python ui-lab/test_original_review.py
+      - name: Build native review executable
+        working-directory: ui-lab
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name HoReCaOneLab --icon ../favicon.ico --add-data "review-dist;review-dist" desktop.py
+          $p=Start-Process -FilePath dist/HoReCaOneLab.exe -ArgumentList '--smoke' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Native smoke failed: $($p.ExitCode)" }
+      - name: Build genuine Windows Installer MSI (isolated review product)
+        working-directory: ui-lab
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          wix build installer.wxs -arch x64 -o HoReCaOneLab-0.4.0-x64.msi
+          if ($LASTEXITCODE -ne 0) { throw 'MSI build failed' }
+          Get-FileHash HoReCaOneLab-0.4.0-x64.msi -Algorithm SHA256 | Format-List | Out-File MSI-SHA256.txt
+      - name: MSI install, installed binary smoke, uninstall
+        working-directory: ui-lab
+        run: |
+          $msi=(Resolve-Path 'HoReCaOneLab-0.4.0-x64.msi').Path
+          $p=Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$pwd\msi-install.log`"" -Wait -PassThru
+          if ($p.ExitCode -notin @(0,3010)) { throw "MSI install failed: $($p.ExitCode)" }
+          $exe=Join-Path $env:LOCALAPPDATA 'HoReCaOneUILab\Application\HoReCaOneLab.exe'
+          if (!(Test-Path $exe)) { throw "Installed executable missing" }
+          $p=Start-Process $exe -ArgumentList '--smoke' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installed executable smoke failed" }
+          $p=Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -notin @(0,3010)) { throw "Uninstall failed" }
+          if (Test-Path $exe) { throw "Executable remains after uninstall" }
+      - name: Upload review artifacts only (no releases or production deploy)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoReCaOneLab-V04-review
+          path: |
+            ui-lab/HoReCaOneLab-0.4.0-x64.msi
+            ui-lab/MSI-SHA256.txt
+            ui-lab/browser-review-results.json
+            ui-lab/mobile-review.png
+            ui-lab/msi-install.log
+          if-no-files-found: warn
+      - name: Enforce browser review gate
+        if: steps.browser.outcome == 'failure'
+        run: throw 'Browser review failed; do not approve this build'
