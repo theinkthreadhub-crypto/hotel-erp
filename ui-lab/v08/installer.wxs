@@ -1,0 +1,22 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="HoReCa One V0.8.1 Experimental Review" Manufacturer="Aghanya Devanya Enterprises" Version="0.8.1" UpgradeCode="481C1DF9-1456-4418-93CE-479DB505086A" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer V0.8 review build is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ReviewRoot" Name="HoReCaOneV08Review">
+        <Directory Id="INSTALLFOLDER" Name="Application">
+          <Component Id="ReviewExe" Guid="*" Bitness="always64">
+            <File Id="ReviewBinary" Source="dist\HoReCaOneReview.exe" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="ReviewShortcut" Guid="*" Bitness="always64">
+        <Shortcut Id="LaunchReview" Name="HoReCa One V0.8 Experimental Review" Target="[INSTALLFOLDER]HoReCaOneReview.exe" WorkingDirectory="INSTALLFOLDER"/>
+        <RegistryValue Root="HKCU" Key="Software\AghanyaDevanya\HoReCaOneV08Review" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Main" Title="HoReCa One Experimental Review"><ComponentRef Id="ReviewExe"/><ComponentRef Id="ReviewShortcut"/></Feature>
+  </Package>
+</Wix>
