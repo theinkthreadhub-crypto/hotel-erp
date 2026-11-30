@@ -21,7 +21,7 @@ def main():
             http.shutdown();http.server_close();thread.join()
         return
     url=f"http://127.0.0.1:{server.PORT}"
-    print("HoReCa One V0.8.2 experimental review only")
+    print("HoReCa One V0.8.3 experimental review only")
     print("Open",url,"in Chrome or Edge; keep this window running.")
     print("Private Wi-Fi only; do not forward ports. Press Ctrl+C to stop.")
     threading.Timer(1,lambda:webbrowser.open(url)).start()
