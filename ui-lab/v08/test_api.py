@@ -101,10 +101,14 @@ class ReviewAPI(unittest.TestCase):
   self.call(a,"/api/finance",bill,409)
   again=self.call(a,"/api/accept-qr",{"id":second,"rev":rev});rev=again["rev"]
   self.assertEqual(again["state"]["orders"]["T-1"]["cart"],{"test":3})
-  bill={**bill,"request_id":"qr-bill-regression-02","rev":rev,"cart":{"test":3},"amount":15750,"payment":"Split","pays":[{"mode":"Cash","amt":7500},{"mode":"UPI","amt":8250}]}
+  bill={**bill,"request_id":"qr-bill-regression-02","rev":rev,"cart":{"test":3},"discount":1500,"discount_type":"PERCENT","discount_value":1000,"amount":14175,"payment":"Split","pays":[{"mode":"Cash","amt":7500},{"mode":"UPI","amt":6675}]}
+  self.call(a,"/api/finance",{**bill,"discount":0},409)
+  self.call(a,"/api/finance",{**bill,"discount_value":10001},400)
   self.call(a,"/api/finance",{**bill,"pays":[{"mode":"Cash","amt":1},{"mode":"UPI","amt":1}]},400)
   done=self.call(a,"/api/finance",bill)
   self.assertEqual(done["state"]["bills"][0]["pays"],bill["pays"])
+  self.assertEqual(done["state"]["bills"][0]["discount_type"],"PERCENT")
+  self.assertEqual(done["state"]["bills"][0]["disc"],1500)
   hist=self.call(anon,"/api/guest-history",guest)
   self.assertEqual(hist["status"],"Paid");self.assertEqual(len(hist["orders"]),2)
   self.call(anon,"/api/order",{**qrbody,"request_id":"qr-regression-000003"},403)
