@@ -4,6 +4,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, quote
 import qrcode
+import finance
 from qrcode.image.svg import SvgPathImage
 
 ROOT=Path(__file__).resolve().parent
@@ -21,6 +22,7 @@ def checkpw(p,h): return bool(h and hmac.compare_digest(hashpw(p,h.split('$')[0]
 def init():
  with conn() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS properties(id TEXT PRIMARY KEY,name TEXT,plan TEXT,expiry TEXT,status TEXT,username TEXT,pw TEXT,invite TEXT,invite_until REAL,qrkey TEXT,state TEXT,rev INTEGER DEFAULT 0); CREATE TABLE IF NOT EXISTS qr_orders(id TEXT PRIMARY KEY,property TEXT,table_id TEXT,items TEXT,note TEXT,created TEXT,status TEXT);''')
+  finance.init(c)
   for id,name,plan in [('HRC-1001','Grand Demo Hotel','Hotel'),('HRC-1002','Urban Dining','Restaurant'),('HRC-1003','Demo Coffee House','Café'),('HRC-1004','Grand Demo Hospitality','Complete')]:
    c.execute('INSERT OR IGNORE INTO properties VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(id,name,plan,'2035-12-31','Active','owner',hashpw('Review@2026'),None,0,secrets.token_urlsafe(24),None,0))
 def public(r): return {k:r[k] for k in ['id','name','plan','expiry','status','username']}
@@ -134,19 +136,23 @@ class Handler(BaseHTTPRequestHandler):
      c.execute('UPDATE properties SET name=?,plan=?,expiry=?,status=?,rev=rev+1 WHERE id=?',(name,plan,expiry,status,r['id']));return self.send({'ok':True})
     r=self.owner(c)
     if not r:return self.err('Sign in required or subscription inactive',403)
+    if p=='/api/finance':
+     result=finance.execute(c,r,v);c.commit();return self.send(result)
     if p=='/api/save':
      if v.get('rev')!=r['rev']:return self.err('Another change was saved. Reload before editing.',409)
      d=v.get('state')
      if not isinstance(d,dict) or not isinstance(d.get('menu'),list) or not isinstance(d.get('tables'),list):return self.err('Invalid workspace data')
+     finance.protect_snapshot(json.loads(r['state']) if r['state'] else {},d)
      if v.get('accept'):
       o=c.execute('SELECT * FROM qr_orders WHERE id=? AND property=? AND status="Pending"',(v['accept'],r['id'])).fetchone()
       if not o or r['plan']=='Hotel':return self.err('Order already processed or unavailable',409)
       c.execute('UPDATE qr_orders SET status="Accepted" WHERE id=?',(o['id'],))
-     c.execute('UPDATE properties SET state=?,rev=rev+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),r['id']));return self.send({'rev':r['rev']+1})
+     c.execute('UPDATE properties SET state=?,rev=rev+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),r['id']));c.commit();return self.send({'rev':r['rev']+1})
     if p=='/api/reject':
      if r['plan']=='Hotel':return self.err('QR not permitted',403)
      c.execute('UPDATE qr_orders SET status="Rejected" WHERE id=? AND property=? AND status="Pending"',(v.get('id'),r['id']));return self.send({'ok':True})
     return self.err('Not found',404)
+  except finance.CommandError as e:self.err(str(e),e.status)
   except (ValueError,TypeError,KeyError):self.err('Invalid request')
   except Exception:self.err('Local server error',500)
 if __name__=='__main__':
