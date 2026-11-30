@@ -1,6 +1,7 @@
 """Private V0.8 experimental review server; never publish or use real customer data."""
 import os, json, sqlite3, secrets, hashlib, hmac, datetime, time, threading, socket, webbrowser, sys, io, re
 from pathlib import Path
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, quote
 import qrcode
@@ -13,8 +14,12 @@ PORT=int(os.environ.get('HORECA_TEST_PORT','8765'))
 LOCK=threading.RLock()
 SESS={}
 def now(): return datetime.date.today().isoformat()
+@contextmanager
 def conn():
- c=sqlite3.connect(DB,timeout=10); c.row_factory=sqlite3.Row; return c
+ c=sqlite3.connect(DB,timeout=10);c.row_factory=sqlite3.Row
+ try:
+  with c:yield c
+ finally:c.close()
 def hashpw(p,s=None):
  s=s or secrets.token_hex(16)
  return s+'$'+hashlib.pbkdf2_hmac('sha256',p.encode(),bytes.fromhex(s),180000).hex()
