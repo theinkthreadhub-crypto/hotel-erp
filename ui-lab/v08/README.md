@@ -35,3 +35,11 @@ GitHub Actions only runs on the experimental branch. CI test results are require
 - External services remain stubs until authorized test credentials and isolated environments exist.
 
 Status: working local review backend with coarse tenant isolation, browser demo navigation and QR intake; the gates above are NOT certified complete. Public deployment is prohibited. No production release until all tests and explicit owner approval.
+
+## V0.8.1 — transaction integrity increment (30 November 2026)
+
+- New finance.py and /api/finance: local server calculates invoice totals in integer paise from saved menu prices and configured review GST; checkout, cancellation reason and hotel checkout are recorded in a durable finance_events journal. A repeated identical request reuses the bill ID; a changed payload with the same ID is rejected. Invoice history cannot be edited through /api/save.
+- /api/order has durable request IDs for retries; /api/accept-qr creates the running order and kitchen ticket in one transaction. Snapshot-based QR acceptance is refused.
+- Windows SQLite connection lifecycle explicitly closes connections; earlier Windows job 46446621397 passed the individual QR and finance test cases but failed cleanup with WinError 32. Do not call this job green. Verify the latest run after the fix.
+- Automated API cases include altered totals, invalid quantities, subscription channel restrictions, duplicate requests, cross-property attempts, invoice mutation, QR acceptance, room settlement and cancellation. Browser gate includes QR menu, order, KOT, settlement, reload and responsive screenshot.
+- Remaining limitations: menu prices, room/folio inputs, manual KOT and other operational data still use the coarse workspace snapshot; normalized domain tables, robust staff RBAC, payment/refund reconciliation, stock deduction, GST compliance, authenticated LAN, cloud sync, recovery, production authentication and installer all remain release blockers. Hotel settlement tax is still a review assumption, not a statutory calculation. No real card/UPI charge is made. No production deployment.
