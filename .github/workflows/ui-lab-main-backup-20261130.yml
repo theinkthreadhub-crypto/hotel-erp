@@ -1,0 +1,41 @@
+name: Main snapshot backup - 2026-11-30
+on:
+  push:
+    branches: [experiment/horeca-one-ui-lab]
+    paths: ['.github/workflows/ui-lab-main-backup-20261130.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/experiment/horeca-one-ui-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a1a20c09cb50747255cbafb250bba72f9c13aa9d
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build immutable main snapshot and verify Git history
+        run: |
+          set -euo pipefail
+          sha=a1a20c09cb50747255cbafb250bba72f9c13aa9d
+          test "$(git rev-parse HEAD)" = "$sha"
+          mkdir -p "$RUNNER_TEMP/backup"
+          out="$RUNNER_TEMP/backup"
+          git branch backup-main-20261130 "$sha"
+          git bundle create "$out/HoReCa-One-Main-2026-11-30.bundle" refs/heads/backup-main-20261130
+          git bundle verify "$out/HoReCa-One-Main-2026-11-30.bundle"
+          git clone -b backup-main-20261130 "$out/HoReCa-One-Main-2026-11-30.bundle" "$RUNNER_TEMP/restore-check"
+          test "$(git -C "$RUNNER_TEMP/restore-check" rev-parse HEAD)" = "$sha"
+          git -C "$RUNNER_TEMP/restore-check" fsck --full
+          git archive --format=zip --prefix=hotel-erp-main/ --output="$out/HoReCa-One-Main-Source-2026-11-30.zip" "$sha"
+          printf '%s\n' "$sha" > "$out/COMMIT.txt"
+          (cd "$out" && sha256sum *.bundle *.zip COMMIT.txt > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoReCa-One-Main-Backup-2026-11-30
+          path: ${{ runner.temp }}/backup/
+          retention-days: 90
+          if-no-files-found: error
