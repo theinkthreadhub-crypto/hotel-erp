@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
    phone.locator("#send").click()
    phone.locator("#msg").filter(has_text="sent.").wait_for()
    page.locator("#qr-alert").wait_for()
-   page.get_by_role("button",name="Refresh orders",exact=True).click()
+   page.locator("#qr-alert").get_by_role("button",name="View orders",exact=True).click()
    page.get_by_role("button",name="Accept & send KOT",exact=True).click()
    page.locator("#posbody").wait_for()
    assert page.evaluate("Object.values(cart).reduce((a,b)=>a+b,0)") == 1
