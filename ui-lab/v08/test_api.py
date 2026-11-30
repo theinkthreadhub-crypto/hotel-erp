@@ -43,7 +43,7 @@ class ReviewAPI(unittest.TestCase):
   self.call(a,"/api/properties",status=403)
   s=self.call(a,"/api/session")
   self.assertEqual(s["property"]["plan"],"Restaurant")
-  state={"menu":[{"id":"test","name":"Test tea","category":"Tea","price":50}],"tables":[{"id":"T-1"}],"marker":"tenant A"}
+  state={"menu":[{"id":"test","name":"Test tea","category":"Tea","price":50}],"tables":[{"id":"T-1"},{"id":"T-2"}],"settings":{"gst":5},"marker":"tenant A"}
   rev=self.call(a,"/api/save",{"state":state,"rev":s["rev"]})["rev"]
   self.call(a,"/api/save",{"state":state,"rev":rev-1},409)
   self.call(a,"/api/save",{"state":state,"rev":rev},403,headers={"Origin":"http://untrusted.invalid"})
@@ -54,9 +54,20 @@ class ReviewAPI(unittest.TestCase):
   from urllib.parse import parse_qs
   params={k:v[0] for k,v in parse_qs(query).items()}
   guest={**params,"token":"synthetic-session-token-"+"a"*32,"name":"Test Guest","phone":"6"+"0"*9}
+  self.call(anon,"/api/guest-start",{**guest,"name":""},400)
+  self.call(anon,"/api/guest-start",{**guest,"phone":"123"},400)
   self.call(anon,"/api/guest-start",guest)
+  stranger={**guest,"token":"synthetic-session-token-"+"b"*32}
+  self.call(anon,"/api/guest-start",stranger,409)
+  self.call(anon,"/api/guest-history",stranger,403)
+  self.assertIn(b"<h2>T-2</h2>",self.call(a,"/api/qr-print",raw=True))
+  self.assertNotIn(b"<h2>T-2</h2>",self.call(a,"/api/qr-print?tables=T-1",raw=True))
   self.call(anon,"/api/order",{**guest,"items":{"test":-1}},400)
   qrbody={**guest,"items":{"test":2},"request_id":"qr-regression-000001"}
+  self.call(a,"/api/qr-config",{"enabled":False,"minutes":15})
+  self.call(anon,"/api/order",qrbody,403)
+  self.assertFalse(self.call(anon,"/api/guest-history",guest)["enabled"])
+  self.call(a,"/api/qr-config",{"enabled":True,"minutes":15})
   oid=self.call(anon,"/api/order",qrbody)["id"]
   replay=self.call(anon,"/api/order",qrbody)
   self.assertEqual(replay["id"],oid)
@@ -80,6 +91,25 @@ class ReviewAPI(unittest.TestCase):
   self.assertEqual(accepted["state"]["tickets"][0]["items"],{"test":2})
   self.assertEqual(self.call(a,"/api/qr-orders")[0]["status"],"Accepted")
   self.assertEqual(self.call(self.login(),"/api/session")["state"],accepted["state"])
+  hist=self.call(anon,"/api/guest-history",guest)
+  self.assertIsNotNone(hist["orders"][0]["eta"])
+  changed=accepted["state"];changed["tickets"][0]["status"]="Preparing"
+  rev=self.call(a,"/api/save",{"rev":rev,"state":changed})["rev"]
+  self.assertEqual(self.call(anon,"/api/guest-history",guest)["orders"][0]["status"],"Preparing")
+  second=self.call(anon,"/api/order",{**qrbody,"items":{"test":1},"request_id":"qr-regression-000002"})["id"]
+  bill={"kind":"checkout","request_id":"qr-bill-regression-01","rev":rev,"cart":{"test":2},"discount":0,"amount":10500,"channel":"Dine-in","order_key":"T-1","payment":"Cash"}
+  self.call(a,"/api/finance",bill,409)
+  again=self.call(a,"/api/accept-qr",{"id":second,"rev":rev});rev=again["rev"]
+  self.assertEqual(again["state"]["orders"]["T-1"]["cart"],{"test":3})
+  bill={**bill,"request_id":"qr-bill-regression-02","rev":rev,"cart":{"test":3},"amount":15750,"payment":"Split","pays":[{"mode":"Cash","amt":7500},{"mode":"UPI","amt":8250}]}
+  self.call(a,"/api/finance",{**bill,"pays":[{"mode":"Cash","amt":1},{"mode":"UPI","amt":1}]},400)
+  done=self.call(a,"/api/finance",bill)
+  self.assertEqual(done["state"]["bills"][0]["pays"],bill["pays"])
+  hist=self.call(anon,"/api/guest-history",guest)
+  self.assertEqual(hist["status"],"Paid");self.assertEqual(len(hist["orders"]),2)
+  self.call(anon,"/api/order",{**qrbody,"request_id":"qr-regression-000003"},403)
+  self.call(anon,"/api/guest-start",stranger)
+  self.assertEqual(self.call(anon,"/api/guest-history",stranger)["orders"],[])
   admin=self.login("SUPER","admin","AdminReview@2026")
   invite=self.call(admin,"/api/create",{"name":"Synthetic test","plan":"Hotel","expiry":"2035-12-31","username":"owner"})
   activation={"property":invite["id"],"code":invite["code"],"password":"TestPassword123"}
