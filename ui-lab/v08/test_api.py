@@ -53,8 +53,10 @@ class ReviewAPI(unittest.TestCase):
   self.assertEqual(self.call(anon,"/api/menu?"+query)["menu"][0]["id"],"test")
   from urllib.parse import parse_qs
   params={k:v[0] for k,v in parse_qs(query).items()}
-  self.call(anon,"/api/order",{**params,"items":{"test":-1}},400)
-  qrbody={**params,"items":{"test":2},"request_id":"qr-regression-000001"}
+  guest={**params,"token":"synthetic-session-token-"+"a"*32,"name":"Test Guest","phone":"6"+"0"*9}
+  self.call(anon,"/api/guest-start",guest)
+  self.call(anon,"/api/order",{**guest,"items":{"test":-1}},400)
+  qrbody={**guest,"items":{"test":2},"request_id":"qr-regression-000001"}
   oid=self.call(anon,"/api/order",qrbody)["id"]
   replay=self.call(anon,"/api/order",qrbody)
   self.assertEqual(replay["id"],oid)
