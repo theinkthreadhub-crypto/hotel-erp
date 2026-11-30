@@ -23,6 +23,7 @@ def init():
  with conn() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS properties(id TEXT PRIMARY KEY,name TEXT,plan TEXT,expiry TEXT,status TEXT,username TEXT,pw TEXT,invite TEXT,invite_until REAL,qrkey TEXT,state TEXT,rev INTEGER DEFAULT 0); CREATE TABLE IF NOT EXISTS qr_orders(id TEXT PRIMARY KEY,property TEXT,table_id TEXT,items TEXT,note TEXT,created TEXT,status TEXT);''')
   finance.init(c)
+  c.execute('CREATE TABLE IF NOT EXISTS qr_requests(property TEXT, table_id TEXT, request_id TEXT, fingerprint TEXT NOT NULL, order_id TEXT NOT NULL, PRIMARY KEY(property,table_id,request_id))')
   for id,name,plan in [('HRC-1001','Grand Demo Hotel','Hotel'),('HRC-1002','Urban Dining','Restaurant'),('HRC-1003','Demo Coffee House','Café'),('HRC-1004','Grand Demo Hospitality','Complete')]:
    c.execute('INSERT OR IGNORE INTO properties VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(id,name,plan,'2035-12-31','Active','owner',hashpw('Review@2026'),None,0,secrets.token_urlsafe(24),None,0))
 def public(r): return {k:r[k] for k in ['id','name','plan','expiry','status','username']}
@@ -104,7 +105,17 @@ class Handler(BaseHTTPRequestHandler):
      if not isinstance(v.get('items'),dict):return self.err('Invalid items')
      valid={x['id'] for x in d['menu']}; items=v['items']
      if not items or len(items)>40 or any(k not in valid or type(q)!=int or not 1<=q<=30 for k,q in items.items()):return self.err('Invalid order quantities or menu item')
-     id='QR-'+secrets.token_hex(5).upper();c.execute('INSERT INTO qr_orders VALUES(?,?,?,?,?,?,?)',(id,r['id'],v['t'],json.dumps(items),str(v.get('note',''))[:200],datetime.datetime.now().isoformat(timespec='seconds'),'Pending'));return self.send({'id':id})
+     request=v.get('request_id');note=str(v.get('note',''))[:200]
+     if not isinstance(request,str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',request):return self.err('Invalid request ID')
+     fingerprint=hashlib.sha256(json.dumps({'items':items,'note':note},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+     previous=c.execute('SELECT * FROM qr_requests WHERE property=? AND table_id=? AND request_id=?',(r['id'],v['t'],request)).fetchone()
+     if previous:
+      if previous['fingerprint']!=fingerprint:return self.err('Request ID reused with different items',409)
+      return self.send({'id':previous['order_id'],'replayed':True})
+     id='QR-'+secrets.token_hex(5).upper()
+     c.execute('INSERT INTO qr_orders VALUES(?,?,?,?,?,?,?)',(id,r['id'],v['t'],json.dumps(items),note,datetime.datetime.now().isoformat(timespec='seconds'),'Pending'))
+     c.execute('INSERT INTO qr_requests VALUES(?,?,?,?,?)',(r['id'],v['t'],request,fingerprint,id));c.commit()
+     return self.send({'id':id,'replayed':False})
     if not self.local():return self.err('Local PC only',403)
     if p=='/api/login':
      if v.get('property')=='SUPER' and v.get('username')=='admin' and v.get('password')=='AdminReview@2026':role,id='admin','SUPER'
@@ -121,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
      r=c.execute('SELECT * FROM properties WHERE id=?',(str(v.get('property','')).upper(),)).fetchone();pw=str(v.get('password',''))
      if not r or r['status']!='Invited' or r['expiry']<now() or not r['invite'] or r['invite_until']<time.time() or not hmac.compare_digest(r['invite'],str(v.get('code',''))):return self.err('Invalid or expired invitation',403)
      if len(pw)<10 or len(pw)>128:return self.err('Use 10–128 characters')
-     c.execute('UPDATE properties SET pw=?,status="Active",invite=NULL,invite_until=0 WHERE id=?',(hashpw(pw),r['id']));return self.send({'ok':True})
+     c.execute('UPDATE properties SET pw=?,status="Active",invite=NULL,invite_until=0 WHERE id=?',(hashpw(pw),r['id']));c.commit();return self.send({'ok':True})
     if p in ['/api/create','/api/update']:
      if not self.admin():return self.err('Admin required',403)
      plan=v.get('plan');expiry=v.get('expiry','');name=str(v.get('name','')).strip()[:100]
