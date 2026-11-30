@@ -66,13 +66,18 @@ class ReviewAPI(unittest.TestCase):
   sb=self.call(b,"/api/session")
   self.assertNotEqual(sb["state"],state)
   self.assertEqual(self.call(b,"/api/qr-orders"),[])
-  self.call(b,"/api/save",{"state":state,"rev":sb["rev"],"accept":oid},409)
+  self.call(b,"/api/accept-qr",{"id":oid,"rev":sb["rev"]},409)
   hotel=self.login("HRC-1001")
   self.call(hotel,"/api/qr-orders",status=403)
-  rev=self.call(a,"/api/save",{"state":state,"rev":rev,"accept":oid})["rev"]
   self.call(a,"/api/save",{"state":state,"rev":rev,"accept":oid},409)
+  accepted=self.call(a,"/api/accept-qr",{"id":oid,"rev":rev})
+  rev=accepted["rev"]
+  self.call(a,"/api/accept-qr",{"id":oid,"rev":rev},409)
+  self.assertEqual(accepted["state"]["orders"]["T-1"]["cart"],{"test":2})
+  self.assertEqual(len(accepted["state"]["tickets"]),1)
+  self.assertEqual(accepted["state"]["tickets"][0]["items"],{"test":2})
   self.assertEqual(self.call(a,"/api/qr-orders")[0]["status"],"Accepted")
-  self.assertEqual(self.call(self.login(),"/api/session")["state"],state)
+  self.assertEqual(self.call(self.login(),"/api/session")["state"],accepted["state"])
   admin=self.login("SUPER","admin","AdminReview@2026")
   invite=self.call(admin,"/api/create",{"name":"Synthetic test","plan":"Hotel","expiry":"2035-12-31","username":"owner"})
   activation={"property":invite["id"],"code":invite["code"],"password":"TestPassword123"}
