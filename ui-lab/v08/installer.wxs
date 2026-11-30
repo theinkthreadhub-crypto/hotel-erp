@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="HoReCa One V0.8.2 Experimental Review" Manufacturer="Aghanya Devanya Enterprises" Version="0.8.2" UpgradeCode="481C1DF9-1456-4418-93CE-479DB505086A" Scope="perUser">
+  <Package Name="HoReCa One V0.8.3 Experimental Review" Manufacturer="Aghanya Devanya Enterprises" Version="0.8.3" UpgradeCode="481C1DF9-1456-4418-93CE-479DB505086A" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer V0.8 review build is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <StandardDirectory Id="LocalAppDataFolder">
