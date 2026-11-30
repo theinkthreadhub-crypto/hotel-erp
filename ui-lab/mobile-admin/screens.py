@@ -1,0 +1,31 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+root=Path(__file__).resolve().parent
+out=root/"screens";out.mkdir(exist_ok=True)
+with sync_playwright() as p:
+ b=p.chromium.launch(args=["--no-sandbox"])
+ page=b.new_page(viewport={"width":390,"height":844},device_scale_factor=2)
+ errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+ page.goto((root/"index.html").as_uri())
+ def shot(n):page.screenshot(path=out/(n+".png"),full_page=True)
+ shot("01-login")
+ page.get_by_role("button",name="Enter design preview").click()
+ shot("02-overview")
+ page.get_by_role("button",name="Customer list").click()
+ shot("03-customers")
+ page.get_by_role("button",name="Manage").first.click()
+ shot("04-subscription")
+ page.get_by_role("button",name="Customers",exact=True).click()
+ page.get_by_role("button",name="+ Create customer").click()
+ shot("05-create")
+ page.locator("input[name=name]").fill("Demo Bistro")
+ page.locator("select[name=plan]").select_option("Restaurant")
+ page.get_by_role("button",name="Generate invitation").click()
+ shot("06-invitation")
+ page.get_by_role("button",name="Plans",exact=True).click()
+ shot("07-plans")
+ page.get_by_role("button",name="More",exact=True).click()
+ shot("08-administration")
+ assert not errors,errors
+ assert page.evaluate("customers.some(c=>c.name==='Demo Bistro')")
+ b.close()
