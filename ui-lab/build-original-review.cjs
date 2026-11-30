@@ -83,7 +83,7 @@ function labBoot(){
   // Phone: the menu button opens the sidebar as a drawer; tapping outside closes it.
   const sb=document.getElementById('sidebtn');
   if(sb)sb.addEventListener('click',e=>{if(!matchMedia('(max-width:760px)').matches)return;e.stopImmediatePropagation();e.preventDefault();document.body.classList.toggle('side-open')},true);
-  document.addEventListener('click',e=>{if(document.body.classList.contains('side-open')&&matchMedia('(max-width:760px)').matches&&!e.target.closest('#side,#sidebtn'))document.body.classList.remove('side-open')});
+  document.addEventListener('click',e=>{if(document.body.classList.contains('side-open')&&matchMedia('(max-width:760px)').matches&&!e.target.closest('#side,#sidebtn'))document.body.classList.remove('side-open')},true);
 }
 `;
   const last=source.lastIndexOf('</script>');

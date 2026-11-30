@@ -14,6 +14,14 @@
     MENU_ICONS.tables = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
   }
 
+  // Sidebar starts with every group collapsed; the group of the open screen is always shown
+  // (original drawSide rule). The owner's own open/close clicks are remembered afterwards.
+  try {
+    if (localStorage.getItem('setu_side_closed') === null && typeof MENU_GROUPS !== 'undefined') {
+      localStorage.setItem('setu_side_closed', JSON.stringify(MENU_GROUPS));
+    }
+  } catch (e) {}
+
   function labTables(){
     const set = (D.settings && D.settings.tables) || ['T-1','T-2','T-3','T-4','T-5','T-6','T-7','T-8','T-9','T-10'];
     const qr = (typeof QRS !== 'undefined' && QRS && Array.isArray(QRS.orders)) ? QRS.orders.filter(o => o.status === 'pending').map(o => o.tbl) : [];

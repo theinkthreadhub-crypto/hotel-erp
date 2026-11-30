@@ -61,7 +61,10 @@ try:
         assert page.evaluate("getComputedStyle(document.getElementById('side')).display")=="none", "Sidebar should be hidden on phone"
         page.locator("#sidebtn").click()
         assert page.evaluate("getComputedStyle(document.getElementById('side')).position")=="fixed", "Phone drawer did not open"
-        page.locator("#side .nav-item", has_text="Purchase").first.click()
+        # Groups start collapsed: open "Purchase & Stock", then pick a module
+        if page.locator("#side .nav-item", has_text="Purchase / Stock In").count()==0:
+            page.locator("#side .side-section-header", has_text="Purchase").first.click()
+        page.locator("#side .nav-item", has_text="Purchase / Stock In").first.click()
         assert page.evaluate("cur")=="purchase" and "side-open" not in page.evaluate("document.body.className"), "Drawer navigation failed"
         result["mobile_drawer"]=True
         page.evaluate("go('gateway')")

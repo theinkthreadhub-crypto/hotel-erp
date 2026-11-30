@@ -165,3 +165,8 @@ html[data-lab-skin][data-theme] .lab-tp-total{font-weight:700;font-size:16px;bor
 /* Popup title bar: keep text readable on the dark header */
 html[data-lab-skin][data-theme] #mbox>h3{color:#fff!important}
 html[data-lab-skin][data-theme] #main .ho-v3-add-chip{border-radius:5px!important}
+
+/* Sidebar brand: plain "HoReCa One" text like the Lab (logo stays in the top bar only) */
+html[data-lab-skin][data-theme] #side .horeca-side-brand img,
+html[data-lab-skin][data-theme] #side .horeca-side-brand small{display:none!important}
+html[data-lab-skin][data-theme] #side .horeca-side-brand{padding:18px 16px 12px!important;border-bottom:0!important}
