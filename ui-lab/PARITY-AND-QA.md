@@ -27,6 +27,7 @@ Lab V0.3: 39 MENU entries and 46 AN_REPORTS definitions inventoried directly fro
 - Phone (≤760px): sidebar becomes a ☰ drawer; top bar trimmed.
 - Lab Module catalogue links every module to the real screen (`original.html#<route>`), opened after demo sign-in.
 - Verification: all 39 MENU routes render without the error screen or JavaScript errors in the isolated review; Playwright checks for skin, phone drawer, deep link and catalogue links added to `test_original_review.py`.
+- Simple mode (owner request): full ERP top bar keeps only menu, hotel name, Back, user and Staff Logout (screen-name pill, WhatsApp icon, licence chip, sync pill, Install PC App, clock, ERP badge and footer hidden; all still reachable from Settings/modules). Dashboard quick actions use one neutral style. Lab home: repeated demo banner and internal "QA & accuracy" page removed (QA evidence stays in this document).
 - Not yet done: design is a visual layer over original markup, so some inner screen elements keep original layout; Hotel PMS gaps and backend gates above still apply.
 
 ## Integration order and release gates

@@ -107,3 +107,20 @@ html[data-lab-skin][data-theme] #top .ho-guide-header,html[data-lab-skin][data-t
   html[data-lab-skin][data-theme] #top .ho-guide-header,html[data-lab-skin][data-theme] #clock,html[data-lab-skin][data-theme] #licbadge,html[data-lab-skin][data-theme] #cloud-pill{display:none!important}
   html[data-lab-skin][data-theme] #app-footer{display:none!important}
 }
+
+/* ---------- Simple mode: hide repeated / non-essential chrome (features stay reachable from the sidebar) ---------- */
+/* Top bar keeps: menu button, hotel name, Back, signed-in user, Staff Logout */
+html[data-lab-skin][data-theme] #scrname,
+html[data-lab-skin][data-theme] #top-wa-container,
+html[data-lab-skin][data-theme] #licbadge,
+html[data-lab-skin][data-theme] #cloud-pill,
+html[data-lab-skin][data-theme] #clock,
+html[data-lab-skin][data-theme] #top button[onclick^="triggerPWAInstall"],
+html[data-lab-skin][data-theme] #top .horeca-sub-badge,
+html[data-lab-skin][data-theme] #app-footer{display:none!important}
+html[data-lab-skin][data-theme] #top{flex-wrap:nowrap!important;min-height:56px!important;align-items:center!important}
+html[data-lab-skin][data-theme] #top .user-chip{margin-left:auto!important;background:none!important;border:0!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] #top .role-badge{background:var(--bg)!important;color:var(--text-muted)!important;border:1px solid var(--border)!important}
+/* Dashboard quick actions: one neutral style instead of coloured tiles */
+html[data-lab-skin][data-theme] #main .ho-v3-actions button,html[data-lab-skin][data-theme] #main .ho-v3-actions a{background:#fff!important;color:var(--text)!important;border:1px solid var(--border)!important;border-radius:5px!important;font-weight:600!important}
+html[data-lab-skin][data-theme] #main .ho-v3-actions button:hover,html[data-lab-skin][data-theme] #main .ho-v3-actions a:hover{border-color:var(--accent)!important;color:var(--accent)!important}
