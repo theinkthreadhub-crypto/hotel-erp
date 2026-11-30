@@ -1,13 +1,13 @@
-name: SSDS Phase 1 - visual migration gate
+name: SSDS Phase 2 - visual migration gate
 on:
   push:
-    branches: [integration/setu-saas-ui-phase1]
+    branches: [integration/setu-saas-ui-phase2]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   visual-parity:
-    if: github.ref == 'refs/heads/integration/setu-saas-ui-phase1'
+    if: github.ref == 'refs/heads/integration/setu-saas-ui-phase2'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -18,17 +18,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify exact original code outside stylesheet
+      - name: Verify original code outside the additive UI changes
         run: |
-          git show a1a20c09cb50747255cbafb250bba72f9c13aa9d:hotel_erp.html > /tmp/ssds-baseline.html
+          git show a6e14c4ae3b872343951dcdc348618e08fabd192:hotel_erp.html > /tmp/ssds-baseline.html
           python - <<'PY'
           from pathlib import Path
           import re
           before=Path('/tmp/ssds-baseline.html').read_bytes()
           after=Path('hotel_erp.html').read_bytes()
-          clean,n=re.subn(rb'\n<!-- SSDS_PHASE1_BEGIN:[\s\S]*?<!-- SSDS_PHASE1_END -->\n',b'',after)
-          assert n==1 and clean==before,"Original file changed outside SSDS block"
-          print("Original source is byte-identical outside one added stylesheet.")
+          clean,n=re.subn(rb'\n<!-- SSDS_PHASE2_CSS_BEGIN -->[\s\S]*?<!-- SSDS_PHASE2_CSS_END -->\n',b'',after)
+          assert n==1
+          clean,n=re.subn(rb'/\* SSDS_PHASE2_JS_BEGIN:[\s\S]*?/\* SSDS_PHASE2_JS_END \*/\n',b'',clean)
+          assert n==1
+          for button in [
+            b'<button type="button" class="btn g sm" id="ssds-table-plan-button" onclick="ssdsOpenTablePlan()">Table Plan</button>',
+            b'<button type="button" class="ho-v3-button" onclick="ssdsDashboardTablePlan()">Table Plan</button>',
+          ]:
+            assert clean.count(button)==1
+            clean=clean.replace(button,b'',1)
+          assert clean==before,"Existing implementation altered outside additive changes"
+          print("Phase 1 source remains byte-identical after removing the two UI blocks and two new buttons.")
           PY
       - name: Build isolated browser fixtures
         run: |
@@ -46,6 +55,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ssds-phase1-review
+          name: ssds-phase2-review
           path: ${{ runner.temp }}/ssds/*.png
           if-no-files-found: ignore

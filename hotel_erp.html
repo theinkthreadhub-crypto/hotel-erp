@@ -4809,6 +4809,67 @@ html[data-theme="horeca_light"] #mbox>h3{color:#fff!important}
 
 </style>
 <!-- SSDS_PHASE1_END -->
+
+<!-- SSDS_PHASE2_CSS_BEGIN -->
+<style id="ssds-phase2">
+html[data-theme="horeca_light"] .lab-tp-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+html[data-theme="horeca_light"] .lab-tp-bar h1{font-size:25px;letter-spacing:-.7px;margin:0}
+html[data-theme="horeca_light"] .lab-tp-bar p{margin:4px 0 0;color:var(--text-muted)}
+html[data-theme="horeca_light"] .lab-tp-actions{display:flex;gap:8px;flex-wrap:wrap}
+html[data-theme="horeca_light"] .lab-tp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--border);border-radius:5px;margin-bottom:16px}
+html[data-theme="horeca_light"] .lab-tp-metrics>div{padding:14px 17px;border-right:1px solid var(--border)}
+html[data-theme="horeca_light"] .lab-tp-metrics>div:last-child{border-right:0}
+html[data-theme="horeca_light"] .lab-tp-metrics small{display:block;color:var(--text-muted)}
+html[data-theme="horeca_light"] .lab-tp-metrics b{display:block;font-size:24px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-split{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:16px;align-items:start}
+html[data-theme="horeca_light"] #mbox .lab-tp-panel{padding:0!important}
+html[data-theme="horeca_light"] .lab-tp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 15px;border-bottom:1px solid var(--border)}
+html[data-theme="horeca_light"] .lab-tp-head h2{font-size:15px;margin:0}
+html[data-theme="horeca_light"] .lab-tp-legend{display:flex;gap:10px;font-size:11px;font-weight:600;color:var(--text-muted);align-items:center}
+html[data-theme="horeca_light"] .lab-tp-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:-5px}
+html[data-theme="horeca_light"] .lab-tp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:14px}
+html[data-theme="horeca_light"] .lab-tp-tile{min-height:84px;text-align:left;display:flex;flex-direction:column;gap:3px;justify-content:center;padding:10px;background:#fff;border:1px solid var(--border);border-left:4px solid #21834c;border-radius:5px;cursor:pointer;color:var(--text)}
+html[data-theme="horeca_light"] .lab-tp-tile:hover{border-color:var(--accent)}
+html[data-theme="horeca_light"] .lab-tp-tile b{font-size:17px}
+html[data-theme="horeca_light"] .lab-tp-tile small{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-tile.running{border-left-color:#2872c6}
+html[data-theme="horeca_light"] .lab-tp-tile.qr{border-left-color:#8058b1}
+html[data-theme="horeca_light"] .lab-tp-tile.sel{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-theme="horeca_light"] .lab-tp-st{font-size:11px;font-weight:600;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px}
+html[data-theme="horeca_light"] .lab-tp-st:before,html[data-theme="horeca_light"] .lab-tp-legend i{content:"";width:7px;height:7px;border-radius:50%;background:#21834c}
+html[data-theme="horeca_light"] .lab-tp-st.running:before,html[data-theme="horeca_light"] .lab-tp-legend i.running{background:#2872c6}
+html[data-theme="horeca_light"] .lab-tp-st.qr:before,html[data-theme="horeca_light"] .lab-tp-legend i.qr{background:#8058b1}
+html[data-theme="horeca_light"] .lab-tp-sel{padding:14px;display:grid;gap:8px}
+html[data-theme="horeca_light"] .lab-tp-sel h1{margin:0;font-size:25px}
+html[data-theme="horeca_light"] .lab-tp-line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-total{font-weight:700;font-size:16px;border-bottom:0}
+@media(max-width:950px){html[data-theme="horeca_light"] .lab-tp-split{grid-template-columns:1fr}}
+@media(max-width:620px){html[data-theme="horeca_light"] .lab-tp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-theme="horeca_light"] .lab-tp-metrics>div{border-bottom:1px solid var(--border)}html[data-theme="horeca_light"] .lab-tp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Preserve existing dashboard actions, chart data, POS controls and original table strip. */
+html[data-theme="horeca_light"] #main .ho-v3-dashboard{max-width:1800px;margin:auto}
+html[data-theme="horeca_light"] #main .ho-v3-page-header{gap:12px;flex-wrap:wrap}
+html[data-theme="horeca_light"] #main .ho-v3-page-header h1{font-size:26px;letter-spacing:-.8px;line-height:1.2}
+html[data-theme="horeca_light"] #main .ho-v3-panel,html[data-theme="horeca_light"] #main .ho-v3-stat{border:1px solid #dce1e6!important;border-radius:6px!important;box-shadow:none!important;background:#fff!important}
+html[data-theme="horeca_light"] #main .ho-v3-stat{padding:14px!important}
+html[data-theme="horeca_light"] #main .ho-v3-stat b{font-size:25px!important;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] #main .ho-v3-button-main{background:#ad4712!important;color:#fff!important;border-color:#ad4712!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #main .ho-v3-actions button{background:#fff!important;color:#20262e!important;border:1px solid #dce1e6!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #main .ho-v3-progress i{background:#ad4712!important}
+html[data-theme="horeca_light"] #main .ho-v3-kpi-grid{gap:12px!important}
+html[data-theme="horeca_light"] #main .ho-v3-dashboard-primary{gap:15px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item{border-radius:5px!important;box-shadow:none!important;border:1px solid #dce1e6!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item:hover{border-color:#ad4712!important}
+html[data-theme="horeca_light"] #main .ho-v3-add-chip{border-radius:5px!important;background:#f7e6dc!important;color:#ad4712!important}
+html[data-theme="horeca_light"] #mbox:has(#ssds-table-plan){width:min(1050px,96vw)!important;max-width:96vw!important;max-height:92vh!important}
+html[data-theme="horeca_light"] #mbox:has(#ssds-table-plan)>.in{padding:16px!important;overflow:auto;max-height:80vh}
+html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tile{min-height:84px}
+html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tile:focus-visible{outline:2px solid #ad4712;outline-offset:2px}
+@media(max-width:760px){html[data-theme="horeca_light"] #main .ho-v3-page-header h1{font-size:23px}html[data-theme="horeca_light"] #mbox:has(#ssds-table-plan)>.in{padding:10px!important}html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+</style>
+<!-- SSDS_PHASE2_CSS_END -->
 </head>
 <body>
 
@@ -10277,7 +10338,7 @@ function dzHoReCaOne(d){
       <div class="ho-v3-page-actions">
         <span class="ho-v3-date">${shortDay}</span>
         <button type="button" class="ho-v3-button" onclick="go('reports')">View Reports</button>
-        <button type="button" class="ho-v3-button ho-v3-button-main" onclick="go('bill')">+ New Bill</button>
+        <button type="button" class="ho-v3-button" onclick="ssdsDashboardTablePlan()">Table Plan</button><button type="button" class="ho-v3-button ho-v3-button-main" onclick="go('bill')">+ New Bill</button>
       </div>
     </header>
     <section class="ho-v3-kpi-grid" aria-label="Overview metrics">
@@ -11988,6 +12049,46 @@ function tableQrOrder(tbl){
   return null;
 }
 
+/* SSDS_PHASE2_JS_BEGIN: display-only table chooser; existing bill route and functions */
+let ssdsSelectedTable='';
+function ssdsTablePlanAllowed(){
+  return cur==='bill' && !!activeUser && activeUser.access!=='captain' && screenOn('bill') && !checkExpiryLock();
+}
+function ssdsTableRows(){
+  const native=(typeof qrNativeMode==='function'&&qrNativeMode()&&typeof QR_NATIVE_ROWS!=='undefined')?QR_NATIVE_ROWS:((typeof QRS!=='undefined'&&QRS&&QRS.orders)||[]);
+  const pending=new Set(native.filter(o=>o.status==='pending').map(o=>String(o.tbl)));
+  const tables=[...new Set([...(D.settings.tables||['T-1','T-2','T-3','T-4']),...Object.keys(D.kaccha||{}),...pending].map(String))].filter(t=>t&&!/^(parcel|takeaway|zomato|swiggy)$/i.test(t));
+  return tables.map(t=>{const k=(D.kaccha||{})[t],qr=tableQrOrder(t);return {t,k,pending:pending.has(t)||qr?.status==='pending',total:k?calc(k.cart,k.disc,gstRate()).total:0}});
+}
+function ssdsOpenTablePlan(pick){
+  if(!ssdsTablePlanAllowed())return;
+  const rows=ssdsTableRows();
+  if(pick&&rows.some(r=>r.t===pick))ssdsSelectedTable=pick;
+  const row=rows.find(r=>r.t===ssdsSelectedTable)||rows.find(r=>r.k||r.pending)||rows[0];
+  if(row)ssdsSelectedTable=row.t;
+  const running=rows.filter(r=>r.k),available=rows.filter(r=>!r.k&&!r.pending).length,waiting=rows.filter(r=>r.pending).length;
+  const state=r=>r.pending?'QR pending':r.k?'Running':'Available';
+  const cls=r=>r.pending?'qr':r.k?'running':'free';
+  const tiles=rows.map(r=>'<button type="button" class="lab-tp-tile '+cls(r)+(r===row?' sel':'')+'" data-t="'+esc(r.t)+'" onclick="ssdsOpenTablePlan(this.dataset.t)" aria-pressed="'+(r===row)+'"><b>'+esc(r.t)+'</b><small>'+(r.k?money(r.total):'—')+'</small><span class="lab-tp-st '+cls(r)+'">'+state(r)+'</span></button>').join('');
+  const lines=row?.k?row.k.cart.map(i=>'<div class="lab-tp-line"><span>'+esc(String(i.qty))+' × '+esc(i.name)+'</span><span>'+money(i.qty*i.price)+'</span></div>').join(''):'<p class="muted">No saved running order.</p>';
+  const detail=row?'<div class="lab-tp-sel"><h1>'+esc(row.t)+'</h1><span class="lab-tp-st '+cls(row)+'">'+state(row)+'</span>'+lines+(row.k?'<div class="lab-tp-line lab-tp-total"><span>Running total</span><span>'+money(row.total)+'</span></div>':'')+'<button type="button" class="btn" data-t="'+esc(row.t)+'" onclick="ssdsChooseTable(this.dataset.t)">'+(row.pending?'Review QR order':row.k?'Open bill':'Start new bill')+'</button></div>':'<p class="muted">Configure dining tables in the original table master.</p>';
+  modal('Table Plan', '<section id="ssds-table-plan"><div class="lab-tp-bar"><div><h1>Dining area</h1><p>Select a table, then open its original billing workflow.</p></div><div class="lab-tp-actions"><button class="btn g" onclick="ssdsOpenTablePlan()">Refresh</button><button class="btn g" onclick="closeModal()">Back to billing</button></div></div><div class="lab-tp-metrics"><div><small>Tables</small><b>'+rows.length+'</b></div><div><small>Running</small><b>'+running.length+'</b></div><div><small>Available</small><b>'+available+'</b></div><div><small>QR pending</small><b>'+waiting+'</b></div></div><div class="lab-tp-split"><section class="card lab-tp-panel"><div class="lab-tp-head"><h2>Tables</h2><span class="lab-tp-legend"><i></i>Available <i class="running"></i>Running <i class="qr"></i>QR</span></div><div class="lab-tp-tiles">'+(tiles||'<p>No tables configured.</p>')+'</div></section><section class="card lab-tp-panel"><div class="lab-tp-head"><h2>Selected table</h2></div>'+detail+'</section></div></section>');
+}
+function ssdsChooseTable(t){
+  if(!ssdsTablePlanAllowed())return;
+  const r=ssdsTableRows().find(x=>x.t===t);if(!r)return toast('Table no longer available. Refresh Table Plan.');
+  // Do not replace a nonempty cart, including an edited running order. Preserve existing save workflow.
+  if(B.cart.length && (B.table!==t||B.channel!=='Dine-In')){
+    const existing=D.kaccha?.[B.table];
+    const same=existing&&JSON.stringify(existing.cart)===JSON.stringify(B.cart)&&Number(existing.disc||0)===Number(B.disc||0)&&existing.mode===B.mode&&String(existing.note||'')===String(B.note||'')&&String(existing.cust||'')===String(B.cust||'')&&String(existing.phone||'')===String(B.phone||'')&&String(existing.gstin||'')===String(B.gstin||'')&&JSON.stringify(existing.pays||[])===JSON.stringify(B.pays||[])&&JSON.stringify(existing.extra||{})===JSON.stringify(B.extra||{})&&Number(existing.redeem||0)===Number(B.redeem||0)&&!!existing.waReceiptConsent===!!B.waReceiptConsent&&JSON.stringify(existing.sent||{})===JSON.stringify(B.sent||{});
+    if(!same){toast('Save or finalize the current order before switching tables.');return;}
+  }
+  if(r.pending){closeModal();qrPanel();return;}
+  if(B.table===t&&B.channel==='Dine-In'&&B.cart.length){closeModal();return;}
+  closeModal();switchTable(t);
+}
+function ssdsDashboardTablePlan(){go('bill');if(cur==='bill')ssdsOpenTablePlan();}
+/* SSDS_PHASE2_JS_END */
 function scrBill(){
   const showCust = !!(B.showCust || B.cust || B.phone || B.gstin || billFields().some(f => f.required) || +saasRules().phoneAbove);
   const cats = ['All', ...new Set(D.menu.map(m => m.cat))];
@@ -12003,7 +12104,7 @@ function scrBill(){
   main.innerHTML = `
   <div class="title horeca-pos-title" style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;min-height:38px;margin-bottom:6px">
     <div style="display:flex;align-items:center;gap:10px">
-      <span>Billing Desk <small class="horeca-pos-kicker">POS / RESTAURANT OPERATIONS</small></span>
+      <span>Billing Desk <small class="horeca-pos-kicker">POS / RESTAURANT OPERATIONS</small></span><button type="button" class="btn g sm" id="ssds-table-plan-button" onclick="ssdsOpenTablePlan()">Table Plan</button>
       <span class="status-pill" style="font-size:11px">
         ${B.channel === 'Dine-In' ? (isCurrentTableKaccha ? 'Running: ' + esc(B.table) : 'Dine-In: ' + esc(B.table)) :
           B.channel === 'Takeaway' ? '🥡 Parcel' :
