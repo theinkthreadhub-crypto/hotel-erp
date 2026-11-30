@@ -54,7 +54,13 @@ class ReviewAPI(unittest.TestCase):
   from urllib.parse import parse_qs
   params={k:v[0] for k,v in parse_qs(query).items()}
   self.call(anon,"/api/order",{**params,"items":{"test":-1}},400)
-  oid=self.call(anon,"/api/order",{**params,"items":{"test":2}})["id"]
+  qrbody={**params,"items":{"test":2},"request_id":"qr-regression-000001"}
+  oid=self.call(anon,"/api/order",qrbody)["id"]
+  replay=self.call(anon,"/api/order",qrbody)
+  self.assertEqual(replay["id"],oid)
+  self.assertTrue(replay["replayed"])
+  self.call(anon,"/api/order",{**qrbody,"items":{"test":3}},409)
+  self.assertEqual(len(self.call(a,"/api/qr-orders")),1)
   self.assertEqual(self.call(a,"/api/qr-orders")[0]["id"],oid)
   b=self.login("HRC-1004")
   sb=self.call(b,"/api/session")
@@ -79,5 +85,36 @@ class ReviewAPI(unittest.TestCase):
   self.call(customer,"/api/save",{"state":state,"rev":0},403)
   self.call(a,"/api/logout",{})
   self.assertIsNone(self.call(a,"/api/session")["role"])
+
+ def test_finance_commands(self):
+  a=self.login("HRC-1003")
+  s=self.call(a,"/api/session")
+  state={"menu":[{"id":"tea","name":"Tea","category":"Drinks","price":50}],"tables":[],"orders":{},"bills":[],"settings":{"gst":5},"serial":1001,"audit":[]}
+  rev=self.call(a,"/api/save",{"state":state,"rev":s["rev"]})["rev"]
+  bill={"kind":"checkout","request_id":"finance-regression-001","rev":rev,"cart":{"tea":3},"discount":1000,"amount":14700,"channel":"Takeaway","payment":"Cash","customer":"Walk-in","order_key":""}
+  self.call(a,"/api/finance",{**bill,"amount":1},409)
+  self.call(a,"/api/finance",{**bill,"cart":{"tea":-1}},400)
+  self.call(a,"/api/finance",{**bill,"channel":"Dine-in"},403)
+  result=self.call(a,"/api/finance",bill)
+  invoice=result["state"]["bills"][0]
+  self.assertEqual((invoice["sub"],invoice["disc"],invoice["tax"],invoice["total"]),(15000,1000,700,14700))
+  replay=self.call(a,"/api/finance",bill)
+  self.assertTrue(replay["replayed"])
+  self.assertEqual(replay["bill_id"],result["bill_id"])
+  self.assertEqual(len(replay["state"]["bills"]),1)
+  self.call(a,"/api/finance",{**bill,"amount":2},409)
+  self.call(a,"/api/finance",{**bill,"request_id":"finance-regression-002"},409)
+  tampered={**result["state"],"bills":[]}
+  self.call(a,"/api/save",{"state":tampered,"rev":result["rev"]},409)
+  cancel={"kind":"cancel","request_id":"finance-regression-003","rev":result["rev"],"bill_id":result["bill_id"],"reason":"Synthetic mistake"}
+  b=self.login("HRC-1001")
+  self.call(b,"/api/finance",cancel,409)
+  cancelled=self.call(a,"/api/finance",cancel)
+  self.assertEqual(cancelled["state"]["bills"][0]["status"],"Cancelled")
+  self.assertTrue(self.call(a,"/api/finance",cancel)["replayed"])
+  self.call(a,"/api/finance",{**cancel,"request_id":"finance-regression-004","rev":cancelled["rev"]},409)
+  with server.conn() as c:
+   events=c.execute("SELECT kind FROM finance_events WHERE property=? ORDER BY rowid",("HRC-1003",)).fetchall()
+   self.assertEqual([x["kind"] for x in events],["checkout","cancel"])
 
 if __name__=="__main__":unittest.main()
