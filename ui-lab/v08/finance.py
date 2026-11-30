@@ -48,7 +48,7 @@ def execute(c,r,v):
   require(bool(event["reason"].strip()),"Cancellation reason required")
  else:
   payment=v.get("payment")
-  require(payment in ("Cash","UPI","Card","Credit","Room charge"),"Unsupported payment method")
+  require(payment in ("Cash","UPI","Card","Credit","Room charge","Split"),"Unsupported payment method")
   customer=str(v.get("customer","Walk-in"))[:150]
   if kind=="checkout":
    require(plan in ("Restaurant","Café","Complete"),"Food billing is not included",403)
@@ -94,11 +94,22 @@ def execute(c,r,v):
    items=[{"name":"Room stay & extras","category":"Hotel","qty":1,"price":total}]
    room["status"]="Cleaning"
   require(integer(v.get("amount"))==total,"Amount changed; review the bill",409)
+  if payment=="Split":
+   require(kind=="checkout","Split not supported for room checkout")
+   raw=v.get("pays");require(isinstance(raw,list) and 2<=len(raw)<=4,"Choose at least two payment modes")
+   pays=[];seen=set()
+   for part in raw:
+    require(isinstance(part,dict),"Invalid payment part")
+    mode=part.get("mode");require(mode in ("Cash","UPI","Card","Credit") and mode not in seen,"Invalid or duplicate payment mode")
+    seen.add(mode);pays.append({"mode":mode,"amt":integer(part.get("amt"),1,total)})
+   require(sum(x["amt"] for x in pays)==total,"Split payment must equal the bill total")
+  else:pays=[{"mode":payment,"amt":total}]
+  credit_due=sum(x["amt"] for x in pays if x["mode"]=="Credit")
   serial=max(integer(d.get("serial",1001),1),1001)
   ids={b["id"] for b in bills}
   while "INV-"+str(serial) in ids:serial+=1
   d["serial"]=serial+1
-  bill={"id":"INV-"+str(serial),"date":day,"channel":channel,"payment":payment,"customer":customer,"items":items,"sub":sub,"disc":disc,"tax":tax,"total":total,"status":"Credit" if payment=="Credit" else "Room charge" if payment=="Room charge" else "Paid"}
+  bill={"id":"INV-"+str(serial),"date":day,"channel":channel,"payment":payment,"customer":customer,"items":items,"sub":sub,"disc":disc,"tax":tax,"total":total,"pays":pays,"credit_due":credit_due,"status":"Credit" if credit_due else "Room charge" if payment=="Room charge" else "Paid"}
   bills.insert(0,bill);event=bill.copy()
  d.setdefault("audit",[]).insert(0,{"time":ts,"user":"Owner","event":kind+" "+bill["id"]})
  c.execute("INSERT INTO finance_events VALUES(?,?,?,?,?,?,?)",(r["id"],request,kind,fingerprint,bill["id"],json.dumps(event,ensure_ascii=False),ts))
