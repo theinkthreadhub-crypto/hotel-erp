@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
      for item,qty in incoming.items():
       combined[item]=finance.integer(combined.get(item,0)+qty,1,999)
      channel='Takeaway' if o['table_id']=='TAKEAWAY' else 'Dine-in'
-     orders[key]={'cart':combined,'discount':old.get('discount',0),'channel':channel}
+     orders[key]={'cart':combined,'discount':old.get('discount',0),'discount_type':old.get('discount_type','INR'),'channel':channel}
      serial=finance.integer(d.get('serial',1001),1)
      tickets=d.setdefault('tickets',[]);existing={x['id'] for x in tickets}
      while 'K-'+str(serial) in existing:serial+=1
