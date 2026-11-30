@@ -47,7 +47,8 @@ with tempfile.TemporaryDirectory() as tmp:
    assert page.evaluate("D.tickets.length") == 1
    page.get_by_role("button",name="Collect payment",exact=True).click()
    page.get_by_role("button",name="Finalize bill",exact=True).click()
-   page.wait_for_function("page === 'bills' && D.bills.length === 1")
+   page.get_by_role("heading",name="Bill history",exact=True).wait_for()
+   assert page.evaluate("page === 'bills' && D.bills.length === 1")
    assert page.evaluate("D.bills[0].status") == "Paid"
    assert page.evaluate("Object.keys(D.orders).length") == 0
    page.reload()
