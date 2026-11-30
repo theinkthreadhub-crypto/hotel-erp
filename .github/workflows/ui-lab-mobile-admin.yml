@@ -9,7 +9,7 @@ permissions:
 jobs:
   design:
     if: github.ref == 'refs/heads/experiment/horeca-one-ui-lab'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -22,6 +22,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Capture design and verify UI
         run: |
           python -m pip install playwright==1.51.0
