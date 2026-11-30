@@ -1,0 +1,51 @@
+name: SSDS Phase 1 - visual migration gate
+on:
+  push:
+    branches: [integration/setu-saas-ui-phase1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-parity:
+    if: github.ref == 'refs/heads/integration/setu-saas-ui-phase1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact original code outside stylesheet
+        run: |
+          git show a1a20c09cb50747255cbafb250bba72f9c13aa9d:hotel_erp.html > /tmp/ssds-baseline.html
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          before=Path('/tmp/ssds-baseline.html').read_bytes()
+          after=Path('hotel_erp.html').read_bytes()
+          clean,n=re.subn(rb'\n<!-- SSDS_PHASE1_BEGIN:[\s\S]*?<!-- SSDS_PHASE1_END -->\n',b'',after)
+          assert n==1 and clean==before,"Original file changed outside SSDS block"
+          print("Original source is byte-identical outside one added stylesheet.")
+          PY
+      - name: Build isolated browser fixtures
+        run: |
+          mkdir -p "$RUNNER_TEMP/ssds"
+          node tests/ssds-review-fixture.cjs /tmp/ssds-baseline.html "$RUNNER_TEMP/ssds/baseline.html"
+          node tests/ssds-review-fixture.cjs hotel_erp.html "$RUNNER_TEMP/ssds/candidate.html"
+          cp horeca-icon-dark.png horeca-icon-trans.png horeca-logo-dark.png horeca-logo-full.png icon-192.png icon-512.png logo.png favicon.ico "$RUNNER_TEMP/ssds/"
+          mkdir -p "$RUNNER_TEMP/ssds/food"
+          cp food/food-match.js "$RUNNER_TEMP/ssds/food/"
+      - name: Run original workflow with and without SSDS
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-migration.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ssds-phase1-review
+          path: ${{ runner.temp }}/ssds/*.png
+          if-no-files-found: ignore
