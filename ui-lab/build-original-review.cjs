@@ -36,20 +36,31 @@ function build(source) {
   @media(max-width:650px){#lab-review-login .loginbox{grid-template-columns:1fr}#lab-review-login .intro{padding:25px}#lab-review-login .fields{padding:22px}#lab-review-login .intro h1{font-size:26px}}
   </style>`;
   change('</head>',css+'</head>');
+  // Approved Lab design applied to every original screen (visual layer only).
+  const skin=fs.readFileSync(path.join(__dirname,'lab-skin.css'),'utf8');
+  if(!/<html[\s>]/.test(source))throw Error('Missing review anchor: <html');
+  source=source.replace(/<html(?=[\s>])/,'<html data-lab-skin="1"');
+  // Palette swap inside <style> blocks only (never scripts/data): V3 blue/navy brand -> Lab charcoal/burnt orange.
+  const PALETTE={'#1461df':'#ad4712','#084fb9':'#8f3a0e','#e8f1ff':'#f7e6dc','#e7f1ff':'#f7e6dc','#6da5fa':'#d9926a','#dceaff':'#f3d9c9','#0c1b30':'#20262e','#0f172a':'#20262e','#ff9707':'#ad4712','#f97316':'#ad4712','#ea580c':'#8f3a0e','#f3f7fd':'#f3f5f7','#e0e8f3':'#dce1e6','#d9e5f4':'#dce1e6','#172742':'#20262e','#657b98':'#66717d','#34506f':'#3a434e'};
+  const palRe=new RegExp(Object.keys(PALETTE).join('|'),'gi');
+  source=source.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,blk=>blk.replace(palRe,m=>PALETTE[m.toLowerCase()]));
+  change('</head>','<style id="lab-skin">'+skin+'</style></head>');
   const extension = `
 function labBoot(){
+  const wantRoute=decodeURIComponent((location.hash||'').slice(1));
   // All persistent storage belongs to this separate lab origin/profile. No real authentication.
   SRV.on=false; SRV.cloud=false; SRV.saas=false;
   sessionStorage.removeItem(AUTH_KEY); localStorage.removeItem(AUTH_KEY); activeUser=null;
   const existing=document.querySelector('#login-screen');if(existing)existing.style.display='none';
   const lock=document.querySelector('#lock-screen');if(lock)lock.style.display='none';
   const overlay=document.createElement('section');overlay.id='lab-review-login';
-  overlay.innerHTML='<div class="loginbox"><div class="intro"><div style="font-size:13px;letter-spacing:2px;color:#ff9858">EXPERIMENTAL RELEASE / 0.4</div><h1>HoReCa <em>One</em></h1><p>Hotel · Restaurant · Café</p><p>Review the original ERP’s complete navigation and its existing browser-mode functions.</p><p style="font-size:12px;color:#c4cad1">Synthetic data only. Not a customer sign-in or production subscription.</p></div><div class="fields"><h2>Sign in to your review workspace</h2><p class="hint">Enter the published demo credentials. Do not enter real customer details.</p><label>Property ID<input id="lab-property" autocomplete="off" value="DEMO-101"></label><label>Username<input id="lab-user" autocomplete="username" value="owner"></label><label>Password<input id="lab-password" type="password" autocomplete="off" placeholder="Enter demo password"></label><button id="lab-toggle" type="button" style="background:white;color:#20262e;border-color:#dce1e6">Show / hide password</button><button id="lab-sign-in" type="button">Sign in securely to demo</button><p id="lab-error" role="alert"></p><p class="hint">Demo password: Review@2026<br>Public review credentials only. All external services are blocked.</p></div></div>';
+  overlay.innerHTML='<div class="loginbox"><div class="intro"><div style="font-size:13px;letter-spacing:2px;color:#ff9858">EXPERIMENTAL RELEASE / 0.5</div><h1>HoReCa <em>One</em></h1><p>Hotel · Restaurant · Café</p><p>Review the original ERP’s complete navigation and its existing browser-mode functions.</p><p style="font-size:12px;color:#c4cad1">Synthetic data only. Not a customer sign-in or production subscription.</p></div><div class="fields"><h2>Sign in to your review workspace</h2><p class="hint">Enter the published demo credentials. Do not enter real customer details.</p><label>Property ID<input id="lab-property" autocomplete="off" value="DEMO-101"></label><label>Username<input id="lab-user" autocomplete="username" value="owner"></label><label>Password<input id="lab-password" type="password" autocomplete="off" placeholder="Enter demo password"></label><button id="lab-toggle" type="button" style="background:white;color:#20262e;border-color:#dce1e6">Show / hide password</button><button id="lab-sign-in" type="button">Sign in securely to demo</button><p id="lab-error" role="alert"></p><p class="hint">Demo password: Review@2026<br>Public review credentials only. All external services are blocked.</p></div></div>';
   document.body.appendChild(overlay);
-  const banner=document.createElement('div');banner.id='lab-review-banner';banner.innerHTML='LAB / V0.4 · Synthetic data <button type="button" id="lab-sign-out">Sign out</button>';document.body.appendChild(banner);
+  const banner=document.createElement('div');banner.id='lab-review-banner';banner.innerHTML='LAB / V0.5 · Synthetic data <button type="button" id="lab-sign-out">Sign out</button>';document.body.appendChild(banner);
   const by=id=>document.getElementById(id);
   by('lab-toggle').onclick=()=>{const p=by('lab-password');p.type=p.type==='password'?'text':'password'};
   function enter(){
+    const hashNow=decodeURIComponent((location.hash||'').slice(1));
     if(by('lab-property').value.trim().toUpperCase()!=='DEMO-101'||by('lab-user').value.trim()!=='owner'||by('lab-password').value!=='Review@2026'){by('lab-error').textContent='Incorrect demo property, username or password.';return;}
     try{
       if(!D.auth||D.auth.userId!=='lab-owner'){
@@ -62,10 +73,17 @@ function labBoot(){
       activeUser={name:'Demo Owner',role:'admin',access:'admin'};
       sessionStorage.setItem(AUTH_KEY,JSON.stringify(activeUser));save();
       startUI();finishLogin();overlay.style.display='none';banner.style.display='flex';
+      // Deep link from the Lab module catalogue, e.g. original.html#purchase
+      const want=(hashNow&&hashNow!=='gateway')?hashNow:wantRoute;
+      if(want&&want!=='gateway'&&Array.isArray(MENU)&&MENU.some(m=>m[2]===want)){try{go(want)}catch(e){console.error(e)}}
     }catch(e){by('lab-error').textContent='Review initialization failed: '+e.message;console.error(e)}
   }
   by('lab-sign-in').onclick=enter;by('lab-password').onkeydown=e=>{if(e.key==='Enter')enter()};
   by('lab-sign-out').onclick=()=>location.reload();
+  // Phone: the menu button opens the sidebar as a drawer; tapping outside closes it.
+  const sb=document.getElementById('sidebtn');
+  if(sb)sb.addEventListener('click',e=>{if(!matchMedia('(max-width:760px)').matches)return;e.stopImmediatePropagation();e.preventDefault();document.body.classList.toggle('side-open')},true);
+  document.addEventListener('click',e=>{if(document.body.classList.contains('side-open')&&matchMedia('(max-width:760px)').matches&&!e.target.closest('#side,#sidebtn'))document.body.classList.remove('side-open')});
 }
 `;
   const last=source.lastIndexOf('</script>');

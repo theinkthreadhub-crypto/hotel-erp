@@ -34,11 +34,36 @@ try:
                 value=page.evaluate("(r)=>{go(r);return {route:cur,text:document.querySelector('#main').innerText.slice(0,300)}}",r)
                 result["routes"].append({"route":r,"rendered":value["route"]==r and "This screen could not open" not in value["text"]})
             except Exception as e: result["routes"].append({"route":r,"rendered":False,"error":str(e)[:300]})
+        # Lab design is applied to the original screens
+        skin=page.evaluate("({attr:document.documentElement.getAttribute('data-lab-skin'),side:getComputedStyle(document.getElementById('side')).backgroundColor,btn:getComputedStyle(document.querySelector('#main .btn')||document.body).backgroundColor})")
+        result["skin"]=skin
+        assert skin["attr"]=="1" and skin["side"]=="rgb(32, 38, 46)", "Lab skin not applied"
         page.set_viewport_size({"width":390,"height":844})
+        page.evaluate("go('gateway')")
+        # Phone: sidebar hidden until the menu button opens it as a drawer
+        assert page.evaluate("getComputedStyle(document.getElementById('side')).display")=="none", "Sidebar should be hidden on phone"
+        page.locator("#sidebtn").click()
+        assert page.evaluate("getComputedStyle(document.getElementById('side')).position")=="fixed", "Phone drawer did not open"
+        page.locator("#side .nav-item", has_text="Purchase").first.click()
+        assert page.evaluate("cur")=="purchase" and "side-open" not in page.evaluate("document.body.className"), "Drawer navigation failed"
+        result["mobile_drawer"]=True
         page.evaluate("go('gateway')")
         page.screenshot(path=str(ROOT.parent/"mobile-review.png"))
         page.locator("#lab-sign-out").click()
         page.locator("#lab-sign-in").wait_for()
+        # Deep link from the Lab module catalogue opens that module after sign-in
+        page.set_viewport_size({"width":1366,"height":768})
+        page.goto(base+"/original.html#stock")
+        page.locator("#lab-password").fill("Review@2026")
+        page.locator("#lab-sign-in").click()
+        page.locator("#lab-review-banner").wait_for(state="visible",timeout=15000)
+        assert page.evaluate("cur")=="stock", "Deep link did not open the requested module"
+        result["deep_link"]=True
+        page.goto(base+"/index.html")
+        page.select_option("#tenant","combo")
+        page.locator("[data-action='nav:Module catalogue']").click()
+        result["catalogue_full_links"]=page.locator("a[href^='original.html#']").count()
+        assert result["catalogue_full_links"]>=20, "Catalogue missing full-module links"
         browser.close()
     assert all(x["rendered"] for x in result["routes"]), "One or more original routes failed"
     assert not result["errors"], "Browser JavaScript errors found"

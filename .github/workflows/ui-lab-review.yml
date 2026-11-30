@@ -42,13 +42,13 @@ jobs:
         working-directory: ui-lab
         run: |
           dotnet tool install --global wix --version 4.0.5
-          wix build installer.wxs -arch x64 -o HoReCaOneLab-0.4.0-x64.msi
+          wix build installer.wxs -arch x64 -o HoReCaOneLab-0.5.0-x64.msi
           if ($LASTEXITCODE -ne 0) { throw 'MSI build failed' }
-          Get-FileHash HoReCaOneLab-0.4.0-x64.msi -Algorithm SHA256 | Format-List | Out-File MSI-SHA256.txt
+          Get-FileHash HoReCaOneLab-0.5.0-x64.msi -Algorithm SHA256 | Format-List | Out-File MSI-SHA256.txt
       - name: MSI install, installed binary smoke, uninstall
         working-directory: ui-lab
         run: |
-          $msi=(Resolve-Path 'HoReCaOneLab-0.4.0-x64.msi').Path
+          $msi=(Resolve-Path 'HoReCaOneLab-0.5.0-x64.msi').Path
           $p=Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$pwd\msi-install.log`"" -Wait -PassThru
           if ($p.ExitCode -notin @(0,3010)) { throw "MSI install failed: $($p.ExitCode)" }
           $exe=Join-Path $env:LOCALAPPDATA 'HoReCaOneUILab\Application\HoReCaOneLab.exe'
@@ -62,9 +62,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HoReCaOneLab-V04-review
+          name: HoReCaOneLab-V05-review
           path: |
-            ui-lab/HoReCaOneLab-0.4.0-x64.msi
+            ui-lab/HoReCaOneLab-0.5.0-x64.msi
             ui-lab/MSI-SHA256.txt
             ui-lab/browser-review-results.json
             ui-lab/mobile-review.png

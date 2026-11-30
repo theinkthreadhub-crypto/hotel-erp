@@ -21,6 +21,14 @@ Lab V0.3: 39 MENU entries and 46 AN_REPORTS definitions inventoried directly fro
 - Five demo report computations (daily sales, payment methods, bill register, item and category sales) from a per-account, per-workspace integer-paise ledger. Credit is separated from collections; unpaid KOT excluded. Hotel occupancy is a separate demo. GST, split payments, discounts, refunds, date-range reporting and production accounting are not integrated.
 - 23/23 simulated DOM JavaScript checks passed, including source inventory counts, subscription navigation/action guards, tenant demo separation, hotel booking, repeated payment, KOT exclusion, credit reconciliation, report views, combined workspace report scope, reset isolation. Not a real browser or server security audit.
 
+## V0.5 — all original modules in the Lab design (2026-11-30)
+- Owner direction: bring every original feature into the approved Lab UI on this branch only; merge to main only after final owner approval and passing tests.
+- `ui-lab/lab-skin.css` is injected into the isolated review build (`original.html`). It restyles all 39 original modules (sidebar, top bar, cards, buttons, forms, tables, modals) to the Lab tokens (charcoal #20262e, burnt orange #ad4712, Segoe UI, 5px radius). A palette swap is applied only inside `<style>` blocks of the review copy. `hotel_erp.html`, business logic, routes, calculations and storage code are unchanged.
+- Phone (≤760px): sidebar becomes a ☰ drawer; top bar trimmed.
+- Lab Module catalogue links every module to the real screen (`original.html#<route>`), opened after demo sign-in.
+- Verification: all 39 MENU routes render without the error screen or JavaScript errors in the isolated review; Playwright checks for skin, phone drawer, deep link and catalogue links added to `test_original_review.py`.
+- Not yet done: design is a visual layer over original markup, so some inner screen elements keep original layout; Hotel PMS gaps and backend gates above still apply.
+
 ## Integration order and release gates
 1. Establish isolated backend with synthetic hotels and genuine test authentication, signed subscription entitlements and per-tenant access; negative direct API, role, expiry, restore and concurrent tenant tests.
 2. Bind approved UI to original billing, KOT, inventory, accounts and report engines without replacing verified calculation code. Verify integer paise, GST, discounts, split/credit payments, cancellation, credit notes, supplier balances, stock movements and report/export reconciliation.

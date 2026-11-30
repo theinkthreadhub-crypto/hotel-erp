@@ -1,0 +1,9 @@
+review-dist/
+browser-review-results.json
+mobile-review.png
+dist/
+build/
+*.spec
+*.msi
+MSI-SHA256.txt
+msi-install.log

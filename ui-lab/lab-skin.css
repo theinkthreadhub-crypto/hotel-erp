@@ -1,0 +1,109 @@
+/* HoReCa One UI Lab skin — applies the approved Lab design (ui-lab/index.html) to every
+   original ERP screen. Visual layer only: no business logic, routes or calculations change. */
+html[data-lab-skin][data-theme]{
+  --primary:#ad4712!important;--primary-dark:#8f3a0e!important;--primary-light:#f7e6dc!important;--accent:#ad4712!important;
+  --bg:#f3f5f7!important;--panel:#ffffff!important;--surface:#f3f5f7!important;--border:#dce1e6!important;--border-focus:#ad4712!important;
+  --text:#20262e!important;--text-muted:#66717d!important;--muted:#66717d!important;--text-primary:#20262e!important;--text-body:#20262e!important;
+  --ok:#21834c!important;--ok-light:#e3f1e9!important;--bad:#ba4040!important;--bad-light:#f6e3e3!important;--warn:#c58a28!important;--warn-light:#f8eedb!important;
+  --topbar:#20262e!important;--side-bg:#20262e!important;--side-text:#e7e9ec!important;--side-muted:#9aa3ad!important;--side-border:#2d343d!important;
+  --side-active-bg:rgba(255,255,255,.09)!important;--side-active-text:#ffffff!important;
+  --card-shadow:none!important;--card-shadow-hover:0 2px 8px rgba(32,38,46,.08)!important;
+  --radius:5px!important;--ent-radius:5px!important;--border-subtle:#e7ebef!important;--border-clean:#dce1e6!important;
+  --font-family:"Segoe UI",Arial,sans-serif!important;
+}
+html[data-lab-skin][data-theme] body{background:var(--bg)!important;color:var(--text);font-family:"Segoe UI",Arial,sans-serif!important;font-size:14px;line-height:1.45}
+html[data-lab-skin][data-theme] body *{font-family:inherit}
+html[data-lab-skin][data-theme] h1,html[data-lab-skin][data-theme] h2,html[data-lab-skin][data-theme] h3{letter-spacing:-.4px;color:var(--text)}
+
+/* ---------- Sidebar ---------- */
+html[data-lab-skin][data-theme] #side{background:#20262e!important;color:#e7e9ec!important;border-right:0!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] #side .horeca-side-brand{border-bottom:1px solid #2d343d!important;padding:20px 16px 16px!important}
+html[data-lab-skin][data-theme] #side .horeca-side-brand img{box-shadow:none!important;border:0!important;border-radius:6px!important}
+html[data-lab-skin][data-theme] #side .horeca-side-brand b{font-size:20px!important;letter-spacing:-.8px!important;color:#fff!important;font-weight:750!important}
+html[data-lab-skin][data-theme] #side .horeca-side-brand b span{color:#ff9858!important}
+html[data-lab-skin][data-theme] #side .horeca-side-brand small{letter-spacing:2px!important;opacity:.65;color:#e7e9ec!important}
+html[data-lab-skin][data-theme] #side .side-search-box{background:#ffffff10!important;border:1px solid #ffffff1c!important;border-radius:5px!important;color:#e7e9ec!important}
+html[data-lab-skin][data-theme] #side .side-section-header{font-size:10px!important;letter-spacing:1.6px!important;color:#e7e9ec!important;opacity:.55;font-weight:600!important;border:0!important;background:none!important}
+html[data-lab-skin][data-theme] #side .nav-item{background:transparent!important;color:#e7e9ec!important;border:0!important;border-left:3px solid transparent!important;border-radius:0!important;box-shadow:none!important;font-weight:500!important;margin:1px 0!important}
+html[data-lab-skin][data-theme] #side .nav-item:hover{background:#ffffff13!important}
+html[data-lab-skin][data-theme] #side .nav-item.active{background:#ffffff18!important;border-left-color:#ff9858!important;color:#fff!important;font-weight:600!important}
+html[data-lab-skin][data-theme] #side .nav-item .nav-icon,html[data-lab-skin][data-theme] #side .nav-item svg{color:#c9ced4!important;stroke:currentColor}
+html[data-lab-skin][data-theme] #side .nav-item.active .nav-icon,html[data-lab-skin][data-theme] #side .nav-item.active svg{color:#ff9858!important}
+html[data-lab-skin][data-theme] #side .nav-kbd{background:#ffffff14!important;border:0!important;color:#c9ced4!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] #side::-webkit-scrollbar-thumb{background:#ffffff26}
+
+/* ---------- Top bar & footer ---------- */
+html[data-lab-skin][data-theme] #top{background:#ffffff!important;color:var(--text)!important;border-bottom:1px solid var(--border)!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] #top *{text-shadow:none!important}
+html[data-lab-skin][data-theme] #top button,html[data-lab-skin][data-theme] #top .ho-guide-header{border-radius:5px!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] #app-footer{background:#20262e!important;color:#c9ced4!important;border-top:0!important;font-size:11px!important}
+html[data-lab-skin][data-theme] #app-footer strong{color:#fff}
+
+/* ---------- Surfaces ---------- */
+html[data-lab-skin][data-theme] #main{background:var(--bg)!important}
+html[data-lab-skin][data-theme] .card,html[data-lab-skin][data-theme] [class*="ho-v3-card"],html[data-lab-skin][data-theme] .kpi{background:#fff!important;border:1px solid var(--border)!important;border-radius:5px!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] .card:hover{box-shadow:none!important;transform:none!important}
+html[data-lab-skin][data-theme] .kpi b,html[data-lab-skin][data-theme] .kpi strong{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+
+/* ---------- Buttons ---------- */
+html[data-lab-skin][data-theme] .btn{background:var(--accent)!important;color:#fff!important;border:1px solid var(--accent)!important;border-radius:5px!important;box-shadow:none!important;font-weight:600!important;transform:none!important;background-image:none!important}
+html[data-lab-skin][data-theme] .btn:hover{background:#8f3a0e!important;border-color:#8f3a0e!important}
+html[data-lab-skin][data-theme] .btn.g{background:#fff!important;color:var(--text)!important;border:1px solid var(--border)!important}
+html[data-lab-skin][data-theme] .btn.g:hover{border-color:var(--accent)!important;background:#fff!important}
+html[data-lab-skin][data-theme] .btn.ok{background:#21834c!important;border-color:#21834c!important}
+html[data-lab-skin][data-theme] .btn.ok:hover{background:#1a6a3d!important}
+html[data-lab-skin][data-theme] .btn.bad{background:#ba4040!important;border-color:#ba4040!important}
+html[data-lab-skin][data-theme] .btn.bad:hover{background:#9e2525!important}
+html[data-lab-skin][data-theme] .btn.wa{background:#1f7a4d!important;border-color:#1f7a4d!important}
+html[data-lab-skin][data-theme] .btn.zomato{background:#b0303f!important;border-color:#b0303f!important}
+html[data-lab-skin][data-theme] .btn.swiggy{background:#c8611a!important;border-color:#c8611a!important}
+html[data-lab-skin][data-theme] .btn:focus-visible,html[data-lab-skin][data-theme] button:focus-visible,html[data-lab-skin][data-theme] input:focus-visible,html[data-lab-skin][data-theme] select:focus-visible,html[data-lab-skin][data-theme] textarea:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+
+/* ---------- Forms ---------- */
+html[data-lab-skin][data-theme] #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-lab-skin][data-theme] #main select,html[data-lab-skin][data-theme] #main textarea,
+html[data-lab-skin][data-theme] #mbox input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-lab-skin][data-theme] #mbox select,html[data-lab-skin][data-theme] #mbox textarea{background:#fff!important;border:1px solid var(--border)!important;border-radius:5px!important;box-shadow:none!important;color:var(--text)!important}
+html[data-lab-skin][data-theme] #main input:focus,html[data-lab-skin][data-theme] #main select:focus,html[data-lab-skin][data-theme] #main textarea:focus,
+html[data-lab-skin][data-theme] #mbox input:focus,html[data-lab-skin][data-theme] #mbox select:focus,html[data-lab-skin][data-theme] #mbox textarea:focus{border-color:var(--accent)!important}
+html[data-lab-skin][data-theme] input[type=checkbox],html[data-lab-skin][data-theme] input[type=radio],html[data-lab-skin][data-theme] input[type=range]{accent-color:var(--accent)}
+
+/* ---------- Tables ---------- */
+html[data-lab-skin][data-theme] #main table,html[data-lab-skin][data-theme] #mbox table{border-collapse:collapse}
+html[data-lab-skin][data-theme] #main th,html[data-lab-skin][data-theme] #mbox th{background:var(--bg)!important;color:var(--text-muted)!important;font-size:11px!important;font-weight:600!important;border-bottom:1px solid var(--border)!important;text-transform:none}
+html[data-lab-skin][data-theme] #main td,html[data-lab-skin][data-theme] #mbox td{border-bottom:1px solid var(--border)!important}
+html[data-lab-skin][data-theme] #main td,html[data-lab-skin][data-theme] #main th{font-variant-numeric:tabular-nums}
+
+/* ---------- Modal & toast ---------- */
+html[data-lab-skin][data-theme] #modal{background:#14182080!important;backdrop-filter:none!important}
+html[data-lab-skin][data-theme] #mbox{border:1px solid var(--border)!important;border-radius:7px!important;box-shadow:0 14px 40px #20262e26!important}
+html[data-lab-skin][data-theme] #toast{background:#20262e!important;color:#fff!important;border-radius:5px!important;box-shadow:none!important}
+
+/* ---------- Mobile: sidebar becomes a horizontal strip like the Lab ---------- */
+@media(max-width:620px){
+  html[data-lab-skin][data-theme] #main{padding:12px!important}
+  html[data-lab-skin][data-theme] .card{padding:14px!important}
+}
+
+/* ---------- Active nav: flat Lab marker instead of gradient pill ---------- */
+html[data-lab-skin][data-theme] #side .nav-item.active{background:#ffffff18!important;border:0!important;border-left:3px solid #ff9858!important;box-shadow:none!important;border-radius:0!important}
+html[data-lab-skin][data-theme] #side .nav-item.active::before{display:none!important}
+html[data-lab-skin][data-theme] #side .nav-item.active .nav-label{color:#fff!important}
+html[data-lab-skin][data-theme] #side .side-footer-toggle{background:#ffffff10!important;border:1px solid #ffffff1c!important;border-radius:5px!important}
+
+/* ---------- Screen-level V3 overrides (higher specificity) ---------- */
+html[data-lab-skin][data-theme] #main .card,html[data-lab-skin][data-theme] #main .kpi,html[data-lab-skin][data-theme] #main [class*="-card"]:not(button){border-radius:5px!important;box-shadow:none!important;border-color:var(--border)!important}
+html[data-lab-skin][data-theme] #main .btn{border-radius:5px!important;box-shadow:none!important}
+html[data-lab-skin][data-theme] #main .tbl-chip{border-radius:5px!important}
+html[data-lab-skin][data-theme] #top .ho-guide-header,html[data-lab-skin][data-theme] #top button{border-radius:5px!important}
+
+/* ---------- Phone: sidebar becomes a drawer (☰), top bar trimmed ---------- */
+@media(max-width:760px){
+  html[data-lab-skin][data-theme] #side{display:none!important}
+  html[data-lab-skin][data-theme] body.side-open #side{display:flex!important;position:fixed!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;width:min(290px,86vw)!important;min-width:0!important;z-index:9000!important;overflow:auto!important;box-shadow:4px 0 24px rgba(0,0,0,.35)!important}
+  html[data-lab-skin][data-theme] body.side-open::after{content:"";position:fixed;inset:0;background:#14182080;z-index:8999}
+  html[data-lab-skin][data-theme] #main{width:100%!important;max-width:100vw!important;padding:12px!important}
+  html[data-lab-skin][data-theme] #top{flex-wrap:wrap!important;gap:6px!important;padding:8px 10px!important;height:auto!important}
+  html[data-lab-skin][data-theme] #top .ho-guide-header,html[data-lab-skin][data-theme] #clock,html[data-lab-skin][data-theme] #licbadge,html[data-lab-skin][data-theme] #cloud-pill{display:none!important}
+  html[data-lab-skin][data-theme] #app-footer{display:none!important}
+}

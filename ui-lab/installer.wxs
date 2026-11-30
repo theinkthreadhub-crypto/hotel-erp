@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="HoReCa One Experimental Lab" Manufacturer="Aghanya Devanya Enterprises" Version="0.4.0" UpgradeCode="BAFB6111-B502-46D0-BF4A-20C53572F856" Scope="perUser">
+  <Package Name="HoReCa One Experimental Lab" Manufacturer="Aghanya Devanya Enterprises" Version="0.5.0" UpgradeCode="BAFB6111-B502-46D0-BF4A-20C53572F856" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer experimental build is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <StandardDirectory Id="LocalAppDataFolder">
