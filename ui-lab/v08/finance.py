@@ -63,6 +63,11 @@ def execute(c,r,v):
     p=menu[id];items.append({"id":id,"name":p["name"],"category":p["category"],"qty":integer(q,1,999),"price":money(p["price"])})
    sub=sum(x["qty"]*x["price"] for x in items);integer(sub,1)
    disc=integer(v.get("discount",0),0,sub)
+   discount_type=v.get("discount_type","INR")
+   require(discount_type in ("INR","PERCENT"),"Invalid discount type")
+   discount_value=integer(v.get("discount_value",disc),0,10000 if discount_type=="PERCENT" else 100000000000)
+   expected=min(sub,discount_value) if discount_type=="INR" else int((Decimal(sub)*discount_value/10000).quantize(Decimal("1"),rounding=ROUND_HALF_UP))
+   require(disc==expected,"Discount changed; review the bill",409)
    rate=Decimal(str(d.get("settings",{}).get("gst",0)))
    require(rate.is_finite() and 0<=rate<=28,"Invalid configured review tax rate")
    tax=int((Decimal(sub-disc)*rate/100).quantize(Decimal("1"),rounding=ROUND_HALF_UP));total=sub-disc+tax
@@ -74,7 +79,7 @@ def execute(c,r,v):
     existing=orders.get(order_key)
     if existing:
      require(existing.get("channel")==channel,"Running order channel mismatch",409)
-     require(existing.get("cart")==cart and money(existing.get("discount",0))==disc,"Save updated order before payment",409)
+     require(existing.get("cart")==cart,"Save updated order before payment",409)
     elif channel!="Dine-in":raise CommandError("Running order no longer exists",409)
    if payment=="Room charge":
     require(plan=="Complete","Room charges require combined plan",403)
@@ -90,7 +95,7 @@ def execute(c,r,v):
    nights=(datetime.date.fromisoformat(room["departure"])-datetime.date.fromisoformat(room["arrival"])).days
    require(1<=nights<=365,"Invalid stay dates")
    total=nights*money(room["rate"])+integer(room.get("charges",0));integer(total,1)
-   customer=room["guest"];channel="Hotel";sub=total;disc=tax=0
+   customer=room["guest"];channel="Hotel";sub=total;disc=tax=0;discount_type="INR";discount_value=0
    items=[{"name":"Room stay & extras","category":"Hotel","qty":1,"price":total}]
    room["status"]="Cleaning"
   require(integer(v.get("amount"))==total,"Amount changed; review the bill",409)
@@ -109,7 +114,7 @@ def execute(c,r,v):
   ids={b["id"] for b in bills}
   while "INV-"+str(serial) in ids:serial+=1
   d["serial"]=serial+1
-  bill={"id":"INV-"+str(serial),"date":day,"channel":channel,"payment":payment,"customer":customer,"items":items,"sub":sub,"disc":disc,"tax":tax,"total":total,"pays":pays,"credit_due":credit_due,"status":"Credit" if credit_due else "Room charge" if payment=="Room charge" else "Paid"}
+  bill={"id":"INV-"+str(serial),"date":day,"channel":channel,"payment":payment,"customer":customer,"items":items,"sub":sub,"disc":disc,"discount_type":discount_type,"discount_value":discount_value,"tax":tax,"total":total,"pays":pays,"credit_due":credit_due,"status":"Credit" if credit_due else "Room charge" if payment=="Room charge" else "Paid"}
   bills.insert(0,bill);event=bill.copy()
  d.setdefault("audit",[]).insert(0,{"time":ts,"user":"Owner","event":kind+" "+bill["id"]})
  c.execute("INSERT INTO finance_events VALUES(?,?,?,?,?,?,?)",(r["id"],request,kind,fingerprint,bill["id"],json.dumps(event,ensure_ascii=False),ts))
