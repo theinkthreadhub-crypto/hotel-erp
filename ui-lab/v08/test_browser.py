@@ -36,20 +36,30 @@ with tempfile.TemporaryDirectory() as tmp:
    link.wait_for()
    phone=browser.new_context(viewport={"width":390,"height":844}).new_page()
    phone.goto(link.get_attribute("href"))
+   phone.locator("#guest input[name=name]").fill("Test Guest")
+   phone.locator("#guest input[name=phone]").fill("6"+"0"*9)
+   phone.get_by_role("button",name="Start ordering",exact=True).click()
    phone.locator("article").first.wait_for()
    phone.locator("article").first.get_by_role("button",name="+",exact=True).click()
    phone.locator("#send").click()
    phone.locator("#msg").filter(has_text="sent.").wait_for()
+   page.locator("#qr-alert").wait_for()
    page.get_by_role("button",name="Refresh orders",exact=True).click()
    page.get_by_role("button",name="Accept & send KOT",exact=True).click()
    page.locator("#posbody").wait_for()
    assert page.evaluate("Object.values(cart).reduce((a,b)=>a+b,0)") == 1
    assert page.evaluate("D.tickets.length") == 1
    page.get_by_role("button",name="Collect payment",exact=True).click()
+   page.locator("#modalForm select[name=payment]").select_option("Split")
+   total=float(page.locator("#modalForm input[name=amount]").input_value())
+   page.locator("#modalForm input[name=split_Cash]").fill("10")
+   page.locator("#modalForm input[name=split_UPI]").fill(str(round(total-10,2)))
    page.get_by_role("button",name="Finalize bill",exact=True).click()
    page.get_by_role("heading",name="Bill history",exact=True).wait_for()
    assert page.evaluate("page === 'bills' && D.bills.length === 1")
    assert page.evaluate("D.bills[0].status") == "Paid"
+   assert page.evaluate("D.bills[0].pays.length") == 2
+   phone.locator("#running").filter(has_text="Paid").wait_for()
    assert page.evaluate("Object.keys(D.orders).length") == 0
    page.reload()
    page.locator("#main").wait_for()
