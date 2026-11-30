@@ -147,6 +147,30 @@ class Handler(BaseHTTPRequestHandler):
      c.execute('UPDATE properties SET name=?,plan=?,expiry=?,status=?,rev=rev+1 WHERE id=?',(name,plan,expiry,status,r['id']));return self.send({'ok':True})
     r=self.owner(c)
     if not r:return self.err('Sign in required or subscription inactive',403)
+    if p=='/api/accept-qr':
+     if r['plan']=='Hotel':return self.err('QR not permitted',403)
+     if v.get('rev')!=r['rev']:return self.err('Another change was saved. Reload before editing.',409)
+     o=c.execute('SELECT * FROM qr_orders WHERE id=? AND property=? AND status="Pending"',(v.get('id'),r['id'])).fetchone()
+     if not o:return self.err('Order already processed or unavailable',409)
+     rr,d=self.qrlookup(c,r['qrkey'],o['table_id'])
+     if not rr:return self.err('Table no longer available',409)
+     incoming=json.loads(o['items']);menu={x['id'] for x in d['menu']}
+     if not set(incoming)<=menu:return self.err('Menu changed; review or reject order',409)
+     key='O-'+o['id'] if o['table_id']=='TAKEAWAY' else o['table_id']
+     orders=d.setdefault('orders',{});old=orders.get(key,{});combined=dict(old.get('cart',{}))
+     for item,qty in incoming.items():
+      combined[item]=finance.integer(combined.get(item,0)+qty,1,999)
+     channel='Takeaway' if o['table_id']=='TAKEAWAY' else 'Dine-in'
+     orders[key]={'cart':combined,'discount':old.get('discount',0),'channel':channel}
+     serial=finance.integer(d.get('serial',1001),1)
+     tickets=d.setdefault('tickets',[]);existing={x['id'] for x in tickets}
+     while 'K-'+str(serial) in existing:serial+=1
+     tickets.insert(0,{'id':'K-'+str(serial),'key':key,'items':incoming,'status':'Pending','time':datetime.datetime.now().isoformat(timespec='seconds')})
+     d['serial']=serial+1
+     d.setdefault('audit',[]).insert(0,{'time':datetime.datetime.now().isoformat(timespec='seconds'),'user':'Owner','event':'Accepted '+o['id']+' · KOT created'})
+     c.execute('UPDATE qr_orders SET status="Accepted" WHERE id=? AND property=?',(o['id'],r['id']))
+     c.execute('UPDATE properties SET state=?,rev=rev+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),r['id']))
+     c.commit();return self.send({'state':d,'rev':r['rev']+1,'key':key})
     if p=='/api/finance':
      result=finance.execute(c,r,v);c.commit();return self.send(result)
     if p=='/api/save':
@@ -155,9 +179,7 @@ class Handler(BaseHTTPRequestHandler):
      if not isinstance(d,dict) or not isinstance(d.get('menu'),list) or not isinstance(d.get('tables'),list):return self.err('Invalid workspace data')
      finance.protect_snapshot(json.loads(r['state']) if r['state'] else {},d)
      if v.get('accept'):
-      o=c.execute('SELECT * FROM qr_orders WHERE id=? AND property=? AND status="Pending"',(v['accept'],r['id'])).fetchone()
-      if not o or r['plan']=='Hotel':return self.err('Order already processed or unavailable',409)
-      c.execute('UPDATE qr_orders SET status="Accepted" WHERE id=?',(o['id'],))
+      return self.err('Use the dedicated QR acceptance endpoint',409)
      c.execute('UPDATE properties SET state=?,rev=rev+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),r['id']));c.commit();return self.send({'rev':r['rev']+1})
     if p=='/api/reject':
      if r['plan']=='Hotel':return self.err('QR not permitted',403)
