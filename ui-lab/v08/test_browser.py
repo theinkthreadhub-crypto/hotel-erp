@@ -49,16 +49,25 @@ with tempfile.TemporaryDirectory() as tmp:
    page.locator("#posbody").wait_for()
    assert page.evaluate("Object.values(cart).reduce((a,b)=>a+b,0)") == 1
    assert page.evaluate("D.tickets.length") == 1
+   page.get_by_role("button",name="%",exact=True).click()
+   page.get_by_label("Discount value").fill("10")
+   page.get_by_label("Discount value").press("Tab")
+   assert page.evaluate("calc().disc === Math.round(calc().sub/10)")
+   page.get_by_role("button",name="Split (2+ modes)",exact=True).click()
+   total=page.evaluate("calc().total/100")
+   page.get_by_label("Split amount 1").fill("10")
+   page.get_by_label("Split amount 2").fill(str(round(total-10,2)))
+   assert "0.00" in page.locator("#inline-split-balance").inner_text()
    page.get_by_role("button",name="Collect payment",exact=True).click()
-   page.locator("#modalForm select[name=payment]").select_option("Split")
-   total=float(page.locator("#modalForm input[name=amount]").input_value())
-   page.locator("#modalForm input[name=split_Cash]").fill("10")
-   page.locator("#modalForm input[name=split_UPI]").fill(str(round(total-10,2)))
+   assert page.locator("#modalForm select[name=payment]").input_value()=="Split"
+   assert float(page.locator("#modalForm input[name=split_Cash]").input_value())==10
+   assert float(page.locator("#modalForm input[name=split_UPI]").input_value())==round(total-10,2)
    page.get_by_role("button",name="Finalize bill",exact=True).click()
    page.get_by_role("heading",name="Bill history",exact=True).wait_for()
    assert page.evaluate("page === 'bills' && D.bills.length === 1")
    assert page.evaluate("D.bills[0].status") == "Paid"
    assert page.evaluate("D.bills[0].pays.length") == 2
+   assert page.evaluate("D.bills[0].discount_type") == "PERCENT"
    phone.locator("#running").filter(has_text="Paid").wait_for()
    assert page.evaluate("Object.keys(D.orders).length") == 0
    page.reload()
