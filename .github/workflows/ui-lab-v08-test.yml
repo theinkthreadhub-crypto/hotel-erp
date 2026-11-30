@@ -1,0 +1,33 @@
+name: HoReCa One V0.8 - isolated test gates
+on:
+  push:
+    branches: [experiment/horeca-one-ui-lab]
+    paths: ['ui-lab/v08/**', '.github/workflows/ui-lab-v08-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-review:
+    if: github.ref == 'refs/heads/experiment/horeca-one-ui-lab'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui-lab/v08
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt playwright==1.51.0
+      - run: python -m playwright install chromium
+      - run: python -m unittest -v test_api
+      - run: python test_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-v08-review
+          path: ui-lab/v08/mobile-billing.png
+          if-no-files-found: ignore
