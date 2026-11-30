@@ -25,7 +25,8 @@ def guest(c,p,t,token):
  return r
 def start(c,r,t,v):
  require(config(c,r["id"])["enabled"],"QR ordering is switched off",403)
- name=str(v.get("name","")).strip();phone=str(v.get("phone","")).strip()
+ require(isinstance(v.get("name"),str) and isinstance(v.get("phone"),str),"Customer name and mobile are required")
+ name=v["name"].strip();phone=v["phone"].strip()
  require(2<=len(name)<=80 and any(x.isalpha() for x in name),"Enter customer name")
  require(bool(re.fullmatch(r"[6-9][0-9]{9}",phone)),"Enter a valid 10-digit Indian mobile number")
  token=v.get("token");h=tokenhash(token)
@@ -50,7 +51,7 @@ def history(c,r,d,g):
  orders=[]
  for x in rows:
   status=x["status"];ticket=tickets.get(x["ticket_id"])
-  if status=="Accepted" and ticket:status=ticket["status"]
+  if status=="Accepted" and ticket:status="Accepted" if ticket["status"]=="Pending" else ticket["status"]
   orders.append({"id":x["id"],"status":status,"created":x["created"],"items":json.loads(x["items_json"]),"eta":x["eta"]})
  bill=next((b for b in d.get("bills",[]) if b["id"]==g["bill_id"]),None)
  return {"status":g["status"],"orders":orders,"enabled":config(c,r["id"])["enabled"],"bill":({"id":bill["id"],"total":bill["total"],"status":bill["status"],"balance":bill.get("credit_due",bill["total"] if bill["status"]=="Credit" else 0)} if bill else None)}
