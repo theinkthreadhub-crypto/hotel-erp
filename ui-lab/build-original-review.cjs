@@ -41,7 +41,7 @@ function build(source) {
   if(!/<html[\s>]/.test(source))throw Error('Missing review anchor: <html');
   source=source.replace(/<html(?=[\s>])/,'<html data-lab-skin="1"');
   // Palette swap inside <style> blocks only (never scripts/data): V3 blue/navy brand -> Lab charcoal/burnt orange.
-  const PALETTE={'#1461df':'#ad4712','#084fb9':'#8f3a0e','#e8f1ff':'#f7e6dc','#e7f1ff':'#f7e6dc','#6da5fa':'#d9926a','#dceaff':'#f3d9c9','#0c1b30':'#20262e','#0f172a':'#20262e','#ff9707':'#ad4712','#f97316':'#ad4712','#ea580c':'#8f3a0e','#f3f7fd':'#f3f5f7','#e0e8f3':'#dce1e6','#d9e5f4':'#dce1e6','#172742':'#20262e','#657b98':'#66717d','#34506f':'#3a434e'};
+  const PALETTE={'#1461df':'#ad4712','#084fb9':'#8f3a0e','#e8f1ff':'#f7e6dc','#e7f1ff':'#f7e6dc','#6da5fa':'#d9926a','#dceaff':'#f3d9c9','#0c1b30':'#20262e','#0f172a':'#20262e','#ff9707':'#ad4712','#f97316':'#ad4712','#ea580c':'#8f3a0e','#f3f7fd':'#f3f5f7','#e0e8f3':'#dce1e6','#d9e5f4':'#dce1e6','#172742':'#20262e','#657b98':'#66717d','#34506f':'#3a434e','#1669e8':'#ad4712','#155fe3':'#ad4712','#2563eb':'#ad4712','#1d4ed8':'#8f3a0e'};
   const palRe=new RegExp(Object.keys(PALETTE).join('|'),'gi');
   source=source.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,blk=>blk.replace(palRe,m=>PALETTE[m.toLowerCase()]));
   change('</head>','<style id="lab-skin">'+skin+'</style></head>');
@@ -88,7 +88,8 @@ function labBoot(){
 `;
   const last=source.lastIndexOf('</script>');
   if(last<0)throw Error('Missing last script');
-  source=source.slice(0,last)+extension+source.slice(last);
+  const tablePlan=fs.readFileSync(path.join(__dirname,'lab-tables.js'),'utf8');
+  source=source.slice(0,last)+extension+String.fromCharCode(10)+tablePlan+source.slice(last);
   return source;
 }
 module.exports={build};

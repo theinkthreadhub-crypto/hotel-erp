@@ -34,6 +34,23 @@ try:
                 value=page.evaluate("(r)=>{go(r);return {route:cur,text:document.querySelector('#main').innerText.slice(0,300)}}",r)
                 result["routes"].append({"route":r,"rendered":value["route"]==r and "This screen could not open" not in value["text"]})
             except Exception as e: result["routes"].append({"route":r,"rendered":False,"error":str(e)[:300]})
+        # Table Plan -> Billing Desk -> KOT -> settle -> back to Table Plan (original billing code)
+        page.evaluate("confirm=()=>true")
+        page.evaluate("go('tables')")
+        assert page.locator(".lab-tp-tile").count()>0, "Table Plan has no tables"
+        page.evaluate("labOpenTable('T-2')")
+        assert page.evaluate("cur+'|'+B.table")=="bill|T-2", "Table did not open its bill"
+        assert page.evaluate("getComputedStyle(document.querySelector('.pos-tables-single-line')||document.body).display")=="none", "Table strip still visible on Billing Desk"
+        page.evaluate("addItem(D.menu[0].id);addItem(D.menu[0].id)")
+        page.locator(".horeca-pos-checkout button", has_text="Save Order & Send KOT").click()
+        page.evaluate("closeModal();go('tables')")
+        assert "Running" in page.locator(".lab-tp-tile[data-t='T-2']").inner_text(), "Running order not shown on Table Plan"
+        page.evaluate("labOpenTable('T-2')")
+        page.locator(".horeca-pos-checkout button", has_text="Finalize Bill").click()
+        page.locator("#mbox button", has_text="New Bill / Select Table").click()
+        assert page.evaluate("cur")=="tables", "Settled bill did not return to Table Plan"
+        assert "Available" in page.locator(".lab-tp-tile[data-t='T-2']").inner_text(), "Table not freed after settling"
+        result["table_plan_flow"]=True
         # Lab design is applied to the original screens
         skin=page.evaluate("({attr:document.documentElement.getAttribute('data-lab-skin'),side:getComputedStyle(document.getElementById('side')).backgroundColor,btn:getComputedStyle(document.querySelector('#main .btn')||document.body).backgroundColor})")
         result["skin"]=skin
