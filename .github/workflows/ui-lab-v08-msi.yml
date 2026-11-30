@@ -1,0 +1,69 @@
+name: HoReCa One V0.8.1 - Experimental Windows MSI
+on:
+  push:
+    branches: [experiment/horeca-one-ui-lab]
+    paths: ['ui-lab/v08/**', '.github/workflows/ui-lab-v08-msi.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-msi:
+    if: github.ref == 'refs/heads/experiment/horeca-one-ui-lab'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ui-lab/v08
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned build dependencies
+        run: python -m pip install -r requirements.txt pyinstaller==6.13.0
+      - name: Verify backend
+        run: python -m unittest -v test_api
+      - name: Package standalone executable (includes Python runtime)
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --name HoReCaOneReview --icon ../../favicon.ico --add-data "index.html;." --add-data "menu.html;." --collect-all qrcode launcher.py
+          if ($LASTEXITCODE -ne 0) { throw "EXE build failed" }
+          $env:HORECA_TEST_DB = Join-Path $env:RUNNER_TEMP "v081-preinstall-smoke.sqlite3"
+          $p=Start-Process -FilePath dist/HoReCaOneReview.exe -ArgumentList '--smoke' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "EXE smoke failed: $($p.ExitCode)" }
+      - name: Build MSI
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          wix build installer.wxs -arch x64 -o HoReCaOne-V0.8.1-Experimental-x64.msi
+          if ($LASTEXITCODE -ne 0) { throw "MSI build failed" }
+          Get-FileHash HoReCaOne-V0.8.1-Experimental-x64.msi -Algorithm SHA256 | Format-List | Out-File MSI-SHA256.txt
+      - name: Install and smoke-test installed program
+        run: |
+          $msi=(Resolve-Path 'HoReCaOne-V0.8.1-Experimental-x64.msi').Path
+          $p=Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$pwd\\msi-install.log`"" -Wait -PassThru
+          if ($p.ExitCode -notin @(0,3010)) { throw "MSI install failed: $($p.ExitCode)" }
+          $exe=Join-Path $env:LOCALAPPDATA 'HoReCaOneV08Review\Application\HoReCaOneReview.exe'
+          if (!(Test-Path $exe)) { throw "Installed program missing" }
+          $env:HORECA_TEST_DB=Join-Path $env:RUNNER_TEMP 'v081-installed-smoke.sqlite3'
+          $p=Start-Process -FilePath $exe -ArgumentList '--smoke' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installed program smoke failed: $($p.ExitCode)" }
+          $p=Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -notin @(0,3010)) { throw "MSI uninstall failed" }
+          if (Test-Path $exe) { throw "Installed program not removed" }
+      - name: Upload verified experimental installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoReCa-One-V081-Experimental-MSI
+          path: |
+            ui-lab/v08/HoReCaOne-V0.8.1-Experimental-x64.msi
+            ui-lab/v08/MSI-SHA256.txt
+          if-no-files-found: error
+      - name: Upload installer diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V081-install-diagnostics
+          path: ui-lab/v08/msi-install.log
+          if-no-files-found: ignore
