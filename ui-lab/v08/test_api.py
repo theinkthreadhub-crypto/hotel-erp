@@ -122,4 +122,19 @@ class ReviewAPI(unittest.TestCase):
    events=c.execute("SELECT kind FROM finance_events WHERE property=? ORDER BY rowid",("HRC-1003",)).fetchall()
    self.assertEqual([x["kind"] for x in events],["checkout","cancel"])
 
+ def test_room_settlement(self):
+  a=self.login("HRC-1004")
+  s=self.call(a,"/api/session")
+  state={"menu":[],"tables":[],"orders":{},"bills":[],"serial":1001,"rooms":[{"id":"101","status":"Occupied","arrival":"2026-11-30","departure":"2026-12-02","rate":2200,"charges":25000,"guest":"Test Guest"}]}
+  rev=self.call(a,"/api/save",{"state":state,"rev":s["rev"]})["rev"]
+  body={"kind":"room_checkout","request_id":"room-regression-0001","rev":rev,"room_id":"101","amount":465000,"payment":"UPI"}
+  self.call(a,"/api/finance",{**body,"amount":1},409)
+  self.assertEqual(self.call(a,"/api/session")["state"]["rooms"][0]["status"],"Occupied")
+  result=self.call(a,"/api/finance",body)
+  self.assertEqual(result["state"]["rooms"][0]["status"],"Cleaning")
+  self.assertEqual(result["state"]["bills"][0]["total"],465000)
+  self.assertTrue(self.call(a,"/api/finance",body)["replayed"])
+  self.call(a,"/api/finance",{**body,"request_id":"room-regression-0002","rev":result["rev"]},409)
+  self.assertEqual(len(self.call(a,"/api/session")["state"]["bills"]),1)
+
 if __name__=="__main__":unittest.main()
