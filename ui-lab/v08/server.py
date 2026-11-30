@@ -6,6 +6,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, quote
 import qrcode
 import finance
+import qr_guest
+from html import escape
 from qrcode.image.svg import SvgPathImage
 
 ROOT=Path(__file__).resolve().parent
@@ -28,6 +30,7 @@ def init():
  with conn() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS properties(id TEXT PRIMARY KEY,name TEXT,plan TEXT,expiry TEXT,status TEXT,username TEXT,pw TEXT,invite TEXT,invite_until REAL,qrkey TEXT,state TEXT,rev INTEGER DEFAULT 0); CREATE TABLE IF NOT EXISTS qr_orders(id TEXT PRIMARY KEY,property TEXT,table_id TEXT,items TEXT,note TEXT,created TEXT,status TEXT);''')
   finance.init(c)
+  qr_guest.init(c)
   c.execute('CREATE TABLE IF NOT EXISTS qr_requests(property TEXT, table_id TEXT, request_id TEXT, fingerprint TEXT NOT NULL, order_id TEXT NOT NULL, PRIMARY KEY(property,table_id,request_id))')
   for id,name,plan in [('HRC-1001','Grand Demo Hotel','Hotel'),('HRC-1002','Urban Dining','Restaurant'),('HRC-1003','Demo Coffee House','Café'),('HRC-1004','Grand Demo Hospitality','Complete')]:
    c.execute('INSERT OR IGNORE INTO properties VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(id,name,plan,'2035-12-31','Active','owner',hashpw('Review@2026'),None,0,secrets.token_urlsafe(24),None,0))
@@ -74,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
     if p=='/api/menu':
      r,d=self.qrlookup(c,q.get('k',''),q.get('t',''))
      if not r:return self.err('QR is unavailable or expired',404)
-     return self.send({'name':r['name'],'table':q['t'],'menu':[{'id':x['id'],'name':x['name'],'category':x['category'],'price':x['price']} for x in d['menu']]})
+     return self.send({'name':r['name'],'table':q['t'],'menu':[{'id':x['id'],'name':x['name'],'category':x['category'],'price':x['price']} for x in d['menu']],'enabled':qr_guest.config(c,r['id'])['enabled']})
     if not self.local():return self.err('ERP and admin access are local-PC only. Use the QR menu link.',403)
     if p=='/':return self.send((ROOT/'index.html').read_bytes(),kind='text/html; charset=utf-8')
     if p=='/api/session':
@@ -85,8 +88,21 @@ class Handler(BaseHTTPRequestHandler):
      return self.send([public(r) for r in c.execute('SELECT * FROM properties ORDER BY id')])
     r=self.owner(c)
     if not r:return self.err('Sign in required or subscription inactive',403)
-    if p=='/api/qr-orders' and r['plan']=='Hotel':return self.err('QR not permitted',403)
-    if p=='/api/qr-orders':return self.send([dict(x)|{'items':json.loads(x['items'])} for x in c.execute('SELECT * FROM qr_orders WHERE property=? ORDER BY created DESC',(r['id'],))])
+    if p in ('/api/qr-orders','/api/qr-config','/api/qr-print','/api/qr','/api/qr-image') and r['plan']=='Hotel':return self.err('QR not permitted',403)
+    if p=='/api/qr-config':return self.send(qr_guest.config(c,r['id']))
+    if p=='/api/qr-orders':return self.send([dict(x)|{'items':json.loads(x['items'])} for x in c.execute("""SELECT o.*,g.name AS customer,g.phone AS phone,g.order_key AS order_key FROM qr_orders o LEFT JOIN qr_guest_orders go ON go.order_id=o.id LEFT JOIN qr_guests g ON g.token_hash=go.guest_hash WHERE o.property=? ORDER BY o.created DESC,o.id DESC""",(r['id'],))])
+    if p=='/api/qr-print':
+     d=json.loads(r['state'] or '{}');locations=['TAKEAWAY'] if r['plan']=='Café' else [x['id'] for x in d.get('tables',[])]+['TAKEAWAY']
+     if q.get('tables'):
+      requested=q['tables'].split(',');locations=[x for x in locations if x in requested]
+     if not locations:return self.err('Select QR locations')
+     cards=[]
+     for t in locations:
+      url=f'http://{lanip()}:{PORT}/menu?k={quote(r["qrkey"])}&t={quote(t)}'
+      out=io.BytesIO();qrcode.make(url,image_factory=SvgPathImage,box_size=8,border=4).save(out)
+      import base64
+      cards.append('<article><strong>'+escape(r['name'])+'</strong><h2>'+escape(t)+'</h2><img alt="QR" src="data:image/svg+xml;base64,'+base64.b64encode(out.getvalue()).decode()+'"><p>Scan to order · Connect to our Wi-Fi</p></article>')
+     return self.send('<!doctype html><meta charset="utf-8"><title>Print table QR cards</title><style>body{font:14px Segoe UI,Arial;color:#20262e;margin:15px}main{display:grid;grid-template-columns:repeat(2,1fr);gap:10mm}article{border:1px solid #20262e;text-align:center;break-inside:avoid;padding:6mm}h2{margin:4px;color:#ad4712}img{width:48mm;height:48mm}button{padding:10px;margin-bottom:12px}@page{size:A4;margin:10mm}@media print{button{display:none}body{margin:0}}</style><button onclick="window.print()">Print all selected QR cards</button><main>'+''.join(cards)+'</main>',kind='text/html; charset=utf-8')
     if p in ['/api/qr','/api/qr-image']:
      t=q.get('t',''); rr,d=self.qrlookup(c,r['qrkey'],t)
      if not rr:return self.err('Table not available',404)
@@ -104,21 +120,31 @@ class Handler(BaseHTTPRequestHandler):
    if self.headers.get('Content-Type','').split(';')[0]!='application/json':return self.err('JSON required',415)
    v=self.body()
    with LOCK,conn() as c:
+    if p in ('/api/guest-start','/api/guest-history'):
+     r,d=self.qrlookup(c,v.get('k',''),v.get('t',''))
+     if not r:return self.err('QR unavailable',404)
+     if p=='/api/guest-start':
+      result=qr_guest.start(c,r,v['t'],v);c.commit();return self.send(result)
+     g=qr_guest.guest(c,r['id'],v['t'],v.get('token'))
+     return self.send(qr_guest.history(c,r,d,g))
     if p=='/api/order':
      r,d=self.qrlookup(c,v.get('k',''),v.get('t',''))
      if not r:return self.err('QR unavailable',404)
+     g=qr_guest.guest(c,r['id'],v['t'],v.get('token'))
      if not isinstance(v.get('items'),dict):return self.err('Invalid items')
      valid={x['id'] for x in d['menu']}; items=v['items']
      if not items or len(items)>40 or any(k not in valid or type(q)!=int or not 1<=q<=30 for k,q in items.items()):return self.err('Invalid order quantities or menu item')
      request=v.get('request_id');note=str(v.get('note',''))[:200]
      if not isinstance(request,str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',request):return self.err('Invalid request ID')
-     fingerprint=hashlib.sha256(json.dumps({'items':items,'note':note},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+     fingerprint=hashlib.sha256(json.dumps({'items':items,'note':note,'guest':g['token_hash']},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
      previous=c.execute('SELECT * FROM qr_requests WHERE property=? AND table_id=? AND request_id=?',(r['id'],v['t'],request)).fetchone()
      if previous:
       if previous['fingerprint']!=fingerprint:return self.err('Request ID reused with different items',409)
       return self.send({'id':previous['order_id'],'replayed':True})
+     if g['status']!='Open' or not qr_guest.config(c,r['id'])['enabled']:return self.err('Ordering is closed for this session',403)
      id='QR-'+secrets.token_hex(5).upper()
      c.execute('INSERT INTO qr_orders VALUES(?,?,?,?,?,?,?)',(id,r['id'],v['t'],json.dumps(items),note,datetime.datetime.now().isoformat(timespec='seconds'),'Pending'))
+     qr_guest.bind_order(c,g,id,items,{x['id']:x for x in d['menu']})
      c.execute('INSERT INTO qr_requests VALUES(?,?,?,?,?)',(r['id'],v['t'],request,fingerprint,id));c.commit()
      return self.send({'id':id,'replayed':False})
     if not self.local():return self.err('Local PC only',403)
@@ -152,6 +178,19 @@ class Handler(BaseHTTPRequestHandler):
      c.execute('UPDATE properties SET name=?,plan=?,expiry=?,status=?,rev=rev+1 WHERE id=?',(name,plan,expiry,status,r['id']));return self.send({'ok':True})
     r=self.owner(c)
     if not r:return self.err('Sign in required or subscription inactive',403)
+    if p=='/api/qr-config':
+     if r['plan']=='Hotel':return self.err('QR not permitted',403)
+     if type(v.get('enabled')) is not bool:return self.err('Invalid setting')
+     minutes=finance.integer(v.get('minutes'),1,180)
+     c.execute('INSERT INTO qr_settings VALUES(?,?,?) ON CONFLICT(property) DO UPDATE SET enabled=excluded.enabled,minutes=excluded.minutes',(r['id'],int(v['enabled']),minutes));c.commit()
+     return self.send(qr_guest.config(c,r['id']))
+    if p=='/api/guest-release':
+     if r['plan']=='Hotel':return self.err('QR not permitted',403)
+     t=v.get('table')
+     g=c.execute("SELECT * FROM qr_guests WHERE property=? AND table_id=? AND status='Open'",(r['id'],t)).fetchone()
+     if not g:return self.err('No open guest session',404)
+     if c.execute("SELECT 1 FROM qr_guest_orders go JOIN qr_orders o ON o.id=go.order_id WHERE go.guest_hash=? AND o.status IN ('Pending','Accepted')",(g['token_hash'],)).fetchone():return self.err('Settle or reject orders first',409)
+     c.execute("UPDATE qr_guests SET status='Closed' WHERE token_hash=?",(g['token_hash'],));c.commit();return self.send({'ok':True})
     if p=='/api/accept-qr':
      if r['plan']=='Hotel':return self.err('QR not permitted',403)
      if v.get('rev')!=r['rev']:return self.err('Another change was saved. Reload before editing.',409)
@@ -161,7 +200,8 @@ class Handler(BaseHTTPRequestHandler):
      if not rr:return self.err('Table no longer available',409)
      incoming=json.loads(o['items']);menu={x['id'] for x in d['menu']}
      if not set(incoming)<=menu:return self.err('Menu changed; review or reject order',409)
-     key='O-'+o['id'] if o['table_id']=='TAKEAWAY' else o['table_id']
+     g=qr_guest.order_guest(c,o['id'],r['id'])
+     key=g['order_key'] if g else ('O-'+o['id'] if o['table_id']=='TAKEAWAY' else o['table_id'])
      orders=d.setdefault('orders',{});old=orders.get(key,{});combined=dict(old.get('cart',{}))
      for item,qty in incoming.items():
       combined[item]=finance.integer(combined.get(item,0)+qty,1,999)
@@ -171,13 +211,17 @@ class Handler(BaseHTTPRequestHandler):
      tickets=d.setdefault('tickets',[]);existing={x['id'] for x in tickets}
      while 'K-'+str(serial) in existing:serial+=1
      tickets.insert(0,{'id':'K-'+str(serial),'key':key,'items':incoming,'status':'Pending','time':datetime.datetime.now().isoformat(timespec='seconds')})
+     qr_guest.accept(c,o['id'],'K-'+str(serial),r['id'])
      d['serial']=serial+1
      d.setdefault('audit',[]).insert(0,{'time':datetime.datetime.now().isoformat(timespec='seconds'),'user':'Owner','event':'Accepted '+o['id']+' · KOT created'})
      c.execute('UPDATE qr_orders SET status="Accepted" WHERE id=? AND property=?',(o['id'],r['id']))
      c.execute('UPDATE properties SET state=?,rev=rev+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),r['id']))
      c.commit();return self.send({'state':d,'rev':r['rev']+1,'key':key})
     if p=='/api/finance':
-     result=finance.execute(c,r,v);c.commit();return self.send(result)
+     result=finance.execute(c,r,v)
+     if v.get('kind')=='checkout' and not result['replayed']:
+      bill=next(b for b in result['state']['bills'] if b['id']==result['bill_id']);qr_guest.settle(c,r['id'],v.get('order_key'),bill)
+     c.commit();return self.send(result)
     if p=='/api/save':
      if v.get('rev')!=r['rev']:return self.err('Another change was saved. Reload before editing.',409)
      d=v.get('state')
