@@ -1,0 +1,75 @@
+"""Test actual original ERP actions under baseline and SSDS CSS; no production access."""
+import http.server, pathlib, threading, json, os
+from playwright.sync_api import sync_playwright
+ROOT=pathlib.Path(os.environ["SSDS_REVIEW_ROOT"])
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def __init__(self,*a,**k):super().__init__(*a,directory=str(ROOT),**k)
+server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base=f"http://127.0.0.1:{server.server_port}"
+def run(browser,name):
+ context=browser.new_context(viewport={"width":1440,"height":900})
+ outbound=[];errors=[]
+ def guard(route):
+  if route.request.url.startswith((base+"/","data:","blob:")):route.continue_()
+  else:outbound.append(route.request.url.split("?")[0]);route.abort()
+ context.route("**/*",guard)
+ page=context.new_page()
+ page.on("pageerror",lambda e:errors.append(str(e)))
+ page.on("dialog",lambda d:d.accept())
+ page.goto(base+"/"+name+".html")
+ page.locator("#lab-password").fill("Review@2026")
+ page.locator("#lab-sign-in").click()
+ page.locator("#lab-review-banner").wait_for(state="visible")
+ routes=page.evaluate("MENU.map(x=>x[2])")
+ outputs=[]
+ for r in routes:
+  data=page.evaluate("(r)=>{go(r);return {route:cur,text:document.querySelector('#main').innerText.slice(0,300)}}",r)
+  assert data["route"]==r and data["text"].strip() and "This screen could not open" not in data["text"],(name,r,data)
+  outputs.append(r)
+ page.evaluate("go('gateway')")
+ page.screenshot(path=str(ROOT/(name+"-dashboard.png")))
+ page.evaluate("go('bill')")
+ page.evaluate("B=newB('T-1','Dine-In');scrBill();addItem(D.menu[0].id);addItem(D.menu[0].id)")
+ assert page.locator("#b_disc").is_visible()
+ assert page.locator("#main .modes button[data-m='Cash']").is_visible()
+ assert page.locator("#main .modes button[data-m='Split']").is_visible()
+ assert page.locator("#btn-finalize-bill").is_visible()
+ page.locator("button[title='Discount in percent']").click()
+ page.locator("#b_disc").fill("10")
+ page.locator("#b_disc").press("Tab")
+ totals=page.evaluate("calc(B.cart,billDisc(),gstRate())")
+ page.locator("#main .modes button[data-m='Split']").click()
+ assert page.locator("#split-box input").count()>=2
+ page.locator("#split-box input").nth(0).fill("100")
+ page.locator("#split-box input").nth(1).fill(str(totals["total"]-100))
+ assert page.evaluate("B.pays.reduce((n,x)=>n+Number(x.amt),0)")==totals["total"]
+ page.screenshot(path=str(ROOT/(name+"-billing.png")))
+ # Actual original functions, not the lab replacement billing engine.
+ page.evaluate("withManager=(label,fn)=>fn('test');D.settings.afterBill='none';D.settings.printMode='dialog';saveKacchaBill(true,true);closeModal()")
+ before=page.evaluate("D.bills.length")
+ page.locator("#btn-finalize-bill").click()
+ page.wait_for_function("(n)=>D.bills.length===n+1",arg=before)
+ bill=page.evaluate("(()=>{const b=D.bills[D.bills.length-1];return {sub:b.sub,disc:b.disc,tax:b.tax,total:b.total,mode:b.mode,pays:b.pays,items:b.items.map(x=>({name:x.name,qty:x.qty,price:x.price}))}})()")
+ assert bill["mode"]=="Split"
+ assert bill["total"]==totals["total"]
+ assert page.evaluate("!D.kaccha['T-1']")
+ page.evaluate("closeModal();go('bill')")
+ page.set_viewport_size({"width":390,"height":844})
+ page.screenshot(path=str(ROOT/(name+"-mobile.png")))
+ assert page.locator("#btn-finalize-bill").count()==1
+ assert not errors,(name,errors)
+ assert not outbound,(name,outbound)
+ if name=="candidate":
+  color=page.evaluate("getComputedStyle(document.querySelector('#side')).backgroundColor")
+  assert color=="rgb(32, 38, 46)",color
+ context.close()
+ return {"routes":outputs,"totals":totals,"bill":bill}
+try:
+ with sync_playwright() as p:
+  browser=p.chromium.launch()
+  baseline=run(browser,"baseline");candidate=run(browser,"candidate")
+  assert baseline==candidate,(baseline,candidate)
+  print(json.dumps({"passed":True,"baseline":baseline,"candidate":candidate},indent=2))
+  browser.close()
+finally:server.shutdown()
