@@ -36,12 +36,28 @@ with tempfile.TemporaryDirectory() as tmp:
    link.wait_for()
    phone=browser.new_context(viewport={"width":390,"height":844}).new_page()
    phone.goto(link.get_attribute("href"))
-   assert phone.locator("body").inner_text().strip()
+   phone.locator("article").first.wait_for()
+   phone.locator("article").first.get_by_role("button",name="+",exact=True).click()
+   phone.locator("#send").click()
+   phone.locator("#msg").filter(has_text="sent.").wait_for()
+   page.get_by_role("button",name="Refresh orders",exact=True).click()
+   page.get_by_role("button",name="Accept & send KOT",exact=True).click()
+   page.locator("#posbody").wait_for()
+   assert page.evaluate("Object.values(cart).reduce((a,b)=>a+b,0)") == 1
+   assert page.evaluate("D.tickets.length") == 1
+   page.get_by_role("button",name="Collect payment",exact=True).click()
+   page.get_by_role("button",name="Finalize bill",exact=True).click()
+   page.wait_for_function("page === 'bills' && D.bills.length === 1")
+   assert page.evaluate("D.bills[0].status") == "Paid"
+   assert page.evaluate("Object.keys(D.orders).length") == 0
+   page.reload()
+   page.locator("#main").wait_for()
+   assert page.evaluate("D.bills.length") == 1
    page.set_viewport_size({"width":390,"height":844})
    page.evaluate("go('bill')")
    page.screenshot(path="mobile-billing.png")
    assert not errors, errors
    browser.close()
-   print("Rendered",len(routes),"routes; QR link and mobile layout smoke tested")
+   print("Rendered",len(routes),"routes; phone QR order, KOT, payment, reload and mobile layout tested")
  finally:
   http.shutdown();http.server_close()
