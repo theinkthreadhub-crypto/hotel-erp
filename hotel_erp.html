@@ -12077,13 +12077,13 @@ function ssdsOpenTablePlan(pick){
 function ssdsChooseTable(t){
   if(!ssdsTablePlanAllowed())return;
   const r=ssdsTableRows().find(x=>x.t===t);if(!r)return toast('Table no longer available. Refresh Table Plan.');
-  if(r.pending){closeModal();qrPanel();return;}
   // Do not replace a nonempty cart, including an edited running order. Preserve existing save workflow.
   if(B.cart.length && (B.table!==t||B.channel!=='Dine-In')){
     const existing=D.kaccha?.[B.table];
-    const same=existing&&JSON.stringify(existing.cart)===JSON.stringify(B.cart)&&Number(existing.disc||0)===Number(B.disc||0)&&existing.mode===B.mode&&String(existing.note||'')===String(B.note||'')&&String(existing.cust||'')===String(B.cust||'')&&String(existing.phone||'')===String(B.phone||'');
+    const same=existing&&JSON.stringify(existing.cart)===JSON.stringify(B.cart)&&Number(existing.disc||0)===Number(B.disc||0)&&existing.mode===B.mode&&String(existing.note||'')===String(B.note||'')&&String(existing.cust||'')===String(B.cust||'')&&String(existing.phone||'')===String(B.phone||'')&&String(existing.gstin||'')===String(B.gstin||'')&&JSON.stringify(existing.pays||[])===JSON.stringify(B.pays||[])&&JSON.stringify(existing.extra||{})===JSON.stringify(B.extra||{})&&Number(existing.redeem||0)===Number(B.redeem||0)&&!!existing.waReceiptConsent===!!B.waReceiptConsent&&JSON.stringify(existing.sent||{})===JSON.stringify(B.sent||{});
     if(!same){toast('Save or finalize the current order before switching tables.');return;}
   }
+  if(r.pending){closeModal();qrPanel();return;}
   if(B.table===t&&B.channel==='Dine-In'&&B.cart.length){closeModal();return;}
   closeModal();switchTable(t);
 }
