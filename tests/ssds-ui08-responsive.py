@@ -23,6 +23,19 @@ def run(browser,width):
         p.locator("#lab-password").fill("Review@2026")
         p.locator("#lab-sign-in").click()
         p.locator("#lab-review-banner").wait_for(state="visible")
+        if width<=960:
+            p.locator("#side").wait_for(state="hidden")
+            original_mode=p.evaluate("getHoReCaSidebarMode()")
+            p.locator("#sidebtn").click()
+            p.locator("#side").wait_for(state="visible")
+            assert p.locator("#side").evaluate("e=>getComputedStyle(e).position")=="fixed"
+            p.locator("#sidebtn").click()
+            p.locator("#side").wait_for(state="hidden")
+            p.locator("#sidebtn").click()
+            p.locator("#side .nav-item[onclick=\"go('gateway')\"]").click()
+            p.locator("#side").wait_for(state="hidden")
+            assert p.evaluate("cur")=="gateway"
+            assert p.evaluate("getHoReCaSidebarMode()")==original_mode
         routes=p.evaluate("MENU.map(m=>m[2])")
         findings=[]
         for rid in ["gateway"]+routes:
