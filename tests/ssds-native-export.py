@@ -30,6 +30,10 @@ with tempfile.TemporaryDirectory(prefix="ssds-export-") as tmp:
                 if proc.poll() is not None: raise AssertionError("Counter exited")
                 time.sleep(.25)
             else: raise AssertionError("Counter not ready")
+            for asset in ("horeca-icon-dark.png","horeca-icon-trans.png","horeca-logo-dark.png","horeca-logo-full.png"):
+                with urllib.request.urlopen(base+"/"+asset,timeout=5) as response:
+                    assert response.status==200 and response.read()==(ROOT/asset).read_bytes(),asset
+            print("PASS: all four original HoReCa assets served by real local counter")
             key=(data/"setu-launch.key").read_text().strip()
             csv="Item,Total\r\nTea,₹25\r\n"
             assert post({"name":"qa.csv","text":csv})[0]==403
