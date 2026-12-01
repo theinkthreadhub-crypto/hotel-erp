@@ -70,6 +70,64 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=1.0.${{ github.run_number }}" installer\setu-setup.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Test clean install, reinstall and uninstall in fresh Windows runner
+        shell: pwsh
+        env:
+          SETU_CLOUD_URL: http://127.0.0.1:9
+          SETU_BACKUP: 'off'
+          SETU_STORAGE: sqlite
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = Join-Path $env:RUNNER_TEMP 'ssds-installed'
+          $data = Join-Path $env:LOCALAPPDATA 'AghanyaDevanyaERP\Data'
+          $setup = Join-Path $env:GITHUB_WORKSPACE 'Output\Setu-POS-Setup.exe'
+          $exe = Join-Path $app 'Aghanya-Devanya-Hotel-ERP.exe'
+          $marker = Join-Path $data 'ssds-qa-preservation.txt'
+          if (Test-Path $data) { throw 'Expected fresh runner with no existing counter data' }
+          function Stop-Counter {
+            Get-Process -Name 'Aghanya-Devanya-Hotel-ERP' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+          function Install-Candidate {
+            $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-', ('/DIR="'+$app+'"'), '/TASKS=""') -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+            Stop-Counter
+            if (-not (Test-Path $exe)) { throw 'Installed executable missing' }
+            if (-not (Test-Path (Join-Path $app 'hotel_erp.html'))) { throw 'Installed frontend missing' }
+            if (-not (Test-Path (Join-Path $app 'whatsapp\node.exe'))) { throw 'Bundled Node missing' }
+          }
+          try {
+            Install-Candidate
+            New-Item -ItemType Directory -Path $data -Force | Out-Null
+            Set-Content -Path $marker -Value 'synthetic-data-preservation'
+            $proc = Start-Process -FilePath $exe -ArgumentList @('--server','--port','8178','--data', ('"'+$data+'"')) -PassThru
+            $ready = $false
+            for ($i=0; $i -lt 30; $i++) {
+              try {
+                $ping = Invoke-RestMethod -Uri 'http://127.0.0.1:8178/api/ping' -TimeoutSec 2 -NoProxy
+                if ($ping.setu -eq $true) { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 2
+            }
+            if (-not $ready) { throw 'Installed counter failed to start' }
+            $page = Invoke-WebRequest -Uri 'http://127.0.0.1:8178/hotel_erp.html' -TimeoutSec 10 -NoProxy
+            if ($page.StatusCode -ne 200 -or $page.Content -notmatch 'SSDS_MOBILE_BEGIN') { throw 'Installed candidate UI missing' }
+            Stop-Counter
+            if (-not (Test-Path (Join-Path $data 'setu.sqlite'))) { throw 'Expected SQLite database not created' }
+            Install-Candidate
+            if ((Get-Content $marker -Raw).Trim() -ne 'synthetic-data-preservation') { throw 'Reinstall changed data marker' }
+            if (-not (Test-Path (Join-Path $data 'setu.sqlite'))) { throw 'Reinstall removed SQLite file' }
+            $uninstaller = Get-ChildItem $app -Filter 'unins*.exe' | Select-Object -First 1
+            if (-not $uninstaller) { throw 'Uninstaller missing' }
+            $u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+            if ($u.ExitCode -ne 0) { throw "Uninstall failed: $($u.ExitCode)" }
+            if (Test-Path $exe) { throw 'Executable remains after uninstall' }
+            if ((Get-Content $marker -Raw).Trim() -ne 'synthetic-data-preservation' -or -not (Test-Path (Join-Path $data 'setu.sqlite'))) { throw 'Uninstall removed test data' }
+            Write-Output 'Clean installation, installed UI startup, same-version reinstall and uninstall data-file preservation PASS'
+          } finally {
+            Stop-Counter
+          }
+
       # Optional copy; the release below is the real download (private repos run out of artifact storage)
       - uses: actions/upload-artifact@v4
         with:
