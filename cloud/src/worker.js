@@ -730,6 +730,9 @@ export class SetuHotel extends DurableObject {
     // QR self-ordering: guests' orders and calls wait here; staff accept them into the hotel's data (never written from here)
     this.sql.exec(`CREATE TABLE IF NOT EXISTS guestorder (id TEXT PRIMARY KEY, tbl TEXT NOT NULL, items TEXT NOT NULL, note TEXT, name TEXT,
       status TEXT NOT NULL, at INTEGER, by TEXT, decided INTEGER, kot TEXT, reason TEXT)`);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS guest_session (session_hash TEXT PRIMARY KEY, tbl TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, created INTEGER NOT NULL, closed INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS guest_session_order (order_id TEXT PRIMARY KEY, session_hash TEXT NOT NULL, fingerprint TEXT NOT NULL)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS idx_guest_session_order ON guest_session_order(session_hash)");
     this.sql.exec(`CREATE TABLE IF NOT EXISTS guestcall (id TEXT PRIMARY KEY, tbl TEXT NOT NULL, kind TEXT, at INTEGER, done INTEGER DEFAULT 0, by TEXT)`);
     // Provider-verified inbound staging: not included in client-side database merges or backups.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS agg_inbox (provider TEXT NOT NULL, order_id TEXT NOT NULL,
@@ -1373,7 +1376,7 @@ export class SetuHotel extends DurableObject {
   }
   qrTable(token){
     const c = this.qrConf(), t = String(token || '').trim();
-    if(!t) return null;
+    if(!t || c.on === false) return null;
     const tables = c.tables || {};
     // 1. Direct match by 32-hex token (case-insensitive)
     let hit = Object.entries(tables).find(([, v]) => v && v.on !== false && (
@@ -1396,7 +1399,7 @@ export class SetuHotel extends DurableObject {
         name.toLowerCase() === t.toLowerCase() ||
         name.toLowerCase().replace(/^table\s*|^t[-_]?/i, '').trim() === cleanT
       );
-      if(matched){
+      if(matched && !Object.prototype.hasOwnProperty.call(tables,matched)){
         tables[matched] = { token: randomHex(16), on: true, at: Date.now() };
         c.tables = tables;
         c.on = true;
@@ -1420,12 +1423,23 @@ export class SetuHotel extends DurableObject {
   guestOrders(tbl){
     return this.sql.exec('SELECT * FROM guestorder WHERE tbl = ? AND at > ? ORDER BY at', tbl, Date.now() - 12 * 3600e3).toArray();
   }
-  // A guest sees: hotel name, table, the menu (prices from the hotel's own menu), and this table's own orders. Nothing else.
+  // Guest history uses a separate browser-held secret; table QR is not a history credential.
+  async guestSession(secret){
+    if(typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret))return null;
+    const hash=await sha256(secret);
+    return this.sql.exec('SELECT * FROM guest_session WHERE session_hash=?',hash).toArray()[0]||null;
+  }
+  guestSessionOrders(hash){
+    return this.sql.exec('SELECT o.* FROM guestorder o JOIN guest_session_order g ON g.order_id=o.id WHERE g.session_hash=? ORDER BY o.at,o.id',hash).toArray();
+  }
   async guest(request, path, method, body){
     const url = new URL(request.url), b = method === 'POST' ? body() : {};
     const token = method === 'POST' ? b.t : url.searchParams.get('t');
     const tbl = this.qrTable(token);
-    if(!tbl) return json(410, { error: 'This QR code is not active. Please ask the staff.' });
+    const session = method==='POST' ? await this.guestSession(b.session) : null;
+    // Existing sessions may read their own history even when QR ordering is off.
+    const historyOnly=method==='POST'&&path==='/api/guest/status';
+    if(!tbl && !historyOnly) return json(410, { error: 'This QR code is not active. Please ask the staff.' });
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const d = this.menuData(), st = d.settings || {};
     if(method === 'GET' && path === '/api/guest/menu'){
@@ -1437,27 +1451,42 @@ export class SetuHotel extends DurableObject {
         .map(m => ({ id: m.id, name: str(m.name, 80), cat: str(m.cat, 40) || 'Menu', price: +m.price || 0, veg: m.veg, img: (/^(https?:\/\/|[a-zA-Z0-9_\-\.\/]+$)/.test(m.img || '') && !String(m.img).includes('..')) ? m.img : undefined, desc: str(m.desc, 160) || undefined,
           // Smart Food Visuals: own photo (hash id) or chosen library picture; the guest page matches the rest by name
           photo: /^m_[0-9a-f]{32}$/.test(m.photo || '') ? m.photo : undefined, lib: /^[a-z0-9-]{2,40}$/.test(m.lib || '') ? m.lib : undefined, out: m.out ? true : undefined }));
-      return json(200, { hotel: str(st.name || this.account.name, 80), table: tbl, items, gst: +st.gst || 0, incl: !!st.gstInclusive });
+      return json(200, { hotel: str(st.name || this.account.name, 80), table: tbl, items, gst: +st.gst || 0, incl: !!st.gstInclusive, privateSessions:true });
     }
-    if(method === 'GET' && path === '/api/guest/status'){
-      const kots = Array.isArray(d.kots) ? d.kots : [];
-      const orders = this.guestOrders(tbl).map(o => {
-        const k = kots.filter(x => x && x.qr === o.id);
-        const kot = k.length ? (k.every(x => x.status === 'served') ? 'served' : k.some(x => x.status === 'ready') ? 'ready' : 'preparing') : '';
-        return { id: o.id, at: o.at, status: o.status, items: JSON.parse(o.items), kot, reason: o.reason || '' };
+    if(path==='/api/guest/status'){
+      if(!historyOnly||!session||(tbl&&session.tbl!==tbl))return json(403,{error:'Private customer session required'});
+      const kots=Array.isArray(d.kots)?d.kots:[];
+      const orders=this.guestSessionOrders(session.session_hash).map(o=>{
+        const k=kots.filter(x=>x&&(x.qr===o.id||x.qr_order_id===o.id));
+        const kot=k.length?(k.every(x=>x.status==='served')?'served':k.every(x=>['ready','served'].includes(x.status))?'ready':'preparing'):'';
+        return {id:o.id,at:o.at,status:o.status,items:JSON.parse(o.items),kot,reason:o.reason||'',eta:o.decided&&['accepted','done'].includes(o.status)?o.decided+20*60000:null};
       });
-      const calls = this.sql.exec('SELECT id, kind, at, done FROM guestcall WHERE tbl = ? AND at > ? ORDER BY at', tbl, Date.now() - 3 * 3600e3).toArray();
-      return json(200, { table: tbl, orders, calls });
+      return json(200,{table:session.tbl,orders,calls:[],closed:!!session.closed,enabled:!!tbl&&session.tbl===tbl});
     }
     // Rate limits: per phone network and per table
     const hit = this.kvGet('gip:' + ip) || { n: 0, at: Date.now() };
     if(Date.now() - hit.at > 3600e3){ hit.n = 0; hit.at = Date.now(); }
     if(hit.n >= 40) return json(429, { error: 'Too many requests. Please ask the staff.' });
+    if(method==='POST'&&path==='/api/guest/session'){
+      if(typeof b.session!=='string'||!/^[a-f0-9]{64}$/.test(b.session))return json(400,{error:'Invalid private session'});
+      const name=typeof b.name==='string'?b.name.trim():'',phone=typeof b.phone==='string'?b.phone.trim():'';
+      if(name.length<2||name.length>60||!/[\p{L}]/u.test(name)||!/^[6-9][0-9]{9}$/.test(phone))return json(400,{error:'Customer name and valid 10-digit mobile number are required'});
+      const hash=await sha256(b.session);
+      const current=this.sql.exec('SELECT * FROM guest_session WHERE session_hash=?',hash).toArray()[0];
+      if(current)return current.tbl===tbl&&current.name===name&&current.phone===phone&&!current.closed?json(200,{ok:true}):json(409,{error:'Session cannot be reused'});
+      this.ctx.storage.transactionSync(()=>{
+        hit.n++;this.kvSet('gip:'+ip,hit);
+        this.sql.exec('INSERT INTO guest_session(session_hash,tbl,name,phone,created) VALUES(?,?,?,?,?)',hash,tbl,name,phone,Date.now());
+      });
+      return json(200,{ok:true});
+    }
     if(method === 'POST' && path === '/api/guest/order'){
+      if(!session||session.tbl!==tbl||session.closed)return json(403,{error:'Private customer session required'});
       const id = String(b.id || '');
       if(!/^[A-Za-z0-9_-]{8,40}$/.test(id)) return json(400, { error: 'bad order id' });
       const same = this.sql.exec('SELECT * FROM guestorder WHERE id = ?', 'g' + id).toArray()[0];
-      if(same) return json(200, { id: same.id, status: same.status, again: true });   // the same order sent twice (slow network)
+      const fingerprint=canonicalJson({items:b.items,note:b.note||''});
+      if(same){const link=this.sql.exec('SELECT * FROM guest_session_order WHERE order_id=?',same.id).toArray()[0];return link&&link.session_hash===session.session_hash&&link.fingerprint===fingerprint?json(200,{id:same.id,status:same.status,again:true}):json(409,{error:'Order ID already used'});}
       const pend = this.sql.exec(`SELECT COUNT(*) AS n FROM guestorder WHERE tbl = ? AND status = 'pending'`, tbl).toArray()[0].n;
       if(pend >= 5) return json(429, { error: 'Your earlier orders are still waiting for the staff. Please wait a moment.' });
       const menu = new Map((Array.isArray(d.menu) ? d.menu : []).filter(m => m && m.id && !m.qrOff && !m.out && m.active !== false).map(m => [m.id, m]));
@@ -1474,11 +1503,12 @@ export class SetuHotel extends DurableObject {
       this.ctx.storage.transactionSync(() => {
         hit.n++; this.kvSet('gip:' + ip, hit);
         this.sql.exec(`INSERT INTO guestorder (id, tbl, items, note, name, status, at) VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
-          'g' + id, tbl, JSON.stringify(lines), str(b.note, 200), str(b.name, 60), Date.now());
+          'g' + id, tbl, JSON.stringify(lines), str(b.note, 200), session.name, Date.now());
+        this.sql.exec('INSERT INTO guest_session_order VALUES(?,?,?)','g'+id,session.session_hash,fingerprint);
         this.emitInboundEvent('qr_order', 'g' + id, {
           order_id: 'g' + id,
           table: tbl,
-          guest_name: str(b.name, 60),
+          guest_name: session.name,
           items: lines,
           note: str(b.note, 200),
           total: lines.reduce((sum, x) => sum + (x.price * x.qty), 0),
@@ -1488,6 +1518,7 @@ export class SetuHotel extends DurableObject {
       return json(200, { id: 'g' + id, status: 'pending' });
     }
     if(method === 'POST' && path === '/api/guest/call'){
+      if(!session||session.tbl!==tbl||session.closed)return json(403,{error:'Private customer session required'});
       const kind = ['waiter', 'bill', 'water'].includes(b.kind) ? b.kind : 'waiter';
       const open = this.sql.exec('SELECT id FROM guestcall WHERE tbl = ? AND kind = ? AND done = 0', tbl, kind).toArray()[0];
       if(open) return json(200, { id: open.id, again: true });
