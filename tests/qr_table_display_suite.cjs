@@ -73,18 +73,19 @@ test('TC-QR07: hotel_erp.html has CSS styling for QR tables (.tbl-chip.qr-active
 });
 
 test('TC-QR08: table status legend has clear professional English labels', () => {
-  assert(html.includes('table-legend-wrap'), 'Legend wrapper class must exist');
+  assert(html.includes('class="ssds-qr-legend" aria-label="Table status legend"'), 'Current visible legend must exist');
   for (const label of ['Free', 'Running', 'QR Order', 'Selected']) {
     assert(html.includes('>'+label+'</span>'), label + ' legend label must be present');
   }
-  assert(html.includes('class="legend-dot"'), 'Legend must use visible status markers');
+  assert(html.includes('.ssds-qr-legend i{width:7px;height:7px'), 'Legend must use visible status markers');
 });
 
 test('TC-QR09: table buttons show QR pending and active states', () => {
   assert(html.includes('isQrPending'), 'Must check for pending QR orders');
   assert(html.includes('isQrActive'), 'Must check for active QR orders');
   assert(html.includes('>QR New</span>'), 'Pending QR order label required');
-  assert(html.includes('>QR</span></b>'), 'Running QR order amount badge required');
+  assert(html.includes('>QR</span>'), 'Running QR order badge required');
+  assert(html.includes('data-qr-status='), 'Pending and active states must be distinguishable');
 });
 
 test('TC-QR10: active table card shows a distinguishable QR order status', () => {
