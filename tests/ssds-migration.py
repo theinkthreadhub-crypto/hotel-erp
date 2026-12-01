@@ -18,8 +18,8 @@ def run(browser,name):
  page.on("pageerror",lambda e:errors.append(str(e)))
  page.on("dialog",lambda d:d.accept())
  page.goto(base+"/"+name+".html")
- page.locator("#lab-password").fill("Review@2026")
- page.locator("#lab-sign-in").click()
+ page.locator("#exist_password").fill("Review@2026")
+ page.locator("#btn-exist-pull").click()
  page.locator("#lab-review-banner").wait_for(state="visible")
  routes=page.evaluate("MENU.map(x=>x[2])")
  outputs=[]
