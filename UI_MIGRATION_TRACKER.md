@@ -15,6 +15,32 @@ Owner priority: finish the approved UI on the original ERP, preserve working fun
 Canonical tracker:
 https://github.com/theinkthreadhub-crypto/hotel-erp/blob/experiment/horeca-one-ui-lab/UI_MIGRATION_TRACKER.md
 
+## Live status — refresh this page after each development update
+
+**Last verified: 1 December 2026, following native export CI 46592555660.**
+**Development:** 6/12 checklist groups formally closed; remaining 6 contain verified work and open acceptance gates. 50% is checklist closure, not an estimate of coding progress.
+
+| Area | Verified now | Outstanding |
+|---|---|---|
+| Original UI migration | Six original work groups complete | No repetition needed |
+| UI-07 screens/reports | 39/39 screens, 46/46 reports, 92 export payloads, 3 sample PDFs, 9 table selectors, synthetic role gates; real native file delivery passed | Remaining individual action/role and PDF visual/browser/Android delivery verification |
+| UI-08 responsive | 40 views at 390/768/1440px; no horizontal overflow; login markup and mobile drawer passed | Remaining dialog/vertical visual and device acceptance |
+| UI-09 Super Admin | SSDS web design and mocked login/search/navigation at 3 sizes passed | Actual Android/cloud device integration; no new production APK |
+| UI-10 regression | All four integrated CI jobs passed, including short outage stress, Windows smoke, accounting, recovery and real local cloud/SQLite loopback | Final hardware/physical printer and long-duration test/acceptance |
+| UI-11 browser review | Downloadable isolated browser review built successfully | Hosted interactive URL not deployed |
+| UI-12 packaging | Original Windows installer built successfully | Clean install/reinstall/uninstall CI running; version-upgrade/device/production release approval outstanding |
+
+### Latest automated test status (live GitHub Actions)
+
+- [All recent test/build runs — refresh for current status](https://github.com/theinkthreadhub-crypto/hotel-erp/actions?query=branch%3Aintegration%2Fssds-ui-verification)
+- [Latest UI, report and native export verification — passed](https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46592555660)
+- [Integrated regression — passed](https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46591612601)
+- [Installer lifecycle — running at last check](https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46592346398)
+- [Windows QA installer — built](https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46591740271/artifacts/15459438036) — spare PC/VM only.
+- [Isolated browser review ZIP](https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46592405739/artifacts/15459692133) — local review only.
+
+This page is the permanent manually updated tracker. GitHub Actions shows automatic CI status; refresh the tracker after commits, and refresh Actions for live test status between development updates. No public preview, continuous background AI development or production deployment is implied. All links require appropriate repository access.
+
 ## Approved design — Setu SaaS Design System (SSDS)
 
 Authoritative references on experiment/horeca-one-ui-lab:
@@ -66,7 +92,7 @@ Use the approved reference, not a new alternate theme. Follow repository font gu
 | UI-11 | IN PROGRESS | Provide verified direct browser testing link for complete integrated candidate with isolated synthetic data and access control. Existing UI Lab preview is not the full integrated release. |
 | UI-12 | IN PROGRESS | Build and test original Windows installer and relevant APKs on final candidate; clean install, upgrade preserving existing data, uninstall, supported devices and owner release approval. Do not publish automatically. |
 
-## Next task — UI-07
+## Original UI-07 audit plan (historical reference)
 
 - Obtain actual current main hotel_erp.html and original backup source via local Git checkout if the repository connector cannot return the large file.
 - Build exact route and report inventory (historical Lab baseline: 39 MENU entries and 46 AN_REPORTS definitions). Recount current source rather than assuming the old counts still apply. These are definitions, not verified complete modules/reports.
@@ -178,6 +204,12 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - Native export endpoint regression added at a6ca7e8c146e6814852b2849a691b135ad60933f and wired into CI at a0a21ce3ec5ceb1e0876d0ad6449a495487ed4fd: actual local HTTP/SQLite server, isolated home Downloads/Setu, Unicode CSV and binary PDF sample delivery, duplicate name protection, missing/invalid launch key denial. CI 46592555660 pending. No production file changes.
 - Checklist remains 6/12 complete, 6 in progress, 0 not started. All major automated UI layout, parity and integrated safety suites now green for tested runtime, but remaining checklist groups have explicit release gates (all action/permission coverage, native/device exports, visual dialog/print checks, actual Android integration validation, hosted preview, upgrade/install/device QA and owner release approval). Do not convert these to DONE without evidence.
 - Next: inspect native delivery and installer lifecycle CI, review actual device/print and Android test needs; provide isolated hosted testing only via authorized environment; retain main and production unchanged.
+
+### 2026-12-01 — Native export retest and permanent refreshable status
+- CI 46592555660 at a0a21ce3ec5ceb1e0876d0ad6449a495487ed4fd completed SUCCESS, including native counter file delivery: Unicode CSV exact bytes, synthetic PDF binary bytes, duplicate filenames, missing/invalid launch key denial. Not a physical Windows/Android export or rendered PDF visual test.
+- Installer lifecycle run 46592346398: installer build passed, lifecycle test still running at last check. Do not claim lifecycle passed.
+- Added top-level live-status summary and direct CI/artifact links on this canonical MD page for owner to refresh. Keep it updated after every batch. GitHub Actions statuses update independently of manual tracker commits.
+- Checklist 6/12 formally closed, 6 in progress; no production merge or deployment.
 
 ### Template for each subsequent entry
 - Date/time:
