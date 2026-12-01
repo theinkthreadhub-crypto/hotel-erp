@@ -1,4 +1,4 @@
-"""UI-07 export and client-side role regression, isolated browser fixtures only."""
+"""UI-07 export byte generation and client-side role regression, isolated browser fixtures only."""
 import csv
 import functools
 import http.server
@@ -35,6 +35,8 @@ def audit(browser,name):
           D.bills=[bill,{...bill,id:'audit2',no:2,mode:'Split',pays:[{mode:'Cash',amt:60},{mode:'UPI',amt:45}]},{...bill,id:'audit3',no:3,mode:'Credit',cust:'Synthetic Guest'},{...bill,id:'audit4',no:4,cancelled:true}];
           go('analytics'); AN.from=day; AN.to=day;
         }""")
+        # Capture bytes at the existing file-delivery boundary. The isolated browser fixture did not emit download events even on the original baseline.
+        page.evaluate("window.auditFiles=[];saveFile=async(name,text,type)=>{window.auditFiles.push({name,type,text:typeof text==='string'?text:Array.from(text)})}")
         ids=page.evaluate("AN_REPORTS.map(r=>r.id)")
         results={}
         pdf_ids={"sales-daily","payment-methods","bill-register"}
@@ -43,20 +45,22 @@ def audit(browser,name):
             expected=page.evaluate("""()=>{const r=anResult(),total=r.total&&!r.filtered?[r.total]:[];return [r.cols.map(c=>c.h+(c.t==='m'?' (₹)':''))].concat(r.rows.concat(total).map(row=>row.map((c,i)=>anCell(c,(r.cols[i]||{}).t))))}""")
             data={}
             for kind in ("csv","xls"):
-                with page.expect_download(timeout=15000) as event:
-                    page.locator("button[onclick=\"anExport('"+kind+"')\"]").click()
-                download=event.value
-                raw=pathlib.Path(download.path()).read_bytes()
-                assert download.suggested_filename.endswith(".csv"),(name,rid,kind,download.suggested_filename)
+                page.evaluate("window.auditFiles=[]")
+                page.locator("button[onclick=\"anExport('"+kind+"')\"]").click()
+                page.wait_for_function("window.auditFiles.length===1")
+                file=page.evaluate("window.auditFiles[0]")
+                raw=file["text"].encode("utf-8")
+                assert file["name"].endswith(".csv"),(name,rid,kind,file["name"])
                 rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
                 body=rows if kind=="csv" else rows[5:]
                 assert body==expected,(name,rid,kind,"export rows differ from current report")
                 if kind=="xls": assert raw.startswith(b"\xef\xbb\xbf"),(name,rid,"missing Excel BOM")
                 data[kind]=body
             if rid in pdf_ids:
-                with page.expect_download(timeout=15000) as event:
-                    page.locator("button[onclick=\"anExport('pdf')\"]").click()
-                raw=pathlib.Path(event.value.path()).read_bytes()
+                page.evaluate("window.auditFiles=[]")
+                page.locator("button[onclick=\"anExport('pdf')\"]").click()
+                page.wait_for_function("window.auditFiles.length===1")
+                raw=bytes(page.evaluate("window.auditFiles[0].text"))
                 assert raw.startswith(b"%PDF-") and b"%%EOF" in raw[-1024:],(name,rid,"invalid PDF envelope")
                 data["pdf"]="valid PDF envelope"
             results[rid]=data
@@ -88,7 +92,7 @@ try:
         candidate=audit(browser,"candidate")
         browser.close()
     assert original==candidate,"Export or client-side role parity differs"
-    summary={"report_csv":candidate["count"],"report_excel_compatible_csv":candidate["count"],"pdf_samples":candidate["pdf_count"],"manager_reports_blocked":len(candidate["role"]["restricted"]),"cashier_settings_approval":True,"captain_billing_redirect":True,"scope":"actual browser downloads and client-side role checks; not native/cloud authentication or PDF visual validation"}
+    summary={"report_csv":candidate["count"],"report_excel_compatible_csv":candidate["count"],"pdf_samples":candidate["pdf_count"],"manager_reports_blocked":len(candidate["role"]["restricted"]),"cashier_settings_approval":True,"captain_billing_redirect":True,"scope":"original export button execution and generated file bytes at delivery boundary; not actual download, native/cloud authentication or PDF visual validation"}
     (ROOT/"ui07-export-role.json").write_text(json.dumps({"summary":summary,"results":candidate},indent=2,ensure_ascii=False),encoding="utf-8")
     print(json.dumps(summary,indent=2))
 finally:
