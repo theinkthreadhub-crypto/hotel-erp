@@ -1,0 +1,32 @@
+name: SSDS Phase 3B - private cloud QR staging
+on:
+  push:
+    branches: [integration/setu-saas-ui-phase3b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cloud-qr:
+    if: github.ref == 'refs/heads/integration/setu-saas-ui-phase3b'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve original counter and billing
+        run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- hotel_erp.html app_main.py setu_sqlite.py setu_security.py
+      - name: Cloud inbound and private guest API regression
+        run: node --experimental-sqlite --experimental-loader ./tests/cf_loader.mjs tests/cloud_sync_inbound_test.mjs
+      - name: Original QR acceptance and table display
+        run: |
+          node tests/phase35b_native_qr_ui_test.mjs
+          node tests/qr_table_display_suite.cjs
+          node tests/ssds-qr-phase3a.mjs
+      - name: Guest menu JavaScript syntax
+        run: |
+          node -e "const s=require('fs').readFileSync('cloud/static/qr.html','utf8');new Function(s.match(/<script>([\\s\\S]*?)<\\/script>/)[1]);console.log('Guest menu syntax passed')"
