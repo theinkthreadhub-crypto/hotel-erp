@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Setu Hotel Admin</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>/* look before the first paint: dark glass unless this device chose light */ try{ document.documentElement.dataset.look = localStorage.getItem('setu_admin_look') || 'glass'; }catch(e){ document.documentElement.dataset.look = 'glass'; }</script>
+<script>/* look before the first paint: dark glass unless this device chose light */ try{ document.documentElement.dataset.look = localStorage.getItem('setu_admin_look') || 'light'; }catch(e){ document.documentElement.dataset.look = 'light'; }</script>
 <link rel="manifest" href="admin.webmanifest">
 <meta name="theme-color" content="#1e3a8a">
 <link rel="icon" href="favicon.ico">
@@ -301,6 +301,56 @@
   html[data-look=glass] .field input:focus + span, html[data-look=glass] .field input:not(:placeholder-shown) + span{ color:#ff9a3c }
   html[data-look=glass] .ok{ color:#86efac } html[data-look=glass] .err{ color:#fca5a5 }
 </style>
+
+<!-- SSDS_ADMIN_BEGIN -->
+<style id="ssds-admin">
+/* Approved SSDS token layer. Existing dark-glass preference and all admin workflows remain available. */
+html[data-look=light]{
+  --bg:#f3f5f7;--card:#fff;--ink:#20262e;--muted:#66717d;--line:#dce1e6;
+  --pri:#ad4712;--pri2:#8f3a0e;--pri-ink:#fff;--brand:#ad4712;
+  --tonal:#f7e6dc;--tonal-ink:#8f3a0e;--ok:#21834c;--bad:#ba4040;--warn:#956319;
+  --soft:#edf0f3;--e1:none;--e2:0 2px 8px #20262e14;--e3:0 10px 24px #20262e26;--bar:64px;color-scheme:light;
+}
+html[data-look=light] body{font:14px/1.45 "Segoe UI",Arial,system-ui,sans-serif;letter-spacing:0}
+html[data-look=light] header,html[data-look=light] header.lifted{background:#20262e;color:#fff;box-shadow:none;border-bottom:1px solid #343d47}
+html[data-look=light] header small{color:#c1c9d0}
+html[data-look=light] header .ib{color:#fff;border-radius:5px}
+html[data-look=light] header .ib:hover{background:#343d47}
+html[data-look=light] nav{background:white;border-top:1px solid var(--line);box-shadow:none}
+html[data-look=light] nav button{color:var(--muted)}
+html[data-look=light] nav button.on{color:var(--pri)}
+html[data-look=light] nav button .pill{border-radius:5px}
+html[data-look=light] nav button.on .pill{background:var(--tonal);color:var(--pri)}
+html[data-look=light] .card,html[data-look=light] .hc,html[data-look=light] .facts,html[data-look=light] .group,html[data-look=light] .stat,html[data-look=light] .feat,html[data-look=light] .tile,html[data-look=light] .plan{border:1px solid var(--line);border-radius:5px;box-shadow:none}
+html[data-look=light] .search{border:1px solid var(--line);border-radius:5px;background:#fff}
+html[data-look=light] .search input{border:0}
+html[data-look=light] .chip,html[data-look=light] .quick a,html[data-look=light] .keybox,html[data-look=light] .strip{border-radius:5px}
+html[data-look=light] button:not(nav button):not(.ib),html[data-look=light] input:not([type=checkbox]),html[data-look=light] select,html[data-look=light] textarea{border-radius:5px}
+html[data-look=light] button.big{min-height:48px}
+html[data-look=light] button.g{border:1px solid var(--line);color:var(--ink)}
+html[data-look=light] button:focus-visible,html[data-look=light] input:focus-visible,html[data-look=light] select:focus-visible,html[data-look=light] textarea:focus-visible,html[data-look=light] a:focus-visible{outline:2px solid #2872c6;outline-offset:2px}
+html[data-look=light] .sum{background:#20262e;color:#fff;border:1px solid #343d47;border-radius:5px;box-shadow:none}
+html[data-look=light] .sum .big{font-variant-numeric:tabular-nums}
+html[data-look=light] .sum .go{display:inline-flex;align-items:center;gap:6px;margin-top:12px}
+html[data-look=light] .bars7 i{background:#ff9858}
+html[data-look=light] .fab{background:var(--pri);color:#fff;border-radius:5px;box-shadow:var(--e2)}
+html[data-look=light] .stat b{font-variant-numeric:tabular-nums}
+html[data-look=light] .av{border-radius:5px}
+html[data-look=light] #drawer .dbar{background:#20262e;color:white;box-shadow:none}
+html[data-look=light] #drawer .dbar small{color:#c1c9d0}
+html[data-look=light] #drawer .dbar .ib{color:white}
+html[data-look=light] #sheet .box,html[data-look=light] #ask .box{border-radius:5px}
+html[data-look=light] #login{max-width:440px;padding:clamp(20px,8vh,72px) 18px 24px;justify-content:center}
+html[data-look=light] #login>div:first-child{background:#20262e;color:#fff;border-radius:5px 5px 0 0;padding:24px 16px}
+html[data-look=light] #login>div:first-child .muted{color:#c1c9d0}
+html[data-look=light] #login .logo{border-radius:5px;box-shadow:none}
+html[data-look=light] #lf{background:white;padding:20px;border:1px solid var(--line);border-top:0;border-radius:0 0 5px 5px}
+html[data-look=light] #login>p:last-child{margin-top:0!important}
+@media(min-width:1000px){html[data-look=light] main{max-width:1000px}html[data-look=light] #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}html[data-look=light] #cards .hc{margin:0}}
+@media(max-width:420px){html[data-look=light] main{padding-left:12px;padding-right:12px}html[data-look=light] .grid{grid-template-columns:minmax(0,1fr)}html[data-look=light] .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-look=light] .facts div{overflow-wrap:anywhere}html[data-look=light] .search input{min-width:0}}
+@media(prefers-reduced-motion:reduce){html[data-look=light] *,html[data-look=light] *::before,html[data-look=light] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<!-- SSDS_ADMIN_END -->
 </head>
 <body>
 <div id="login">
