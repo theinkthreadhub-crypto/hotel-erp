@@ -9,7 +9,7 @@ permissions:
 jobs:
   baseline:
     if: github.ref_name == 'qa/horeca-one-master-audit'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       PYTHON: python3
