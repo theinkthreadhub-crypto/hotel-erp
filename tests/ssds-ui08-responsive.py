@@ -50,6 +50,25 @@ def run(browser,width):
         p.locator("#ssds-quick-tables").click()
         assert p.locator(".pos-tables-single-line").is_hidden()
         assert p.locator(".horeca-item-placeholder").first.evaluate("e=>getComputedStyle(e.querySelector('span')).display")=="none"
+        # Assert actual card size and price visibility, not just route rendering.
+        cards=p.locator(".horeca-pos-catalog .item.pic:has(.horeca-item-placeholder)")
+        assert cards.count()>0
+        for card in cards.all():
+            bounds=card.bounding_box()
+            assert bounds and 100<=bounds["height"]<=115,(width,bounds)
+            footer=card.locator(".ho-v3-item-footer")
+            price=footer.locator("small")
+            assert price.is_visible()
+            pb=price.bounding_box()
+            assert pb and pb["y"]+pb["height"]<=bounds["y"]+bounds["height"]+1,(width,bounds,pb)
+        if width>960:
+            p.evaluate("setHoReCaSidebarMode('expanded')")
+            label=p.locator("#side .nav-item .nav-label").first
+            assert label.evaluate("e=>getComputedStyle(e).fontSize")=="14px"
+            p.evaluate("setHoReCaSidebarMode('compact')")
+            assert label.evaluate("e=>getComputedStyle(e).fontSize")=="10px"
+            p.evaluate("setHoReCaSidebarMode('expanded')")
+        p.screenshot(path=str(ROOT/f"billing-card-typography-{width}.png"))
         routes=p.evaluate("MENU.map(m=>m[2])")
         findings=[]
         for rid in ["gateway"]+routes:
