@@ -60,6 +60,20 @@ def audit(browser, name, seed_data=None):
               } catch(e) { return {id,rendered:false,error:String(e),controls:[]}; }
             }""", entry["id"])
             routes.append(result)
+        # Exercise the actual original and redesigned table-strip controls.
+        page.evaluate("D=JSON.parse("+json.dumps(snapshot)+");go('bill');B=newB('T-1','Dine-In');scrBill()")
+        tables = page.evaluate(r"""()=>Array.from(document.querySelectorAll('.tbl-chip')).map(e=>({
+          table:e.dataset.table||((e.getAttribute('onclick')||'').match(/^switchTable\('([^']+)'\)$/)||[])[1]||''
+        })).filter(x=>x.table).map(x=>x.table)""")
+        table_actions=[]
+        for table in tables:
+            locator=page.locator(".tbl-chip").filter(has_text=table)
+            if name=="candidate":
+                locator=page.locator(".tbl-chip[data-table="+json.dumps(table)+"]")
+            else:
+                locator=page.locator(".tbl-chip[onclick="+json.dumps("switchTable('"+table+"')")+"]")
+            locator.first.click()
+            table_actions.append({"table":table,"selected":page.evaluate("B.table"),"channel":page.evaluate("B.channel")})
         reports = page.evaluate("""(snapshot)=>{
           const initial=JSON.parse(snapshot);
           const todayValue=today();
@@ -73,7 +87,26 @@ def audit(browser, name, seed_data=None):
             }catch(e){return {id:r.id,built:false,error:String(e)};}
           });
         }""", snapshot)
-        return {"inventory":inventory,"routes":routes,"reports":reports,"page_errors":errors,"outbound":outbound}, snapshot
+        populated = page.evaluate("""(snapshot)=>{
+          D=JSON.parse(snapshot);
+          const day=today(), m=D.menu[0];
+          D.bills=[
+            {id:'audit-cash',no:1,date:day,time:'12:00',table:'T-1',channel:'Dine-In',mode:'Cash',sub:100,disc:0,taxable:100,tax:5,round:0,total:105,items:[{mid:m.id,name:m.name,qty:1,price:100}],cancelled:false},
+            {id:'audit-split',no:2,date:day,time:'13:00',table:'T-2',channel:'Dine-In',mode:'Split',sub:200,disc:0,taxable:200,tax:10,round:0,total:210,pays:[{mode:'Cash',amt:60},{mode:'UPI',amt:150}],items:[{mid:m.id,name:m.name,qty:2,price:100}],cancelled:false},
+            {id:'audit-credit',no:3,date:day,time:'14:00',table:'T-3',channel:'Dine-In',mode:'Credit',cust:'Synthetic Guest',sub:100,disc:0,taxable:100,tax:5,round:0,total:105,items:[{mid:m.id,name:m.name,qty:1,price:100}],cancelled:false},
+            {id:'audit-cancelled',no:4,date:day,time:'15:00',table:'T-4',channel:'Dine-In',mode:'Cash',sub:100,disc:0,taxable:100,tax:5,round:0,total:105,items:[{mid:m.id,name:m.name,qty:1,price:100}],cancelled:true}
+          ];
+          const data=JSON.stringify(D);
+          return AN_REPORTS.map(r=>{
+            try{
+              D=JSON.parse(data);AN.from=day;AN.to=day;AN.f={};
+              const out=r.build();
+              if(!out||!Array.isArray(out.cols)||!Array.isArray(out.rows))throw Error('Invalid report output shape');
+              return {id:r.id,built:true,cols:out.cols.map(c=>({h:c.h,t:c.t})),rows:out.rows,total:out.total??null};
+            }catch(e){return {id:r.id,built:false,error:String(e)};}
+          });
+        }""", snapshot)
+        return {"inventory":inventory,"routes":routes,"reports":reports,"populated_reports":populated,"table_actions":table_actions,"page_errors":errors,"outbound":outbound}, snapshot
     finally:
         context.close()
 
@@ -116,6 +149,18 @@ try:
         if a[key]["built"] and b[key]["built"] and a[key]!=b[key]:
             # Preserve full actual outputs for diagnosis; parity is not a financial oracle.
             failures.append(f"Report output differs: {key}")
+    if not baseline["table_actions"] or baseline["table_actions"]!=candidate["table_actions"]:
+        failures.append("Original and candidate table actions differ")
+    for label, data in (("baseline",baseline),("candidate",candidate)):
+        for action in data["table_actions"]:
+            if action["table"]!=action["selected"]:
+                failures.append(f"{label}: table selection mismatch {action}")
+        for report in data["populated_reports"]:
+            if not report["built"]:
+                failures.append(f"{label}: populated report failed {report['id']}: {report.get('error')}")
+    if baseline["populated_reports"]!=candidate["populated_reports"]:
+        a,b=index(baseline["populated_reports"]),index(candidate["populated_reports"])
+        failures.extend(f"Populated report output differs: {key}" for key in sorted(a.keys()|b.keys()) if a.get(key)!=b.get(key))
     if baseline["inventory"]["pending"]!=candidate["inventory"]["pending"]:
         review.append({"kind":"reports","note":"Pending catalogue changed"})
     summary={"baseline_routes":len(baseline["routes"]),"candidate_routes":len(candidate["routes"]),
@@ -123,6 +168,8 @@ try:
              "candidate_rendered":sum(r["rendered"] for r in candidate["routes"]),
              "candidate_reports_built":sum(r["built"] for r in candidate["reports"]),
              "failures":failures,"manual_review":review,
+             "candidate_table_actions":candidate["table_actions"],
+             "candidate_populated_reports_built":sum(r["built"] for r in candidate["populated_reports"]),
              "not_tested":["Individual control execution","Actual login and role enforcement","Report export execution","Native/cloud accounting and physical printing"]}
     (ROOT/"ui07-audit.json").write_text(json.dumps({"summary":summary,"baseline":baseline,"candidate":candidate},indent=2,ensure_ascii=False),encoding="utf-8")
     print(json.dumps(summary,indent=2,ensure_ascii=False))
