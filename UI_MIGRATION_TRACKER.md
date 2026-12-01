@@ -30,6 +30,16 @@ https://github.com/theinkthreadhub-crypto/hotel-erp/blob/experiment/horeca-one-u
 | UI-11 browser review | Isolated Vercel deployment READY: https://horeca-one-ssds-review.vercel.app | Hosted end-to-end user verification and real backend acceptance pending |
 | UI-12 packaging | Original Windows installer built successfully | Clean install/reinstall/uninstall CI running; version-upgrade/device/production release approval outstanding |
 
+### Owner visual correction — 1 December 2026
+The owner rejected the installed UI appearance shown in screenshots: old gradient login, broken logos, clipped sidebar labels, excess top-bar chrome, oversized generic menu placeholders, blue POS accents and redundant table strip. Approved Lab V0.5 skin and V0.8 compact presentation are the reference, not a palette-only approximation.
+
+- Corrected original ERP HTML on integration/ssds-ui-verification, commit 2d4ff06318b8133a14054577a294ef407c44f6ad, blob 807195469a5813d0dd148175772634bf4fe0011d. Transferred Lab skin, flat login shell with actual existing Gate 1/Gate 2 controls, simple header, collapsed inactive sidebar groups, wrapped full labels, compact text-first menu cards, accent consistency, hidden redundant table strip. Existing original tools and table selectors remain accessible via More tools and Quick tables; actual photo cards remain available. No original payment or authentication logic changed.
+- Windows broken-logo root cause: four branded PNG files absent from native static-file allowlist and packaging. Added exact four asset paths only in app_main.py at 468deb7014620212734da256d7686d6bed84a23a; bumped cache to v102; updated QA and existing release/local packaging paths, Inno Setup, spec, batch build/install. Exact restoration guard passed.
+- Combined browser CI 46595041207 SUCCESS: 39 screens, 46 reports, original billing, export/role checks; 40 views at each of 390/768/1440px, zero document/main horizontal overflow and no horizontally offscreen login controls; More tools/Quick tables and compact placeholder checks passed. Native CI 46595087336 SUCCESS including all four branded PNG HTTP responses matching source bytes. This is source/runtime verification, not visual approval on the owner's Windows device.
+- Same isolated preview URL updated: https://horeca-one-ssds-review.vercel.app, deployment dpl_F1nyxTLct14UCu2BFQVRVMTDsgwg READY, preview commit 26ae5a205f31fa8fcb9a81749a804773c7384137, exact ERP HTML blob matches integration. Demo credentials unchanged. Hosted fixture sign-in is synthetic and differs from real two-gate login. Existing installed software will not change merely by refreshing this website.
+- New installer lifecycle CI 46594909804 running at last check; integrated CI 46595059882 running. Do not publish or install on a working billing counter until owner approval and release checks. Main unchanged. Checklist still 6/12 closed; owner visual acceptance required for UI-08. No new project phase.
+- Latest integration head f9e49ed4fe478b2b2b7976da9284e70510c76785 (additional packaging consistency fixes). Latest CI 46595187907 pending at last check.
+
 ### Latest automated test status (live GitHub Actions)
 
 - [All recent test/build runs — refresh for current status](https://github.com/theinkthreadhub-crypto/hotel-erp/actions?query=branch%3Aintegration%2Fssds-ui-verification)
@@ -216,6 +226,9 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - URL: https://horeca-one-ssds-review.vercel.app; deployment dpl_CMKWerQYZo19Hz4kGaDFNKHq6d35 confirmed READY, alias assignment successful. Preview branch preview/ssds-browser-review at 4210def3ca997d666ad63bdfa594403b0b09ac03. Build uses the verified ERP fixture builder and copies only synthetic browser review and permitted assets into static output. No production API rewrites; CSP connect-src none, no service worker, no real credentials or data.
 - Demo: DEMO-101 / owner / Review@2026. Vercel team authentication may apply; hosted interactive user login not independently browser-verified. This is browser-mode synthetic UI, not a connected native/cloud installation. Keep UI-11 in progress until hosted acceptance is confirmed.
 - Separate deployment only; main, existing production project, billing engine and databases unchanged. Refresh this URL after subsequent preview deployments. Tracker and CI remain separate.
+
+### 2026-12-01 — Owner screenshot review and reference correction
+- See latest Owner visual correction at the top for exact commits, current deployment and verified tests. Previous UI acceptance must not be inferred from functional tests alone.
 
 ### Template for each subsequent entry
 - Date/time:
