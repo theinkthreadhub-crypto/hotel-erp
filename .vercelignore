@@ -2,12 +2,11 @@
 .github
 cloud
 installer
-scripts
-tests
+android-admin
+android-pos
+whatsapp
 *.bat
 *.spec
 *.py
-*.cjs
 *.zip
 Setu-POS-Setup*
-
