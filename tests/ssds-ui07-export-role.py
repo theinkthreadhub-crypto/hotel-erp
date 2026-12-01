@@ -36,7 +36,7 @@ def audit(browser,name):
           go('analytics'); AN.from=day; AN.to=day;
         }""")
         # Capture bytes at the existing file-delivery boundary. The isolated browser fixture did not emit download events even on the original baseline.
-        page.evaluate("window.auditFiles=[];saveFile=async(name,text,type)=>{window.auditFiles.push({name,type,text:typeof text==='string'?text:Array.from(text)})}")
+        page.evaluate("()=>{window.auditFiles=[];saveFile=async(name,text,type)=>{window.auditFiles.push({name,type,text:typeof text==='string'?text:Array.from(text)})}}")
         ids=page.evaluate("AN_REPORTS.map(r=>r.id)")
         results={}
         pdf_ids={"sales-daily","payment-methods","bill-register"}
