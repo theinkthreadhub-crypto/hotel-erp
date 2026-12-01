@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           import os
           html=Path('review/index.html').read_text()
-          assert "connect-src 'none'" in html and 'lab-review-login' in html
+          assert "connect-src 'none'" in html and 'lab-demo-notice' in html and 'lab-review-login' not in html
           assert 'SSDS_REFERENCE_BEGIN' in html
           bat='''@echo off
           cd /d "%~dp0"
