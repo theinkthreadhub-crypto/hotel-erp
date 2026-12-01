@@ -57,7 +57,7 @@ jobs:
           assert candidate_py.replace(", '/horeca-icon-dark.png', '/horeca-icon-trans.png', '/horeca-logo-dark.png', '/horeca-logo-full.png'","",1)==original_py, 'Unexpected native code changes'
           sw=Path('sw.js').read_text()
           old=Path(os.environ['RUNNER_TEMP'],'sw-original.js').read_text()
-          assert sw.replace("setu-pos-v103-ssds","setu-pos-v100",1)==old
+          assert sw.replace("setu-pos-v104-ssds","setu-pos-v100",1)==old
           PY
       - name: Confirm Super Admin changes are visual only
         run: |
