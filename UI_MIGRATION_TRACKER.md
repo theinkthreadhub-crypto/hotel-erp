@@ -116,7 +116,7 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - Branch: integration/ssds-ui-verification, created directly from verified main f77ba49b8c4179359afd74b738d09c8af2f506a5.
 - Added tests/ssds-ui07-audit.py (bcdf6c6e56987726805a81ef2569929a2e9aee8c) and .github/workflows/ssds-ui07-audit.yml (afb7f519b667ead0413e23b45c8b052e27e77823).
 - CI checks out actual source (bypasses large-file connector limitation), builds isolated original/candidate fixtures, inventories routes, controls and report definitions, renders routes, builds reports on identical synthetic input, compares columns/rows/totals, records changed inline actions for manual review, and reruns existing billing/table regression. JSON evidence artifact: ui07-audit-evidence.
-- No actual button-by-button execution, permission, report export or native/cloud certification yet. No runtime files changed, no deployment. CI run not visible at initial query; no new PASS claims.
+- No actual button-by-button execution, permission, report export or native/cloud certification yet. No runtime files changed, no deployment. CI https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46588475539 in progress at last check: runtime preservation guard and fixture generation passed; browser audit and billing regression results pending.
 - Completed 6/12; remaining 6/12, UI-07 in progress.
 - Next: inspect CI result and audit artifact, resolve actual regressions, extend action/role/export verification. Direct integrated preview still unavailable.
 
