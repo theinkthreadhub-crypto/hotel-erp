@@ -7851,6 +7851,7 @@ function finishLogin(){
 
 function logoutStaff(){
   if(!confirm('Log out current staff member? (Hotel session remains active)')) return;
+  ssdsClearQrAlert();ssdsQrConfig=null;QR_SEEN.clear();
   audit('Staff Logout', activeUser ? activeUser.name : '');
   activeUser = null;
   SRV.token = '';
@@ -7868,6 +7869,7 @@ function logoutHotel(){
 
 function switchHotel(){
   if(!confirm('Switch or reconfigure hotel? This will log out current hotel.')) return;
+  ssdsClearQrAlert();ssdsQrConfig=null;QR_SEEN.clear();
   audit('Switch Hotel', activeUser ? activeUser.name : '');
   activeUser = null;
   SRV.token = '';
@@ -7880,7 +7882,6 @@ function switchHotel(){
 }
 
 function logout(){
-  ssdsClearQrAlert();ssdsQrConfig=null;
   logoutStaff();
 }
 
@@ -20024,8 +20025,8 @@ async function drawQrDirect(){
   const el = $('#qr-direct');
   if(!el) return;
   if(!qrReady()){ el.innerHTML = '<h3 style="margin-top:0">Direct QR ordering</h3><p class="muted">Needs the Setu PC app connected to Hotel Setu Cloud (or Setu on the cloud).</p>'; return; }
-  let config;
-  try{ config=await qrApi('state');ssdsQrConfig=config;if(!qrNativeMode())QRS=config; }catch(e){ ssdsQrConfig=null;el.innerHTML = `<h3 style="margin-top:0">Direct QR ordering</h3><p class="red">${esc(e.message)}</p>`; return; }
+  let config;const owner=activeUser;
+  try{ config=await qrApi('state');if(owner!==activeUser||!el.isConnected)return;ssdsQrConfig=config;if(!qrNativeMode())QRS=config; }catch(e){ ssdsQrConfig=null;el.innerHTML = `<h3 style="margin-top:0">Direct QR ordering</h3><p class="red">${esc(e.message)}</p>`; return; }
   if(!el.isConnected)return;
   const mgr = !!config.tables, T = config.tables || {};
   const active=qrTables().filter(t=>T[t]&&T[t].on!==false).length;
@@ -20036,12 +20037,12 @@ ${qrNativeMode() ? '<span class="muted" style="font-size:12px">Manual approval i
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;width:auto;margin:0"><input type="checkbox" style="width:auto;margin:0" ${D.settings.qrHideOut ? 'checked' : ''} onchange="D.settings.qrHideOut=this.checked;save();toast('Saved')"> Hide dishes whose ingredient stock is finished</label></div>
     <div class="ssds-qr-table"><table style="margin-top:8px"><tr><th>Table</th><th>QR</th><th></th></tr>${qrTables().map(t => { const x = T[t]; return `<tr><td><b>${esc(t)}</b></td>
       <td>${x ? (x.on === false ? '<span class="tag">Off</span>' : '<span class="tag ok">Active</span>') : '<span class="muted">No code yet</span>'}</td>
-      <td style="white-space:nowrap">${x ? `<button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrPrint([this.dataset.qrTable])">Print</button><button class="btn g sm" onclick="qrTable('${esc(t)}','${x.on === false ? 'on' : 'off'}')">${x.on === false ? 'Switch on' : 'Switch off'}</button><button class="btn g sm" onclick="qrTable('${esc(t)}','new',true)">New code</button>` : `<button class="btn sm" onclick="qrTable('${esc(t)}','new')">Make QR</button>`}</td></tr>`; }).join('')}</table></div>
+      <td style="white-space:nowrap">${x ? `<button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrPrint([this.dataset.qrTable])">Print</button><button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrTable(this.dataset.qrTable,'${x.on === false ? 'on' : 'off'}')">${x.on === false ? 'Switch on' : 'Switch off'}</button><button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrTable(this.dataset.qrTable,'new',true)">New code</button>` : `<button class="btn sm" data-qr-table="${esc(t)}" onclick="qrTable(this.dataset.qrTable,'new')">Make QR</button>`}</td></tr>`; }).join('')}</table></div>
     <div class="btns"><button class="btn" onclick="qrMakeAll()">Make QR for all tables</button><button class="btn g" onclick="qrPrint(qrTables().filter(t => T_ON(t)))">Print all table QRs (A4)</button><button class="btn g" onclick="drawQrDirect()">Refresh QR settings</button></div>
     <p class="muted" style="font-size:12px">"New code" makes the old printed QR stop working (use it if a QR was copied or misused).</p>` : '<p class="muted">The owner / manager sets this up.</p>'}`;
 }
-const T_ON = t => {const c=ssdsQrConfig||QRS;return !!(c&&c.tables&&c.tables[t]&&c.tables[t].on!==false);};
-const qrSet = async v => { try{ await qrApi('settings', v); toast('Saved'); }catch(e){ toast(e.message); } drawQrDirect(); qrPoll(); };
+const T_ON = t => {const c=ssdsQrConfig;return !!(c&&c.tables&&c.tables[t]&&c.tables[t].on!==false);};
+const qrSet = async v => { try{ await qrApi('settings', v); ssdsQrConfig=null;toast('Saved'); }catch(e){ toast(e.message); } drawQrDirect(); qrPoll(); };
 async function qrTable(t, action, ask){
   if(ask && !confirm(`Make a new QR for table ${t}? The old printed QR stops working.`)) return;
   try{
@@ -20064,8 +20065,8 @@ async function qrMakeAll(){
   drawQrDirect();qrPoll();
 }
 function qrPrint(ts){
-  const c=ssdsQrConfig||QRS;
-  if(!c||!c.tables||!c.on)return toast('Enable QR ordering before printing active table codes');
+  const c=ssdsQrConfig;
+  if(!qrReady()||!c||!c.tables||!c.on)return toast('Enable QR ordering before printing active table codes');
   const chosen=[...new Set(ts)].filter(t=>c.tables[t]&&c.tables[t].on!==false);
   if(!chosen.length)return toast('No active table QR codes selected');
   const st=D.settings;
