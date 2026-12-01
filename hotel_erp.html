@@ -4874,6 +4874,7 @@ html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tile:focus-visible{outl
 <style id="ssds-qr-phase3a">
 #ssds-qr-alert{position:fixed;right:18px;top:76px;z-index:8900;width:min(365px,calc(100vw - 36px));background:#20262e;color:#fff;border-left:5px solid #ff9858;border-radius:6px;padding:16px;box-shadow:0 8px 24px #0003;font:14px/1.45 "Segoe UI",Arial,sans-serif}
 #ssds-qr-alert h3{color:#ff9858;font-size:17px;margin:0 0 8px}#ssds-qr-alert p{margin:5px 0;overflow-wrap:anywhere}#ssds-qr-alert button{background:#fff;color:#20262e;border:1px solid #dce1e6;border-radius:5px;padding:9px 12px;margin:10px 6px 0 0;font-weight:600;cursor:pointer}#ssds-qr-alert button:first-of-type{background:#ad4712;color:#fff;border-color:#ad4712}
+#main .ssds-qr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#697481;padding:0 0 8px}#main .ssds-qr-legend span{display:inline-flex;align-items:center;gap:5px}#main .ssds-qr-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
 #qr-direct .ssds-qr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}#qr-direct .ssds-qr-metrics>div{border:1px solid #dce1e6;background:#f3f5f7;border-radius:5px;padding:12px}#qr-direct .ssds-qr-metrics b{display:block;font-size:20px}#qr-direct .ssds-qr-metrics small{color:#697481}#qr-direct .ssds-qr-table{overflow:auto}#qr-direct .ssds-qr-table td:last-child{white-space:normal!important}
 @media(max-width:760px){#ssds-qr-alert{right:10px;top:65px;width:calc(100vw - 20px)}#qr-direct .ssds-qr-metrics{gap:6px}#qr-direct .ssds-qr-metrics>div{padding:8px}}
 </style>
@@ -12133,7 +12134,9 @@ function scrBill(){
         const isOccupied = !!D.kaccha[tbl];
         const isSelected = B.table === tbl;
         const qrInfo = tableQrOrder(tbl);
-        const isQr = qrInfo && (qrInfo.status === 'pending' || qrInfo.status === 'active' || qrInfo.status === 'accepted');
+        const isQrPending = !!(qrInfo && qrInfo.status === 'pending');
+        const isQrActive = !!(qrInfo && (qrInfo.status === 'active' || qrInfo.status === 'accepted'));
+        const isQr = isQrPending || isQrActive;
         const kt = isOccupied ? calc(D.kaccha[tbl].cart, D.kaccha[tbl].disc, gstRate()) : null;
 
         let bg = '#ffffff';
@@ -12159,14 +12162,15 @@ function scrBill(){
         }
 
         return `
-          <button type="button" class="tbl-chip ${isSelected ? 'active' : ''}" style="background:${bg};color:${color};border:${bdr};padding:5px 12px;font-size:12px;font-weight:750;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;transition:all .15s" onclick="switchTable('${esc(tbl)}')">
+          <button type="button" class="tbl-chip ${isSelected ? 'active' : ''} ${isQrPending ? 'qr-pending' : isQrActive ? 'qr-active' : ''}" data-table="${esc(tbl)}" data-qr-status="${isQrPending ? 'pending' : isQrActive ? 'active' : 'none'}" style="background:${bg};color:${color};border:${bdr};padding:5px 12px;font-size:12px;font-weight:750;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;transition:all .15s" onclick="switchTable(this.dataset.table)">
             <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;flex-shrink:0"></span>
-            <span>${esc(tbl)}</span>
+            <span>${esc(tbl)}</span>${isQrPending ? '<span>QR New</span>' : isQrActive ? '<span>QR</span>' : ''}
             ${isOccupied ? `<span style="font-size:10.5px;font-weight:800;color:${isSelected ? '#fde68a' : '#b45309'};margin-left:2px">${money(kt.total)}</span>` : ''}
           </button>
         `;
       }).join('')}
     </div>
+    <div class="ssds-qr-legend" aria-label="Table status legend"><span><i style="background:#10b981"></i>Free</span><span><i style="background:#f59e0b"></i>Running</span><span><i style="background:#8b5cf6"></i>QR Order</span><span><i style="background:#38bdf8"></i>Selected</span></div>
   ` : ''}
 
   <div class="bill horeca-pos-workspace">
