@@ -20,9 +20,18 @@ def run(browser,width):
     p.on("dialog",lambda d:d.dismiss())
     try:
         p.goto(base+"/candidate.html")
-        p.locator("#lab-password").fill("Review@2026")
-        p.locator("#lab-sign-in").click()
+        assert p.locator("#lab-review-login").count()==0
+        p.locator("#login-screen").wait_for(state="visible")
+        p.locator("#exist_password").fill("wrong-demo-password")
+        p.locator("#btn-exist-pull").click()
+        assert p.locator("#login-screen").is_visible()
+        assert "Incorrect" in p.locator("#lab-demo-notice").inner_text()
+        p.locator("#exist_password").fill("Review@2026")
+        p.locator("#btn-exist-pull").click()
         p.locator("#lab-review-banner").wait_for(state="visible")
+        p.locator("#login-screen").wait_for(state="hidden")
+        p.locator("#side").wait_for(state="hidden")
+        assert p.evaluate("getHoReCaSidebarMode()")=="hidden"
         if width<=960:
             p.locator("#side").wait_for(state="hidden")
             original_mode=p.evaluate("getHoReCaSidebarMode()")
@@ -62,12 +71,21 @@ def run(browser,width):
             pb=price.bounding_box()
             assert pb and pb["y"]+pb["height"]<=bounds["y"]+bounds["height"]+1,(width,bounds,pb)
         if width>960:
-            p.evaluate("setHoReCaSidebarMode('expanded')")
+            p.locator("#sidebtn").click()
+            p.locator("#side").wait_for(state="visible")
             label=p.locator("#side .nav-item .nav-label").first
             assert label.evaluate("e=>getComputedStyle(e).fontSize")=="14px"
+            assert p.locator("#side").bounding_box()["width"]>=220
+            p.locator("#sidebtn").click()
+            p.locator("#side").wait_for(state="hidden")
+            assert p.evaluate("getHoReCaSidebarMode()")=="hidden"
+            p.locator("#sidebtn").click()
+            p.locator("#side").wait_for(state="visible")
+            p.locator("#side .side-footer-toggle").click()
+            p.locator("#side").wait_for(state="hidden")
+            assert not p.evaluate("document.body.classList.contains('side-compact')")
             p.evaluate("setHoReCaSidebarMode('compact')")
-            assert label.evaluate("e=>getComputedStyle(e).fontSize")=="10px"
-            p.evaluate("setHoReCaSidebarMode('expanded')")
+            assert p.evaluate("getHoReCaSidebarMode()")=="hidden"
         p.screenshot(path=str(ROOT/f"billing-card-typography-{width}.png"))
         routes=p.evaluate("MENU.map(m=>m[2])")
         findings=[]
