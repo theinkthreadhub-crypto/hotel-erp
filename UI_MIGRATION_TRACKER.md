@@ -153,6 +153,12 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - Checklist remains 6/12 done; UI-07, UI-08, UI-09, UI-10 in progress; UI-11 and UI-12 open. Original main f77ba49 remains untouched. No integrated hosted test URL, published installer or live APK is available from this batch.
 - Next: triage exact overflow diagnostics, verify admin correction, close outstanding action/file delivery/role and physical device tests, inspect integrated CI, prepare isolated authenticated preview and actual installer only when evidence permits. Continue without asking for each item; final production approval remains mandatory.
 
+### 2026-12-01 — Combined browser gate and Windows QA EXE verified
+- Run 46590723484 at d155a0bfb918dd954be9b17761067fb3e65af609 completed SUCCESS, including original runtime/source guards, 39 routes, 46 reports, export generation, synthetic role checks, responsive route/login audit, original billing/table regression and Super Admin mocked login/search/More/design tests at 390/768/1440px. Mobile admin gutter fix verified; no page-level horizontal overflow in this tested admin flow.
+- Integrated run 46590723511 at d155a0b completed Windows EXE smoke, real local Worker/SQLite loopback and Chromium QR/KOT jobs SUCCESS. Safety job passed all completed steps and was still executing 2-minute outage stress at last check. Windows QA EXE artifact verified: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46590723511/artifacts/15459192679 (18,547,076-byte archive). This is a test executable, not final installer or public release. No live service deployed.
+- Latest diagnostic-only commit 722606ba and UI run 46590797325 still pending at last check. ERP internal mobile overflow findings, individual action coverage, actual file delivery, physical devices and complete final candidate QA remain unresolved. No hosted full integrated preview.
+- Count stays 6/12 complete, 4 in progress, 2 open. Do not claim 100% on the strength of partial green CI. Main and original data remain untouched.
+
 ### Template for each subsequent entry
 - Date/time:
 - Task ID:
