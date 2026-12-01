@@ -23,17 +23,9 @@ function build(source) {
   </script>`;
   change('<head>','<head>'+safety);
   const css = `<style>
-  #lab-review-login{position:fixed;inset:0;background:#f3f5f7;z-index:2147483647;display:grid;place-items:center;padding:20px;font:15px/1.5 "Segoe UI",Arial,sans-serif;color:#20262e;overflow:auto}
-  #lab-review-login *{box-sizing:border-box}#lab-review-login .loginbox{width:min(940px,100%);display:grid;grid-template-columns:1fr 1fr;background:white;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;box-shadow:0 14px 40px #20262e12}
-  #lab-review-login .intro{background:#20262e;color:#fff;padding:42px;display:flex;flex-direction:column;justify-content:center;gap:18px}
-  #lab-review-login .intro h1{font-size:32px;line-height:1.2;letter-spacing:-1px;margin:0}#lab-review-login .intro em{color:#ff9858;font-style:normal}
-  #lab-review-login .fields{padding:36px;display:grid;gap:13px}#lab-review-login label{font-weight:600;display:grid;gap:5px}
-  #lab-review-login input{width:100%;padding:12px;border:1px solid #c9d1d9;background:white;border-radius:4px;color:#20262e;font:inherit}
-  #lab-review-login button,#lab-review-banner button{cursor:pointer;font:600 14px "Segoe UI",Arial,sans-serif;padding:11px 14px;border-radius:4px;border:1px solid #ad4712;background:#ad4712;color:white}
-  #lab-review-login .hint{font-size:12px;color:#626b76}#lab-review-login h2,#lab-review-login p{margin:0}#lab-review-login #lab-error{color:#9e2525;min-height:20px}
   #lab-review-banner{position:fixed;z-index:2147483000;bottom:8px;right:8px;background:#20262e;color:white;padding:6px 9px;border-radius:4px;font:12px "Segoe UI",sans-serif;display:none;align-items:center;gap:8px}
-  #lab-review-banner button{font-size:12px;padding:5px 8px}
-  @media(max-width:650px){#lab-review-login .loginbox{grid-template-columns:1fr}#lab-review-login .intro{padding:25px}#lab-review-login .fields{padding:22px}#lab-review-login .intro h1{font-size:26px}}
+  #lab-review-banner button{cursor:pointer;background:#ad4712;color:white;border:0;border-radius:4px;padding:5px 8px;font:600 12px "Segoe UI",sans-serif}
+  #lab-demo-notice{background:#f7e6dc;color:#71401f;border:1px solid #e9d3c5;border-radius:5px;padding:10px;margin:0 0 14px;font:13px/1.4 "Segoe UI",sans-serif}
   </style>`;
   change('</head>',css+'</head>');
   const extension = `
@@ -42,17 +34,32 @@ function labBoot(){
   // All persistent storage belongs to this separate lab origin/profile. No real authentication.
   SRV.on=false; SRV.cloud=false; SRV.saas=false;
   sessionStorage.removeItem(AUTH_KEY); localStorage.removeItem(AUTH_KEY); activeUser=null;
-  const existing=document.querySelector('#login-screen');if(existing)existing.style.display='none';
+  const existing=document.querySelector('#login-screen');existing.style.display='flex';
   const lock=document.querySelector('#lock-screen');if(lock)lock.style.display='none';
-  const overlay=document.createElement('section');overlay.id='lab-review-login';
-  overlay.innerHTML='<div class="loginbox"><div class="intro"><div style="font-size:13px;letter-spacing:2px;color:#ff9858">SSDS migration test</div><h1>HoReCa <em>One</em></h1><p>Hotel · Restaurant · Café</p><p>Review the original ERP’s complete navigation and its existing browser-mode functions.</p><p style="font-size:12px;color:#c4cad1">Synthetic data only. Not a customer sign-in or production subscription.</p></div><div class="fields"><h2>Sign in to your review workspace</h2><p class="hint">Enter the published demo credentials. Do not enter real customer details.</p><label>Property ID<input id="lab-property" autocomplete="off" value="DEMO-101"></label><label>Username<input id="lab-user" autocomplete="username" value="owner"></label><label>Password<input id="lab-password" type="password" autocomplete="off" placeholder="Enter demo password"></label><button id="lab-toggle" type="button" style="background:white;color:#20262e;border-color:#dce1e6">Show / hide password</button><button id="lab-sign-in" type="button">Sign in securely to demo</button><p id="lab-error" role="alert"></p><p class="hint">Demo password: Review@2026<br>Public review credentials only. All external services are blocked.</p></div></div>';
-  document.body.appendChild(overlay);
-  const banner=document.createElement('div');banner.id='lab-review-banner';banner.innerHTML='SSDS migration test · Synthetic data <button type="button" id="lab-sign-out">Sign out</button>';document.body.appendChild(banner);
+  showLoginView('existing');
   const by=id=>document.getElementById(id);
-  by('lab-toggle').onclick=()=>{const p=by('lab-password');p.type=p.type==='password'?'text':'password'};
+  const form=by('exist_hotel_id').closest('form');
+  const notice=document.createElement('div');notice.id='lab-demo-notice';notice.textContent='Isolated demo · Use DEMO-101 / owner / Review@2026. No real customer data.';
+  form.before(notice);
+  by('exist_hotel_id').value='DEMO-101';by('exist_username').value='owner';
+  const banner=document.createElement('div');banner.id='lab-review-banner';banner.innerHTML='Synthetic review <button type="button" id="lab-sign-out">Sign out</button>';document.body.appendChild(banner);
+  // The original form is the only sign-in screen. This fixture alone validates public demo credentials.
+  // Stop all real onboarding/activation submissions; the CSP blocks outbound connections.
+  document.addEventListener('submit',event=>{
+    event.preventDefault();event.stopImmediatePropagation();
+    if(event.target===form)enter();else alert('This operation requires the real ERP. It is disabled in this isolated review.');
+  },true);
+  // The preview uses only the existing-hotel path. Other original login screens remain inspectable.
+  document.addEventListener('click',event=>{
+    if(!existing.contains(event.target))return;
+    const control=event.target.closest('a,button');
+    if(!control)return;
+    const action=control.getAttribute('onclick')||'';
+    if(/forgotPass|openBackupJsonChooser|showLoginView\\('gate2'\\)|openActivationModal/.test(action)){event.preventDefault();event.stopImmediatePropagation();alert('This action is unavailable in the isolated demo.');}
+  },true);
   function enter(){
     const hashNow=decodeURIComponent((location.hash||'').slice(1));
-    if(by('lab-property').value.trim().toUpperCase()!=='DEMO-101'||by('lab-user').value.trim()!=='owner'||by('lab-password').value!=='Review@2026'){by('lab-error').textContent='Incorrect demo property, username or password.';return;}
+    if(by('exist_hotel_id').value.trim().toUpperCase()!=='DEMO-101'||by('exist_username').value.trim()!=='owner'||by('exist_password').value!=='Review@2026'){notice.textContent='Incorrect demo property, username or password.';return;}
     try{
       if(!D.auth||D.auth.userId!=='lab-owner'){
         D=ensureGrowth(seed());D.auth={isRegistered:true,userId:'lab-owner',ownerName:'Demo Owner',password:'Review@2026'};
@@ -63,13 +70,12 @@ function labBoot(){
       Object.assign(D.subscription,{status:'active',planName:'Synthetic review only',validUntil:addDays(today(),30),isLifetime:false,cloud:false,lastSeen:Date.now()});
       activeUser={name:'Demo Owner',role:'admin',access:'admin'};
       sessionStorage.setItem(AUTH_KEY,JSON.stringify(activeUser));save();
-      startUI();finishLogin();overlay.style.display='none';banner.style.display='flex';
+      startUI();finishLogin();existing.style.display='none';banner.style.display='flex';
       // Deep link from the Lab module catalogue, e.g. original.html#purchase
       const want=(hashNow&&hashNow!=='gateway')?hashNow:wantRoute;
       if(want&&want!=='gateway'&&Array.isArray(MENU)&&MENU.some(m=>m[2]===want)){try{go(want)}catch(e){console.error(e)}}
-    }catch(e){by('lab-error').textContent='Review initialization failed: '+e.message;console.error(e)}
+    }catch(e){notice.textContent='Review initialization failed: '+e.message;console.error(e)}
   }
-  by('lab-sign-in').onclick=enter;by('lab-password').onkeydown=e=>{if(e.key==='Enter')enter()};
   by('lab-sign-out').onclick=()=>location.reload();
 
 }
