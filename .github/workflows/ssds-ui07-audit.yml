@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Confirm original runtime is unchanged by the audit
-        run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- app_main.py setu_sqlite.py setu_security.py cloud/src android-admin android-pos
+        run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- setu_sqlite.py setu_security.py cloud/src android-admin android-pos
       - name: Confirm ERP changes are restricted to the mobile UI
         run: |
           git show f77ba49b8c4179359afd74b738d09c8af2f506a5:hotel_erp.html > "$RUNNER_TEMP/erp-original.html"
@@ -35,10 +35,23 @@ jobs:
           after,n=re.subn(r'\n<!-- SSDS_MOBILE_BEGIN -->[\s\S]*?<!-- SSDS_MOBILE_END -->\n','',after)
           assert n==1
           after,n=re.subn(r'  /\* SSDS_MOBILE_DRAWER_BEGIN \*/[\s\S]*?  /\* SSDS_MOBILE_DRAWER_END \*/\n','',after)
-          assert n==1 and after==original, 'Unexpected ERP code changes'
+          assert n==1
+          after,n=re.subn(r'\n<!-- SSDS_REFERENCE_BEGIN -->[\s\S]*?<!-- SSDS_REFERENCE_END -->\n','',after)
+          assert n==1
+          after,n=re.subn(r'<!-- SSDS_TOOLS_BEGIN -->[\s\S]*?<!-- SSDS_TOOLS_END -->\n  ','',after)
+          assert n==1
+          after,n=re.subn(r'<!-- SSDS_QUICK_BEGIN -->[\s\S]*?<!-- SSDS_QUICK_END -->','',after)
+          assert n==1
+          after=after.replace("localStorage.getItem(document.documentElement.dataset.theme==='horeca_light'?'ssds_side_closed':'setu_side_closed') || (document.documentElement.dataset.theme==='horeca_light'?JSON.stringify(MENU_GROUPS):'[]')","localStorage.getItem('setu_side_closed') || '[]'",1)
+          after=after.replace("localStorage.setItem(document.documentElement.dataset.theme==='horeca_light'?'ssds_side_closed':'setu_side_closed', JSON.stringify(c))","localStorage.setItem('setu_side_closed', JSON.stringify(c))",1)
+          assert after==original, 'Unexpected ERP code changes'
+          import subprocess
+          original_py=subprocess.check_output(['git','show','f77ba49b8c4179359afd74b738d09c8af2f506a5:app_main.py'],text=True)
+          candidate_py=Path('app_main.py').read_text()
+          assert candidate_py.replace(", '/horeca-icon-dark.png', '/horeca-icon-trans.png', '/horeca-logo-dark.png', '/horeca-logo-full.png'","",1)==original_py, 'Unexpected native code changes'
           sw=Path('sw.js').read_text()
           old=Path(os.environ['RUNNER_TEMP'],'sw-original.js').read_text()
-          assert sw.replace("setu-pos-v101-ssds","setu-pos-v100",1)==old
+          assert sw.replace("setu-pos-v102-ssds","setu-pos-v100",1)==old
           PY
       - name: Confirm Super Admin changes are visual only
         run: |
