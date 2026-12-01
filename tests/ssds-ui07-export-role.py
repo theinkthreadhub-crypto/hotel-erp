@@ -26,8 +26,8 @@ def audit(browser,name):
     page.on("dialog",lambda d:d.dismiss())
     try:
         page.goto(base+"/"+name+".html")
-        page.locator("#lab-password").fill("Review@2026")
-        page.locator("#lab-sign-in").click()
+        page.locator("#exist_password").fill("Review@2026")
+        page.locator("#btn-exist-pull").click()
         page.locator("#lab-review-banner").wait_for(state="visible")
         page.evaluate("""()=>{
           const day=today(),m=D.menu[0];
