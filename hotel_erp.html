@@ -4878,6 +4878,42 @@ html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tile:focus-visible{outl
 #qr-direct .ssds-qr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}#qr-direct .ssds-qr-metrics>div{border:1px solid #dce1e6;background:#f3f5f7;border-radius:5px;padding:12px}#qr-direct .ssds-qr-metrics b{display:block;font-size:20px}#qr-direct .ssds-qr-metrics small{color:#697481}#qr-direct .ssds-qr-table{overflow:auto}#qr-direct .ssds-qr-table td:last-child{white-space:normal!important}
 @media(max-width:760px){#ssds-qr-alert{right:10px;top:65px;width:calc(100vw - 20px)}#qr-direct .ssds-qr-metrics{gap:6px}#qr-direct .ssds-qr-metrics>div{padding:8px}}
 </style>
+
+<!-- SSDS_MOBILE_BEGIN -->
+<style id="ssds-mobile">
+@media(max-width:960px){
+  html[data-theme="horeca_light"] body:not(.side-open) #side{display:none!important}
+  html[data-theme="horeca_light"] body.side-open #side{display:flex!important;position:fixed!important;left:0;right:auto;top:0;bottom:0;width:min(280px,85vw)!important;min-width:0!important;max-width:85vw!important;z-index:9000;overflow:auto;box-shadow:8px 0 24px #20262e44!important}
+  html[data-theme="horeca_light"] body.side-open #side .nav-label{display:inline!important}
+  html[data-theme="horeca_light"] body.side-open #side .nav-item{justify-content:flex-start!important}
+  html[data-theme="horeca_light"] body.side-open #side .side-section-header span{display:inline!important}
+  html[data-theme="horeca_light"] body.side-open #side .horeca-side-brand>div:last-child{display:block!important}
+  html[data-theme="horeca_light"] body.side-open #side .side-search-label{display:inline!important}
+  html[data-theme="horeca_light"] #main{width:100%;min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #top{flex-wrap:wrap!important;gap:6px!important;padding:8px 10px!important}
+  html[data-theme="horeca_light"] #top>button{flex-shrink:0}
+  html[data-theme="horeca_light"] #top #sidebtn{display:block!important;min-width:40px;min-height:38px}
+  html[data-theme="horeca_light"] #app-footer{flex-wrap:wrap;gap:6px}
+  html[data-theme="horeca_light"] #app-footer>div{flex-wrap:wrap;min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #main .title,html[data-theme="horeca_light"] #main .title>div{flex-wrap:wrap;min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #main .bill{grid-template-columns:minmax(0,1fr)!important}
+  html[data-theme="horeca_light"] #main .bill>*{min-width:0}
+  html[data-theme="horeca_light"] #main .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important}
+  html[data-theme="horeca_light"] #main .kpi-header{flex-wrap:wrap;gap:4px}
+  html[data-theme="horeca_light"] #main .kds-kpi-bar{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+  html[data-theme="horeca_light"] #main .tok-wrap{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+  html[data-theme="horeca_light"] #main .horeca-pos-title>div{flex-wrap:wrap}
+  html[data-theme="horeca_light"] #main .horeca-pos-title{height:auto!important;min-height:38px}
+  html[data-theme="horeca_light"] #main .m-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-theme="horeca_light"] #main :is(.card,.grid,.btns,.cats,.row){min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #main :is(.btns,.cats){flex-wrap:wrap}
+  html[data-theme="horeca_light"] #login-screen{overflow-y:auto;align-items:flex-start}
+  html[data-theme="horeca_light"] #login-screen .login-split-wrapper{max-width:100%;min-width:0}
+}
+</style>
+<!-- SSDS_MOBILE_END -->
 </head>
 <body>
 
@@ -10437,6 +10473,12 @@ function cycleHoReCaSidebar(){
 }
 
 function toggleHoReCaSidebar(){
+  /* SSDS_MOBILE_DRAWER_BEGIN */
+  if(document.documentElement.dataset.theme==='horeca_light' && window.matchMedia('(max-width:960px)').matches){
+    document.body.classList.toggle('side-open');
+    return;
+  }
+  /* SSDS_MOBILE_DRAWER_END */
   const cur = getHoReCaSidebarMode();
   if(cur === 'hidden') setHoReCaSidebarMode('expanded');
   else if(cur === 'expanded') setHoReCaSidebarMode('compact');
