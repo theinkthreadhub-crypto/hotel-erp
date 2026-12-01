@@ -22,7 +22,24 @@ jobs:
         with:
           python-version: '3.12'
       - name: Confirm original runtime is unchanged by the audit
-        run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- hotel_erp.html app_main.py setu_sqlite.py setu_security.py cloud/src android-admin android-pos
+        run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- app_main.py setu_sqlite.py setu_security.py cloud/src android-admin android-pos
+      - name: Confirm ERP changes are restricted to the mobile UI
+        run: |
+          git show f77ba49b8c4179359afd74b738d09c8af2f506a5:hotel_erp.html > "$RUNNER_TEMP/erp-original.html"
+          git show f77ba49b8c4179359afd74b738d09c8af2f506a5:sw.js > "$RUNNER_TEMP/sw-original.js"
+          python - <<'PY'
+          import os,re
+          from pathlib import Path
+          original=Path(os.environ['RUNNER_TEMP'],'erp-original.html').read_text()
+          after=Path('hotel_erp.html').read_text()
+          after,n=re.subn(r'\n<!-- SSDS_MOBILE_BEGIN -->[\s\S]*?<!-- SSDS_MOBILE_END -->\n','',after)
+          assert n==1
+          after,n=re.subn(r'  /\* SSDS_MOBILE_DRAWER_BEGIN \*/[\s\S]*?  /\* SSDS_MOBILE_DRAWER_END \*/\n','',after)
+          assert n==1 and after==original, 'Unexpected ERP code changes'
+          sw=Path('sw.js').read_text()
+          old=Path(os.environ['RUNNER_TEMP'],'sw-original.js').read_text()
+          assert sw.replace("setu-pos-v101-ssds","setu-pos-v100",1)==old
+          PY
       - name: Confirm Super Admin changes are visual only
         run: |
           git show f77ba49b8c4179359afd74b738d09c8af2f506a5:cloud/static/admin.html > "$RUNNER_TEMP/admin-original.html"
