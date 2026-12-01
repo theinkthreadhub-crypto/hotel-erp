@@ -240,6 +240,12 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 ### 2026-12-01 — Typography and item geometry correction
 - See latest owner typography section for code, new tests and Vercel quota blocker.
 
+### 2026-12-01 — Local preview without changing Vercel
+- Owner explicitly wants to retain Vercel and check latest UI locally. No alternate hosting account or billing change.
+- Typography test run 46595873453 failed on expanded label computed size due to conflicting earlier 13px rule; compact product bounds/price assertions reached before that failure. Removed conflicting expanded-sidebar typography declarations at a9928d0f150dfc20f800c8ed4470bf8292e3f676. Full retest 46598805700 pending; no new PASS claim.
+- Added standalone isolated local browser review workflow at 0cef84df95a86e0262dacb97e15f646679ddf53a. Verified artifact HoReCa-One-Local-Preview (15462553234, 2389893 bytes) available at https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46598805819/artifacts/15462553234. Extract ZIP, double-click Open-HoReCa-Preview.bat (Python 3 required), keep terminal open, navigate http://127.0.0.1:8765/; DEMO-101 / owner / Review@2026. Local synthetic fixture, not native ERP installation, no cloud connectivity. User must start local server; URL does not work without it.
+- Vercel stable link remains previous deployed build. Main/production unchanged. New exact source needs syncing to preview branch when redeploy permitted. 6/12 checklist groups closed, visual acceptance open.
+
 ### Template for each subsequent entry
 - Date/time:
 - Task ID:
