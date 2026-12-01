@@ -57,6 +57,9 @@ jobs:
       - name: Report download and client-side permission verification
         if: always()
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-ui07-export-role.py
+      - name: All-screen responsive and original login audit
+        if: always()
+        run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-ui08-responsive.py
       - name: Super Admin design and mocked authentication regression
         if: always()
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-admin-review.py
@@ -71,5 +74,6 @@ jobs:
             ${{ runner.temp }}/ssds/ui07-audit.json
             ${{ runner.temp }}/ssds/ui07-export-role.json
             ${{ runner.temp }}/ssds/admin-review.json
+            ${{ runner.temp }}/ssds/ui08-responsive.json
             ${{ runner.temp }}/ssds/*.png
           if-no-files-found: warn
