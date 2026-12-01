@@ -1,0 +1,30 @@
+name: SSDS Phase 3C - QR invoice planner
+on:
+  push:
+    branches: [integration/setu-saas-ui-phase3c]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  planner:
+    if: github.ref == 'refs/heads/integration/setu-saas-ui-phase3c'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve Phase 3B runtime
+        run: git diff --exit-code 95267850bdf959708d21e3cd0c20035fc67a3b8f -- hotel_erp.html app_main.py setu_sqlite.py setu_security.py cloud/src/worker.js cloud/static/qr.html
+      - name: QR invoice planner
+        run: node tests/qr_invoice_plan_test.mjs
+      - name: Existing private QR regression
+        run: |
+          node --experimental-sqlite --experimental-loader ./tests/cf_loader.mjs tests/cloud_sync_inbound_test.mjs
+          node tests/phase35b_native_qr_ui_test.mjs
+          node tests/qr_table_display_suite.cjs
+          node tests/ssds-qr-phase3a.mjs
