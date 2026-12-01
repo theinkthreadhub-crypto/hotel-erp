@@ -54,7 +54,7 @@ def test(browser,filename,width):
         p.locator("#q").fill("")
         assert p.locator("#cards .hc").count()==2
         p.locator("#nav button").filter(has_text="More").click()
-        p.get_by_text("Create new hotel",exact=True).wait_for()
+        p.locator("#main .li").filter(has_text="Create new hotel").wait_for()
         controls=p.locator("#main .li").count()
         p.locator("#nav button").filter(has_text="Hotels").click()
         p.locator("#cards .hc").first.wait_for()
