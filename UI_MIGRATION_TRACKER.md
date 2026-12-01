@@ -128,6 +128,14 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - Individual non-table controls, actual role enforcement, report exports, and native/cloud integration remain unverified. UI-07 stays in progress. 6/12 done, 6/12 remaining. No integrated preview yet.
 - Next: inspect latest CI and artifact; complete remaining action and export matrix, then UI-08/09. Do not repeat the successful initial audit needlessly.
 
+### 2026-12-01 — UI-07 populated report and table-selector retest passed; export/role gate added
+- Verified CI 46588811764, job 142441227556, commit aa559837297923340f710d9f292c51e9b78e36b3: all 39 routes rendered, all 46 report definitions built and matched both initial and populated synthetic data; no reported parity failures. All nine original table-strip actions (T-1 through T-8 and Parcel) executed successfully and selected the same table/channel as baseline. Parcel recorded Dine-In in BOTH versions; this is pre-existing parity, not proof of correct takeaway business behavior. Original billing/Table Plan regression passed again.
+- Manual handler-difference finding from the first audit is now resolved for the nine tested table actions. Other action inventory is not equivalent to every control being executed.
+- Full source access recovered via fetch_blob using verified main hotel_erp.html blob 8ef7e3c37f159b47ceeedd75e98c48bbe74ea5ac (1,465,166 characters); local checkout is no longer the only option. Source confirms report Excel export is UTF-8 BOM CSV, not a native .xlsx file.
+- Added tests/ssds-ui07-export-role.py at ed1655b929112095790d7a5a847dfe0728efbde9; workflow updated at b869e89f984c29d5c6e9f83cf2276416ee9f2862. Tests exercise actual CSV and Excel-compatible CSV downloads for all reports, check exported rows against the report output and baseline, validate PDF envelopes for three selected reports, and check manager-only report, cashier settings and captain route gates. These tests use synthetic roles and cannot certify real authentication or server-side authorization.
+- New export/role results are pending; the prior ed1655b run does not include the new workflow step. No runtime files changed, no production deployment. 6/12 completed; 6/12 remain; UI-07 in progress.
+- Next: inspect CI for b869e89f, resolve any real regressions or test defects, finish remaining action-level audit with documented coverage, then UI-08 and UI-09. No integrated preview yet.
+
 ### Template for each subsequent entry
 - Date/time:
 - Task ID:
