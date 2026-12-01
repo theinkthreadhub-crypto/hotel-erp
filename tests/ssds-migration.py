@@ -53,6 +53,20 @@ def run(browser,name):
   page.locator("#ssds-table-plan .lab-tp-sel button").click()
   assert page.evaluate("B.table==='T-2' && B.cart[0].qty===1")
   page.evaluate("delete D.kaccha['T-2'];D.kots=[];D.seq.kot=0;B=newB('T-1','Dine-In');scrBill()")
+  if page.evaluate("typeof ssdsQrNotify==='function'"):
+   page.evaluate("""QRS={on:true,auto:false,orders:[{id:'g_test',tbl:'T-3',status:'pending',name:'Demo Guest',items:[{name:'Paneer Tikka',qty:2,price:240}],at:Date.now()}],calls:[]};scrBill()""")
+   assert page.locator(".tbl-chip[data-table='T-3']").get_attribute("data-qr-status")=="pending"
+   assert "QR New" in page.locator(".tbl-chip[data-table='T-3']").inner_text()
+   assert "QR Order" in page.locator(".ssds-qr-legend").inner_text()
+   page.locator("#ssds-table-plan-button").click()
+   assert "QR pending" in page.locator("#ssds-table-plan button[data-t='T-3']").first.inner_text()
+   page.get_by_role("button",name="Back to billing",exact=True).click()
+   page.evaluate("ssdsQrNotify(QRS.orders)")
+   assert "Demo Guest" in page.locator("#ssds-qr-alert").inner_text()
+   page.screenshot(path=str(ROOT/"candidate-qr-popup.png"))
+   page.locator("#ssds-qr-alert").get_by_role("button",name="Dismiss").click()
+   assert page.locator("#ssds-qr-alert").count()==0
+   page.evaluate("QRS=null;scrBill()")
  page.evaluate("go('bill')")
  page.evaluate("B=newB('T-1','Dine-In');scrBill();addItem(D.menu[0].id);addItem(D.menu[0].id)")
  assert page.locator("#b_disc").is_visible()
