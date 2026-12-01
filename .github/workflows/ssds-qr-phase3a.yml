@@ -1,0 +1,60 @@
+name: SSDS Phase 3A - QR control and notification gate
+on:
+  push:
+    branches: [integration/setu-saas-ui-phase3a]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qr-regression:
+    if: github.ref == 'refs/heads/integration/setu-saas-ui-phase3a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm protected backend and billing functions
+        run: |
+          git diff --exit-code 458b2a2fac8d5eebe431059055954a0b76c8c0ff -- app_main.py setu_sqlite.py setu_security.py cloud/src cloud/static
+          git show 458b2a2fac8d5eebe431059055954a0b76c8c0ff:hotel_erp.html > /tmp/ssds-base.html
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const before=fs.readFileSync('/tmp/ssds-base.html','utf8'), after=fs.readFileSync('hotel_erp.html','utf8');
+          for(const [a,b] of [['function qrApply(', 'const qrDoneCall ='],['async function qrDecide(', '// Add an accepted guest order'],['function finalizePakkaBill(', 'function applyStock('],['function switchTable(', 'function kacchaToB('],['function saveKacchaBill(', 'function finalizePakkaBill(']]){
+            const slice=s=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return s.slice(i,j)};
+            assert.equal(slice(after),slice(before),a);
+          }
+          console.log('Original QR decision, QR apply, table switching, KOT and billing code preserved.');
+          JS
+      - name: Test original native QR safety
+        run: node tests/phase35b_native_qr_ui_test.mjs
+      - name: Test original QR table integration
+        run: node tests/qr_table_display_suite.cjs
+      - name: Test new SSDS QR presentation and print controls
+        run: node tests/ssds-qr-phase3a.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test baseline and candidate original browser flows
+        run: |
+          mkdir -p "$RUNNER_TEMP/ssds"
+          node tests/ssds-review-fixture.cjs /tmp/ssds-base.html "$RUNNER_TEMP/ssds/baseline.html"
+          node tests/ssds-review-fixture.cjs hotel_erp.html "$RUNNER_TEMP/ssds/candidate.html"
+          cp horeca-icon-dark.png horeca-icon-trans.png horeca-logo-dark.png horeca-logo-full.png icon-192.png icon-512.png logo.png favicon.ico "$RUNNER_TEMP/ssds/"
+          mkdir -p "$RUNNER_TEMP/ssds/food"
+          cp food/food-match.js "$RUNNER_TEMP/ssds/food/"
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-migration.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ssds-phase3a-review
+          path: ${{ runner.temp }}/ssds/*.png
+          if-no-files-found: ignore
