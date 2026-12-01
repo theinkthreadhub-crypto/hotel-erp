@@ -83,6 +83,25 @@ jobs:
       - name: Original billing and table workflow regression
         if: always()
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-migration.py
+      - name: Package isolated browser review (no cloud connection)
+        if: success()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ssds-preview"
+          cp "$RUNNER_TEMP/ssds/candidate.html" "$RUNNER_TEMP/ssds-preview/index.html"
+          cp "$RUNNER_TEMP/ssds/"*.png "$RUNNER_TEMP/ssds-preview/" 
+          cp "$RUNNER_TEMP/ssds/favicon.ico" "$RUNNER_TEMP/ssds-preview/"
+          cp -R "$RUNNER_TEMP/ssds/food" "$RUNNER_TEMP/ssds-preview/"
+          # Only include the candidate UI fixture and original assets, never live admin pages or credentials.
+          find "$RUNNER_TEMP/ssds-preview" -maxdepth 1 -name 'erp-*.png' -delete
+          find "$RUNNER_TEMP/ssds-preview" -maxdepth 1 -name 'admin*.png' -delete
+          printf '%s\n' 'HOReCa One SSDS - isolated browser UI review' 'Synthetic data only. Not production or real authentication.' 'Extract ZIP, open a terminal here, run: python -m http.server 8765 --bind 127.0.0.1' 'Open http://127.0.0.1:8765/' 'Property DEMO-101; username owner; demo password Review@2026.' 'No real customer information. External services are disabled.' "Source commit: $GITHUB_SHA" > "$RUNNER_TEMP/ssds-preview/README.txt"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: SSDS-isolated-browser-review
+          path: ${{ runner.temp }}/ssds-preview/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
