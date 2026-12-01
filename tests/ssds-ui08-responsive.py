@@ -31,7 +31,8 @@ def run(browser,width):
                 const root=document.querySelector('#main'),rect=root.getBoundingClientRect();
                 return {id,actual:cur,rendered:cur===id&&!!root.innerText.trim()&&!root.innerText.includes('This screen could not open'),
                   documentOverflow:document.documentElement.scrollWidth>innerWidth+2,mainOverflow:root.scrollWidth>root.clientWidth+2,
-                  mainWidth:Math.round(rect.width),mainScrollWidth:root.scrollWidth};
+                  mainWidth:Math.round(rect.width),mainScrollWidth:root.scrollWidth,
+                  overflowElements:Array.from(root.querySelectorAll('*')).filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.right>rect.right+2&&!e.closest('table')}).map(e=>({tag:e.tagName,id:e.id||'',classes:typeof e.className==='string'?e.className:'',width:Math.round(e.getBoundingClientRect().width),right:Math.round(e.getBoundingClientRect().right),overflowX:getComputedStyle(e).overflowX})).slice(0,15)};
             }""",rid)
             findings.append(result)
             if rid in ("gateway","bill","analytics","settings"):
@@ -64,7 +65,7 @@ try:
         browser.close()
     summary=[{"width":r["width"],"rendered":sum(x["rendered"] for x in r["routes"]),
               "document_overflow":[x["id"] for x in r["routes"] if x["documentOverflow"]],
-              "main_overflow":[x["id"] for x in r["routes"] if x["mainOverflow"]],
+              "main_overflow":[{"id":x["id"],"elements":x["overflowElements"]} for x in r["routes"] if x["mainOverflow"]],
               "login_offscreen":[x for x in r["login"] if x["offscreenHorizontal"]]} for r in results]
     (ROOT/"ui08-responsive.json").write_text(json.dumps({"summary":summary,"details":results},indent=2),encoding="utf-8")
     print(json.dumps(summary,indent=2))
