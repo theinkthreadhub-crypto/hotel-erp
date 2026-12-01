@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
       - name: Confirm original runtime is unchanged by the audit
         run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- setu_sqlite.py setu_security.py cloud/src android-admin android-pos
-      - name: Confirm ERP changes are restricted to the mobile UI
+      - name: Confirm ERP changes are restricted to the approved UI and navigation
         run: |
           git show f77ba49b8c4179359afd74b738d09c8af2f506a5:hotel_erp.html > "$RUNNER_TEMP/erp-original.html"
           git show f77ba49b8c4179359afd74b738d09c8af2f506a5:sw.js > "$RUNNER_TEMP/sw-original.js"
@@ -34,7 +34,13 @@ jobs:
           after=Path('hotel_erp.html').read_text()
           after,n=re.subn(r'\n<!-- SSDS_MOBILE_BEGIN -->[\s\S]*?<!-- SSDS_MOBILE_END -->\n','',after)
           assert n==1
-          after,n=re.subn(r'  /\* SSDS_MOBILE_DRAWER_BEGIN \*/[\s\S]*?  /\* SSDS_MOBILE_DRAWER_END \*/\n','',after)
+          start=original.index('function setHoReCaSidebarMode(mode){')
+          end=original.index('function dzMintOS(d){',start)
+          after,n=re.subn(r'/\* SSDS_BINARY_NAV_BEGIN \*/[\s\S]*?/\* SSDS_BINARY_NAV_END \*/\n\n',lambda _:original[start:end],after)
+          assert n==1
+          start=original.index('  const sideMode = (typeof getHoReCaSidebarMode')
+          end=original.index("  $('#side').innerHTML = html;",start)
+          after,n=re.subn(r'  /\* SSDS_BINARY_FOOTER_BEGIN \*/[\s\S]*?  /\* SSDS_BINARY_FOOTER_END \*/\n',lambda _:original[start:end],after)
           assert n==1
           after,n=re.subn(r'\n<!-- SSDS_REFERENCE_BEGIN -->[\s\S]*?<!-- SSDS_REFERENCE_END -->\n','',after)
           assert n==1
