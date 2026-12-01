@@ -80,6 +80,10 @@ jobs:
       - name: Super Admin design and mocked authentication regression
         if: always()
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-admin-review.py
+      - name: Native counter export file delivery and access protection
+        run: |
+          python -m pip install 'cryptography>=42,<48'
+          python tests/ssds-native-export.py
       - name: Original billing and table workflow regression
         if: always()
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-migration.py
