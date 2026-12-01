@@ -1,0 +1,84 @@
+name: SSDS isolated Windows installer build
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/ssds-ui-verification]
+    paths: ['.github/workflows/ssds-windows-installer.yml', 'hotel_erp.html', 'sw.js', 'app_main.py', 'installer/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/integration/ssds-ui-verification'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build tools
+        run: python -m pip install --upgrade pyinstaller pywebview certifi "cryptography>=42,<48"
+
+      # The version shown in Setu and sent to Super Admin = the installer's version
+      - name: Stamp version
+        shell: cmd
+        run: python installer\stamp-version.py 1.0.${{ github.run_number }}
+
+      # Same flags as Build-New-EXE.bat; keep both in sync
+      - name: Build EXE
+        shell: cmd
+        run: python -m PyInstaller --noconfirm --onefile --windowed --icon "favicon.ico" --name "Aghanya-Devanya-Hotel-ERP" --add-data "hotel_erp.html;." --add-data "manifest.json;." --add-data "sw.js;." --add-data "icon-192.png;." --add-data "icon-512.png;." --add-data "logo.png;." --add-data "favicon.ico;." --add-data "food;food" app_main.py
+
+      # WhatsApp link helper: Baileys + its own node.exe (no Node needed on the client PC)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: WhatsApp helper
+        shell: pwsh
+        run: |
+          cd whatsapp
+          npm ci --omit=dev --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item (Get-Command node).Source node.exe
+          node -e "require('@whiskeysockets/baileys'); console.log('baileys ok')"
+
+      # Only what a client PC needs: never keygen.py, keys or the cloud code
+      - name: Pack setup folder
+        shell: cmd
+        run: |
+          mkdir Setu-POS-Setup
+          copy dist\Aghanya-Devanya-Hotel-ERP.exe Setu-POS-Setup\
+          for %%f in (Install-Aghanya-Devanya-ERP-Setup.bat hotel_erp.html manifest.json sw.js icon-192.png icon-512.png logo.png favicon.ico) do copy %%f Setu-POS-Setup\
+          xcopy /E /I /Q whatsapp Setu-POS-Setup\whatsapp
+
+      # Optional copy; the release below is the real download (private repos run out of artifact storage)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SSDS-Windows-Setup-QA-only
+          path: Setu-POS-Setup
+          retention-days: 90
+
+      # Real installer: Setu-POS-Setup.exe (Next -> Install -> Finish, shows in Apps & Uninstall)
+      - name: Build installer
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile installer\MicrosoftEdgeWebview2Setup.exe
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=1.0.${{ github.run_number }}" installer\setu-setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # Optional copy; the release below is the real download (private repos run out of artifact storage)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SSDS-Windows-Installer-QA-only
+          path: Output/Setu-POS-Setup.exe
+          retention-days: 90
+
+      # One fixed download link that always has the newest EXE
+      - name: Zip setup folder
+        shell: pwsh
+        run: Compress-Archive -Path Setu-POS-Setup -DestinationPath Setu-POS-Setup.zip -Force
+
