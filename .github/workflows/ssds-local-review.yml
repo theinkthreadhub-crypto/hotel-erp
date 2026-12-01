@@ -1,0 +1,63 @@
+name: SSDS local browser review
+on:
+  push:
+    branches: [integration/ssds-ui-verification]
+    paths: ['hotel_erp.html', '.github/workflows/ssds-local-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/integration/ssds-ui-verification'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Package isolated synthetic browser build
+        run: |
+          mkdir -p review/food
+          node tests/ssds-review-fixture.cjs hotel_erp.html review/index.html
+          cp horeca-icon-dark.png horeca-icon-trans.png horeca-logo-dark.png horeca-logo-full.png icon-192.png icon-512.png logo.png favicon.ico review/
+          cp food/food-match.js review/food/
+          if [ -d food/thumb ]; then cp -R food/thumb review/food/; fi
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          html=Path('review/index.html').read_text()
+          assert "connect-src 'none'" in html and 'lab-review-login' in html
+          assert 'SSDS_REFERENCE_BEGIN' in html
+          bat='''@echo off
+          cd /d "%~dp0"
+          where py >nul 2>&1
+          if not errorlevel 1 (
+            py -3 --version >nul 2>&1
+            if not errorlevel 1 goto usepy
+          )
+          where python >nul 2>&1
+          if not errorlevel 1 goto usepython
+          echo Python 3 is required. Install Python or use an existing Python installation.
+          pause
+          exit /b 1
+          :usepy
+          start "" "http://127.0.0.1:8765/"
+          py -3 -m http.server 8765 --bind 127.0.0.1
+          pause
+          exit /b
+          :usepython
+          start "" "http://127.0.0.1:8765/"
+          python -m http.server 8765 --bind 127.0.0.1
+          pause
+          '''
+          Path('review/Open-HoReCa-Preview.bat').write_bytes(bat.replace('\n','\r\n').encode())
+          Path('review/README.txt').write_text('Extract all files. Double-click Open-HoReCa-Preview.bat (Python 3 required). Keep the terminal open. Open http://127.0.0.1:8765/ and refresh if necessary. Demo: DEMO-101 / owner / Review@2026. Synthetic review only; no real customer data, no live connections, no installation. Source: '+os.environ['GITHUB_SHA']+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoReCa-One-Local-Preview
+          path: review/
+          if-no-files-found: error
+          retention-days: 30
