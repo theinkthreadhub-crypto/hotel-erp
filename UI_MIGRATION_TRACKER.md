@@ -30,6 +30,13 @@ https://github.com/theinkthreadhub-crypto/hotel-erp/blob/experiment/horeca-one-u
 | UI-11 browser review | Isolated Vercel deployment READY: https://horeca-one-ssds-review.vercel.app | Hosted end-to-end user verification and real backend acceptance pending |
 | UI-12 packaging | Original Windows installer built successfully | Clean install/reinstall/uninstall CI running; version-upgrade/device/production release approval outstanding |
 
+### Owner typography and billing-card correction — 1 December 2026
+- Owner's new screenshots show cramped/faint navigation labels and excessive product-card height, with prices pushed out of view. Root cause: existing grid minimum height and default stretch alignment combined with auto-height cards. This escaped the previous horizontal-overflow checks.
+- Corrected SSDS_REFERENCE stylesheet at 67abf59f68247a50be58b093b664ba6740728139 (blob f8b7c659e00c5d6b5a15004221cd8aebbeb76c47): expanded navigation labels 14px, clear 11px group headings, stronger active state, 18px icons, 23px text branding, compact rail typography, top-bar text; product grid aligns content at start with max-content rows, text-only item cards fixed to 112px with price footer within card, muted category label and burnt-orange price. Existing actual photo cards and business actions retained.
+- Offline cache v103 at e9094406; adjusted exact-source guard 16e3c513; added card bounding-box, visible price, expanded/compact label size assertions at 0192ef0d. Latest browser CI https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46595873453 in progress. New geometry/visual acceptance is not yet certified. Previous run 46595187907 passed for older source only.
+- Preview branch synced to 08ba8e1edaf131aa757b008777a4a790772f1c83; Vercel deployment rejected HTTP 402 api-deployments-free-per-day (100/day; retry-after 86400). Existing stable URL still serves previous READY deployment dpl_F1nyxTLct14UCu2BFQVRVMTDsgwg; refreshing will NOT load these latest corrections. No paid plan changes or alternate-account quota bypass. Redeploy when Vercel permits; verify visual result before release. Main and production data untouched.
+- Checklist 6/12 formally closed. UI-08 visual acceptance open; other outstanding release gates unchanged.
+
 ### Owner visual correction — 1 December 2026
 The owner rejected the installed UI appearance shown in screenshots: old gradient login, broken logos, clipped sidebar labels, excess top-bar chrome, oversized generic menu placeholders, blue POS accents and redundant table strip. Approved Lab V0.5 skin and V0.8 compact presentation are the reference, not a palette-only approximation.
 
@@ -229,6 +236,9 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 
 ### 2026-12-01 — Owner screenshot review and reference correction
 - See latest Owner visual correction at the top for exact commits, current deployment and verified tests. Previous UI acceptance must not be inferred from functional tests alone.
+
+### 2026-12-01 — Typography and item geometry correction
+- See latest owner typography section for code, new tests and Vercel quota blocker.
 
 ### Template for each subsequent entry
 - Date/time:
