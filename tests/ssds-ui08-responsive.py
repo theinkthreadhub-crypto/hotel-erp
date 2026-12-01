@@ -36,6 +36,20 @@ def run(browser,width):
             p.locator("#side").wait_for(state="hidden")
             assert p.evaluate("cur")=="gateway"
             assert p.evaluate("getHoReCaSidebarMode()")==original_mode
+        # Test the approved simple header without losing the original tools.
+        p.locator("#ssds-tools").wait_for(state="visible")
+        assert p.locator("#licbadge").is_hidden()
+        p.locator("#ssds-tools").click()
+        assert p.locator("#licbadge").is_visible()
+        p.locator("#ssds-tools").click()
+        assert p.locator("#licbadge").is_hidden()
+        p.evaluate("go('bill')")
+        assert p.locator(".pos-tables-single-line").is_hidden()
+        p.locator("#ssds-quick-tables").click()
+        assert p.locator(".pos-tables-single-line").is_visible()
+        p.locator("#ssds-quick-tables").click()
+        assert p.locator(".pos-tables-single-line").is_hidden()
+        assert p.locator(".horeca-item-placeholder").first.evaluate("e=>getComputedStyle(e.querySelector('span')).display")=="none"
         routes=p.evaluate("MENU.map(m=>m[2])")
         findings=[]
         for rid in ["gateway"]+routes:
