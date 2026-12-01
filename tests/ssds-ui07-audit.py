@@ -66,6 +66,9 @@ def audit(browser, name, seed_data=None):
           table:e.dataset.table||((e.getAttribute('onclick')||'').match(/^switchTable\('([^']+)'\)$/)||[])[1]||''
         })).filter(x=>x.table).map(x=>x.table)""")
         table_actions=[]
+        if name=="candidate":
+            page.locator("#ssds-quick-tables").click()
+            page.locator(".pos-tables-single-line").wait_for(state="visible")
         for table in tables:
             locator=page.locator(".tbl-chip").filter(has_text=table)
             if name=="candidate":
