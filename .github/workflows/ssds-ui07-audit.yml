@@ -37,6 +37,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Audit route rendering, controls and report output parity
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-ui07-audit.py
+      - name: Report download and client-side permission verification
+        if: always()
+        run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-ui07-export-role.py
       - name: Original billing and table workflow regression
         if: always()
         run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-migration.py
@@ -46,5 +49,6 @@ jobs:
           name: ui07-audit-evidence
           path: |
             ${{ runner.temp }}/ssds/ui07-audit.json
+            ${{ runner.temp }}/ssds/ui07-export-role.json
             ${{ runner.temp }}/ssds/*.png
           if-no-files-found: warn
