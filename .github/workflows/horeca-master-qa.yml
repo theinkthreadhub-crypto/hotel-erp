@@ -1,0 +1,83 @@
+name: HoReCa One isolated master QA baseline
+on:
+  push:
+    branches: [qa/horeca-one-master-audit]
+    paths: ['.github/workflows/horeca-master-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    if: github.ref_name == 'qa/horeca-one-master-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHON: python3
+      CLOUD_URL: http://127.0.0.1:8787
+      SETU_CLOUD_URL: http://127.0.0.1:9
+      CLOUD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        run: |
+          python -m pip install 'cryptography>=42,<48' psutil
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run independent existing QA suites and retain logs
+        shell: bash
+        run: |
+          mkdir -p qa-baseline-results
+          printf 'Source baseline: f77ba49b8c4179359afd74b738d09c8af2f506a5\n' > qa-baseline-results/summary.txt
+          printf 'Run commit: %s\n' "$GITHUB_SHA" >> qa-baseline-results/summary.txt
+          printf 'Cloud integration disabled in P0 browser suite; no production services or credentials used.\n' >> qa-baseline-results/summary.txt
+          failures=0
+          run_suite() {
+            local name="$1"; shift
+            local rc=0
+            timeout 180 "$@" > "qa-baseline-results/$name.log" 2>&1 || rc=$?
+            cat "qa-baseline-results/$name.log"
+            if [ "$rc" -eq 0 ]; then
+              printf '%s PASS (exit 0)\n' "$name" >> qa-baseline-results/summary.txt
+            else
+              printf '%s FAIL_OR_BLOCKED (exit %s)\n' "$name" "$rc" >> qa-baseline-results/summary.txt
+              failures=$((failures+1))
+            fi
+          }
+          run_suite python_syntax python -m py_compile app_main.py setu_security.py setu_media.py setu_sqlite.py
+          run_suite dashboard_vm node tests/test_horeca_specifics.cjs
+          run_suite qr_table node tests/qr_table_display_suite.cjs
+          run_suite auth node tests/gate1_gate2_security_suite.cjs
+          run_suite local_security node tests/p0-security.cjs
+          run_suite double_payment node tests/s01_double_payment_suite.cjs
+          run_suite whatsapp_mock node tests/wa_reports_tracking_suite.cjs
+          run_suite sqlite_basic python tests/sqlite_phase2_test.py
+          run_suite sqlite_extended python tests/sqlite_phase2b_test.py
+          run_suite safety python tests/phase34a_safety_test.py
+          run_suite counter python tests/phase35_counter_integration_test.py
+          run_suite backup_restore python tests/phase35c_backup_restore_test.py
+          run_suite sync_inbound python tests/sync_phase3_inbound_test.py
+          run_suite sync_outbox python tests/sync_phase3_outbox_test.py
+          run_suite sync_dispatcher python tests/sync_phase3_dispatcher_test.py
+          run_suite accounting node tests/run_accounting_p0_suite.cjs
+          run_suite browser_qr node tests/phase35c_browser_e2e.mjs
+          run_suite printer_bytes node tests/phase35d_escpos_test.mjs
+          run_suite credential_scan python tests/secret_scan_test.py
+          run_suite outage_short python tests/phase35d_outage_stress.py --minutes 2 --sample 30 --bill-every 0.5
+          cat qa-baseline-results/summary.txt
+          cat qa-baseline-results/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          test "$failures" -eq 0
+      - name: Upload suite logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: horeca-master-qa-baseline
+          path: qa-baseline-results/
+          retention-days: 14
