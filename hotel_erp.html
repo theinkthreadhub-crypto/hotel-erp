@@ -5086,7 +5086,7 @@ html[data-theme="horeca_light"] #main{padding:24px!important}
 html[data-theme="horeca_light"] #side{overflow-x:hidden!important}
 html[data-theme="horeca_light"] body.side-expanded #side{width:232px!important;min-width:232px!important;max-width:232px!important}
 html[data-theme="horeca_light"] body.side-expanded #side .nav-item{padding:9px 10px!important;align-items:center!important}
-html[data-theme="horeca_light"] body.side-expanded #side .nav-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:13px!important;line-height:1.3!important;font-weight:500!important;text-align:left!important}
+html[data-theme="horeca_light"] body.side-expanded #side .nav-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:left!important}
 html[data-theme="horeca_light"] body.side-expanded #side .nav-kbd{display:none!important}
 html[data-theme="horeca_light"] body.side-compact #side .horeca-side-brand img{display:block!important;width:32px!important;height:32px!important}
 html[data-theme="horeca_light"] #side .nav-item.active{outline:0!important}
@@ -5165,6 +5165,18 @@ html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic:has(.
 html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic .ho-v3-item-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;margin-top:auto!important}
 html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic .ho-v3-item-footer small{color:#ad4712!important;font-size:15px!important;font-weight:700!important}
 @media(max-width:960px){html[data-theme="horeca_light"] body.side-open #side .nav-item .nav-label{font-size:14px!important;line-height:1.4!important;text-align:left!important}html[data-theme="horeca_light"] #main .horeca-pos-catalog .items{max-height:420px!important}}
+
+/* Final navigation: expanded or fully hidden. No compact rail. */
+html[data-theme="horeca_light"] body.side-hidden:not(.side-open) #side{display:none!important;width:0!important;min-width:0!important}
+html[data-theme="horeca_light"] #side .side-footer-toggle{background:transparent!important;color:#e4e9ef!important;border:0!important;font:500 13px/1.4 "Segoe UI",Arial,sans-serif!important;display:flex;gap:10px;align-items:center;width:100%;padding:12px!important;cursor:pointer}
+@media(max-width:960px){
+  html[data-theme="horeca_light"] body.side-hidden.side-open #side,html[data-theme="horeca_light"] body.side-expanded.side-open #side{display:flex!important;width:min(290px,86vw)!important;min-width:0!important;max-width:86vw!important}
+}
+#login-screen .login-split-hero,#login-screen .login-split-hero h2,#login-screen .login-split-hero .login-hero-brand b{color:#fff!important}
+#login-screen .login-split-hero p,#login-screen .login-split-hero .login-feature-item div{color:#e0e6ed!important}
+#login-screen .login-split-hero .login-hero-brand span,#login-screen .login-split-hero .login-hero-footer span{color:#c5cdd7!important}
+#login-screen .login-split-hero .login-hero-brand b span{color:#ff9858!important}
+#login-screen .login-split-hero .login-feature-item b{color:#fff!important}
 </style>
 <!-- SSDS_REFERENCE_END -->
 </head>
@@ -9730,14 +9742,14 @@ function drawSide(){
       </button>`;
     });
   });
-  const sideMode = (typeof getHoReCaSidebarMode === 'function') ? getHoReCaSidebarMode() : 'expanded';
-  const isCompact = sideMode === 'compact';
+  /* SSDS_BINARY_FOOTER_BEGIN */
   html += `
-    <div class="side-footer-toggle" onclick="cycleHoReCaSidebar()" title="${isCompact ? 'Expand Sidebar' : 'Collapse to Compact Rail'}">
-      <span class="nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="${isCompact ? 'M13 5l7 7-7 7M5 5l7 7-7 7' : 'M11 19l-7-7 7-7m8 14l-7-7 7-7'}"/></svg></span>
-      <span class="nav-label toggle-label">${isCompact ? 'Expand Rail' : 'Collapse Rail'}</span>
-    </div>
+    <button type="button" class="side-footer-toggle" onclick="cycleHoReCaSidebar()" title="Close navigation">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 19l-7-7 7-7M4 12h16"/></svg></span>
+      <span class="nav-label toggle-label">Close navigation</span>
+    </button>
   `;
+  /* SSDS_BINARY_FOOTER_END */
   $('#side').innerHTML = html;
 }
 
@@ -10699,51 +10711,32 @@ function dzHoReCaOne(d){
     </div>
   </div>`;
 }
+/* SSDS_BINARY_NAV_BEGIN */
 function setHoReCaSidebarMode(mode){
-  if(!['expanded', 'compact', 'hidden'].includes(mode)) mode = 'expanded';
-  if(typeof document !== 'undefined' && document.body && document.body.classList){
-    document.body.classList.remove('side-expanded', 'side-compact', 'side-hidden');
-    document.body.classList.add('side-' + mode);
-  }
-  try { if(typeof localStorage !== 'undefined') localStorage.setItem('horeca_sidebar_mode', mode); } catch(e){}
-  const btn = (typeof document !== 'undefined') ? (document.getElementById('sidebtn') || document.getElementById('btn-side-toggle')) : null;
-  if(btn){
-    btn.setAttribute('title', mode === 'hidden' ? 'Show Sidebar (Currently Hidden)' : (mode === 'compact' ? 'Expand Sidebar' : 'Collapse Sidebar'));
-  }
+  mode=mode==='expanded'?'expanded':'hidden';
+  document.body.classList.remove('side-expanded','side-compact','side-hidden');
+  document.body.classList.add('side-'+mode);
+  try{localStorage.setItem('ssds_sidebar_mode_v2',mode)}catch(e){}
+  const btn=document.getElementById('sidebtn')||document.getElementById('btn-side-toggle');
+  if(btn){btn.title=mode==='hidden'?'Open navigation':'Close navigation';btn.setAttribute('aria-expanded',String(mode==='expanded'))}
 }
-
-function getHoReCaSidebarMode(){
-  if(typeof document === 'undefined' || !document.body || !document.body.classList) return 'expanded';
-  if(document.body.classList.contains('side-compact')) return 'compact';
-  if(document.body.classList.contains('side-hidden')) return 'hidden';
-  return 'expanded';
-}
-
-function cycleHoReCaSidebar(){
-  const cur = getHoReCaSidebarMode();
-  if(cur === 'expanded') setHoReCaSidebarMode('compact');
-  else if(cur === 'compact') setHoReCaSidebarMode('expanded');
-  else setHoReCaSidebarMode('expanded');
-}
-
+function getHoReCaSidebarMode(){return document.body.classList.contains('side-expanded')?'expanded':'hidden'}
+function cycleHoReCaSidebar(){toggleHoReCaSidebar()}
 function toggleHoReCaSidebar(){
-  /* SSDS_MOBILE_DRAWER_BEGIN */
-  if(document.documentElement.dataset.theme==='horeca_light' && window.matchMedia('(max-width:960px)').matches){
-    document.body.classList.toggle('side-open');
+  if(window.matchMedia('(max-width:960px)').matches){
+    const open=document.body.classList.toggle('side-open');
+    const btn=document.getElementById('sidebtn');
+    if(btn){btn.setAttribute('aria-expanded',String(open));btn.title=open?'Close navigation':'Open navigation'}
     return;
   }
-  /* SSDS_MOBILE_DRAWER_END */
-  const cur = getHoReCaSidebarMode();
-  if(cur === 'hidden') setHoReCaSidebarMode('expanded');
-  else if(cur === 'expanded') setHoReCaSidebarMode('compact');
-  else setHoReCaSidebarMode('hidden');
+  document.body.classList.remove('side-open');
+  setHoReCaSidebarMode(getHoReCaSidebarMode()==='expanded'?'hidden':'expanded');
 }
-
 function initHoReCaSidebar(){
-  let saved = 'expanded';
-  try { if(typeof localStorage !== 'undefined') saved = localStorage.getItem('horeca_sidebar_mode') || 'expanded'; } catch(e){}
+  let saved='hidden';try{saved=localStorage.getItem('ssds_sidebar_mode_v2')||'hidden'}catch(e){}
   setHoReCaSidebarMode(saved);
 }
+/* SSDS_BINARY_NAV_END */
 
 function dzMintOS(d){
   const tok = [
