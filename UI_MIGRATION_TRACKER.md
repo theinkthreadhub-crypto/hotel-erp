@@ -1,0 +1,125 @@
+# HoReCa One — UI Migration Tracker and AI Handover
+
+Last verified: 2026-12-01 (IST)
+Owner priority: finish the approved UI on the original ERP, preserve working functionality, and prepare for sale. No unnecessary new phases or backend rewrites.
+
+## START HERE — mandatory for every AI developer
+
+1. Read this tracker, AGENTS.md, ui-lab/DEVELOPMENT.md and ui-lab/PARITY-AND-QA.md before coding. Check the current branch heads and CI evidence. The tracker is the single UI migration checklist; do not recreate completed work.
+2. Start runtime integration from current main (verified baseline f77ba49b8c4179359afd74b738d09c8af2f506a5 or newer verified successor), not from the standalone V0.8 demo or held QR branches.
+3. Use a non-deploying integration branch. Inspect workflow triggers first. Preserve the recovery branch, production data and existing API contracts. Merge, publish and deploy only with explicit owner approval and current regression evidence.
+4. Work on the next unchecked item. Fix backend code only for an evidenced defect that blocks the approved UI or release; record its reproduction, scope and regression test. Do not add unrelated functionality.
+5. After EVERY development batch, update this exact tracker on experiment/horeca-one-ui-lab. Record changed files, branch, commit, test evidence, blockers, completed/remaining counts, and next action. Preserve historical evidence. Do not mark work done just because code was written.
+6. Report the same counts to the owner with verified test/preview links. If no integrated preview exists, say so. Never claim a release is safe based on isolated or stale tests.
+
+Canonical tracker:
+https://github.com/theinkthreadhub-crypto/hotel-erp/blob/experiment/horeca-one-ui-lab/UI_MIGRATION_TRACKER.md
+
+## Approved design — Setu SaaS Design System (SSDS)
+
+Authoritative references on experiment/horeca-one-ui-lab:
+- ui-lab/index.html — approved review interface.
+- ui-lab/lab-skin.css — visual tokens and skin over the original ERP.
+- ui-lab/lab-tables.js — Table Plan reference.
+- ui-lab/mobile-admin/index.html, MainActivity.java, screens.py — mobile Super Admin prototype.
+- ui-lab/PARITY-AND-QA.md — decisions and parity evidence.
+- ui-lab/v08/ — isolated standalone prototype; NOT a replacement for the original ERP.
+
+Visual direction: compact enterprise POS/SaaS; charcoal sidebar, white bordered panels, restrained burnt-orange primary actions, minimal shadows, clear information hierarchy.
+
+| Design token | Reference value |
+|---|---|
+| Charcoal/sidebar | #20262e |
+| Primary | #ad4712 |
+| Primary hover | #8f3a0e |
+| Active navigation accent | #ff9858 |
+| App background | #f3f5f7 |
+| Panel | #ffffff |
+| Border | #dce1e6 |
+| Muted | #66717d |
+| Success | #21834c |
+| Warning | #c58a28 |
+| Error | #ba4040 |
+| Corner radius | 5px |
+| Reference typeface | Segoe UI, Arial, sans-serif |
+| Reference body text | 14px; line-height 1.45 |
+
+Use the approved reference, not a new alternate theme. Follow repository font guidance where applicable; preserve customer theme options. Keep professional English UI, keyboard shortcuts, focus visibility, accessible contrast, readable tables, responsive drawer and clear payment controls. Sidebar groups collapse except the active group. Keep the simple top bar and dedicated Table Plan; preserve access to original settings and controls. Do not hide operational functions merely to make a screen cleaner.
+
+## Scope and count
+
+12 defined work groups: 6 completed within their stated narrow scope, 6 remaining.
+50% by checklist count only. This is not an effort estimate, feature completeness score or release-readiness percentage.
+
+| ID | Status | Scope and completion evidence |
+|---|---|---|
+| UI-01 | DONE | Pre-migration recovery snapshot: backup/main-before-ui-migration-2026-11-30 at a1a20c09cb50747255cbafb250bba72f9c13aa9d. Branch compared with main; original recovery point retained. |
+| UI-02 | DONE | Approved design reference/prototype exists in UI Lab; review and mobile admin prototype CI succeeded. This does not certify production integration. |
+| UI-03 | DONE | Visual reskin committed to main at a6e14c4ae3b872343951dcdc348618e08fabd192; candidate visual/billing parity CI 46464974716. |
+| UI-04 | DONE | Dashboard and protected Table Plan committed to main at 458b2a2fac8d5eebe431059055954a0b76c8c0ff; candidate CI 46467413690. |
+| UI-05 | DONE | Payment modes and split payment UI verified in original baseline/candidate browser fixture, including discount, split tender sum and settlement output equality. This is not full native/cloud/payment certification. CI 46467413690. |
+| UI-06 | DONE | QR control centre and non-interrupting order notification UI on main at f77ba49b8c4179359afd74b738d09c8af2f506a5; candidate CI 46562034656. |
+| UI-07 | NEXT | Verify all original navigation and report definitions, individual actions, permissions and exports. Inventory exact source from current main; reconcile against pre-migration backup. |
+| UI-08 | OPEN | Remaining inner-screen visual parity, login, phone/tablet/desktop layouts, drawer, forms, dialogs, no clipping or inaccessible controls. |
+| UI-09 | OPEN | Integrate approved Super Admin design into original cloud/static/admin.html and Android admin app without changing its auth, endpoints, privileges, native bridge or features. Existing offline APK is only a design prototype. |
+| UI-10 | OPEN | Integrated regression: billing/KOT, tax, stock, reports, finance, permissions, licensing, subscription, LAN/offline, printing, sync and recovery. Execute against exact final candidate; no live data. |
+| UI-11 | OPEN | Provide verified direct browser testing link for complete integrated candidate with isolated synthetic data and access control. Existing UI Lab preview is not the full integrated release. |
+| UI-12 | OPEN | Build and test original Windows installer and relevant APKs on final candidate; clean install, upgrade preserving existing data, uninstall, supported devices and owner release approval. Do not publish automatically. |
+
+## Next task — UI-07
+
+- Obtain actual current main hotel_erp.html and original backup source via local Git checkout if the repository connector cannot return the large file.
+- Build exact route and report inventory (historical Lab baseline: 39 MENU entries and 46 AN_REPORTS definitions). Recount current source rather than assuming the old counts still apply. These are definitions, not verified complete modules/reports.
+- Create a per-route and per-report matrix: original ID, screen title, action, expected result, permission, test evidence, result and defect ID.
+- Compare baseline and candidate routes, buttons, shortcuts, report filters, exports and values. Existing tests/ssds-migration.py already covers route rendering and selected billing/table actions. Extend coverage; do not redo prior tests without purpose.
+- Use fixture data and a test environment that blocks production network calls. Mark unsupported or pending original reports honestly; do not silently implement new reports or hide existing gaps.
+- Close UI-07 only after documented per-action results and retests of defects. Then continue UI-08 and UI-09; UI-10 is the final integrated regression gate.
+
+## Repository map and verified evidence
+
+Repository: https://github.com/theinkthreadhub-crypto/hotel-erp
+Main baseline: f77ba49b8c4179359afd74b738d09c8af2f506a5
+Recovery: a1a20c09cb50747255cbafb250bba72f9c13aa9d
+Main was three commits ahead of recovery; comparison contained hotel_erp.html and test/workflow files, not backend files.
+Historical CI (successful candidate runs, not fresh final-main end-to-end testing):
+- Backup: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46463904922
+- UI Lab review: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46460844592
+- Mobile Super Admin design APK: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46460999427
+- Visual migration: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46464974716
+- Table Plan/payment UI: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46467413690
+- QR UI: https://github.com/theinkthreadhub-crypto/hotel-erp/actions/runs/46562034656
+
+## Held work — NOT part of current UI migration checklist
+
+- integration/setu-saas-ui-phase3b: private QR guest sessions, guest order history, fixed ETA estimate; staging only, no merge. CI 46571299899. Guest mobile physical scan and release integration pending.
+- integration/setu-saas-ui-phase3c: isolated QR invoice allocation planner, 27 unit cases and existing QR regression CI 46584598175. Last commit 04114936074dc8e0d4e65591fe954b6936a118ea. Not integrated into billing or persistent settlement.
+- No additional QR settlement, backend or PMS development unless explicitly required by the owner or a documented release-blocking defect. Preserve branches, do not merge them automatically.
+
+## Release rules and blockers
+
+- Previous source inspection of large hotel_erp.html through the connector returned empty/unsupported content. A local checkout or another verified full-source route is required for the granular UI audit.
+- A passing isolated fixture is not proof of native SQLite/cloud transactional integrity, physical printing, hardware compatibility or subscription security.
+- Existing software defects and original release gates are tracked in docs/MASTER_CHECKLIST.md, docs/BUG_REGISTRY.md, docs/CHANGE_LEDGER.md and qa_reports/. Recheck current evidence; do not declare those resolved based on UI work.
+- Preserve original API contracts, event handlers, login/security, financial calculations, data directories, database and backup behavior. No production credentials or customer data in testing.
+- Direct testing link must identify the exact candidate commit and isolated environment. Never call an old prototype the full ERP.
+
+## Development log (append after every work batch)
+
+### 2026-12-01 — Tracker creation and scope correction
+- Rechecked main history, recovery comparison, UI Lab references and successful historical candidate CI.
+- Confirmed UI-01 through UI-06 complete within defined scope; UI-07 through UI-12 remain.
+- Separated additional QR backend work from approved UI scope; held branches preserved.
+- Documentation only: UI_MIGRATION_TRACKER.md. No runtime files changed; no production deployment; no new tests executed.
+- Next action: UI-07 exact current-source inventory and action-level regression matrix.
+
+### Template for each subsequent entry
+- Date/time:
+- Task ID:
+- Branch / commit:
+- Files changed:
+- Work completed:
+- Tests executed / pass / fail / skipped / evidence links:
+- Open defects or blockers:
+- Completed / remaining work groups:
+- Verified preview link (or reason unavailable):
+- Next action:
