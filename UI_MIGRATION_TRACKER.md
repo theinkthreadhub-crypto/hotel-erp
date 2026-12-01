@@ -120,6 +120,14 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - Completed 6/12; remaining 6/12, UI-07 in progress.
 - Next: inspect CI result and audit artifact, resolve actual regressions, extend action/role/export verification. Direct integrated preview still unavailable.
 
+### 2026-12-01 — UI-07 first browser gate passed; deeper coverage added
+- Verified completed CI run 46588475539 (job 142440097116, source commit afb7f519b667ead0413e23b45c8b052e27e77823): 39/39 original and candidate routes rendered; 46/46 report definitions built in each; report output parity passed on the initial synthetic dataset; zero audit failures. Original browser billing/table regression passed (subtotal 480, discount 48, GST 21.60, round 0.40, total 454; split Cash 100 + UPI 354 in both).
+- Manual action review flagged only the nine original billing table handlers (T-1 through T-8 and Parcel). Source diff at f77ba49 confirms switchTable('literal') was changed to switchTable(this.dataset.table), with the matching escaped data-table attribute. This is an intentional UI change, not evidence of a lost action; actual individual clicks still require retest.
+- Initial logs contain local missing-image 404s (food thumbnails and literal template placeholders); review fixture only copied food-match.js, so distinguish missing test assets from actual production defects. Visual/media verification remains UI-08.
+- Added direct table-selector clicks and a populated synthetic report dataset (cash, split, credit and cancelled bills) to tests/ssds-ui07-audit.py in integration/ssds-ui-verification at aa559837297923340f710d9f292c51e9b78e36b3. New run pending at initial check. No new runtime changes or deployment.
+- Individual non-table controls, actual role enforcement, report exports, and native/cloud integration remain unverified. UI-07 stays in progress. 6/12 done, 6/12 remaining. No integrated preview yet.
+- Next: inspect latest CI and artifact; complete remaining action and export matrix, then UI-08/09. Do not repeat the successful initial audit needlessly.
+
 ### Template for each subsequent entry
 - Date/time:
 - Task ID:
