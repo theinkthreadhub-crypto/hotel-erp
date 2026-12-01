@@ -1,0 +1,50 @@
+name: SSDS UI-07 original screen and report audit
+on:
+  push:
+    branches: [integration/ssds-ui-verification]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/integration/ssds-ui-verification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm original runtime is unchanged by the audit
+        run: git diff --exit-code f77ba49b8c4179359afd74b738d09c8af2f506a5 -- hotel_erp.html app_main.py setu_sqlite.py setu_security.py cloud android-admin android-pos
+      - name: Generate isolated review fixtures from exact source
+        run: |
+          mkdir -p "$RUNNER_TEMP/ssds/food"
+          git show a1a20c09cb50747255cbafb250bba72f9c13aa9d:hotel_erp.html > "$RUNNER_TEMP/original.html"
+          node tests/ssds-review-fixture.cjs "$RUNNER_TEMP/original.html" "$RUNNER_TEMP/ssds/baseline.html"
+          node tests/ssds-review-fixture.cjs hotel_erp.html "$RUNNER_TEMP/ssds/candidate.html"
+          cp horeca-icon-dark.png horeca-icon-trans.png horeca-logo-dark.png horeca-logo-full.png icon-192.png icon-512.png logo.png favicon.ico "$RUNNER_TEMP/ssds/"
+          cp food/food-match.js "$RUNNER_TEMP/ssds/food/"
+      - name: Install browser dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Audit route rendering, controls and report output parity
+        run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-ui07-audit.py
+      - name: Original billing and table workflow regression
+        if: always()
+        run: SSDS_REVIEW_ROOT="$RUNNER_TEMP/ssds" python tests/ssds-migration.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui07-audit-evidence
+          path: |
+            ${{ runner.temp }}/ssds/ui07-audit.json
+            ${{ runner.temp }}/ssds/*.png
+          if-no-files-found: warn
