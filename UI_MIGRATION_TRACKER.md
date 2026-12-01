@@ -27,7 +27,7 @@ https://github.com/theinkthreadhub-crypto/hotel-erp/blob/experiment/horeca-one-u
 | UI-08 responsive | 40 views at 390/768/1440px; no horizontal overflow; login markup and mobile drawer passed | Remaining dialog/vertical visual and device acceptance |
 | UI-09 Super Admin | SSDS web design and mocked login/search/navigation at 3 sizes passed | Actual Android/cloud device integration; no new production APK |
 | UI-10 regression | All four integrated CI jobs passed, including short outage stress, Windows smoke, accounting, recovery and real local cloud/SQLite loopback | Final hardware/physical printer and long-duration test/acceptance |
-| UI-11 browser review | Downloadable isolated browser review built successfully | Hosted interactive URL not deployed |
+| UI-11 browser review | Isolated Vercel deployment READY: https://horeca-one-ssds-review.vercel.app | Hosted end-to-end user verification and real backend acceptance pending |
 | UI-12 packaging | Original Windows installer built successfully | Clean install/reinstall/uninstall CI running; version-upgrade/device/production release approval outstanding |
 
 ### Latest automated test status (live GitHub Actions)
@@ -210,6 +210,12 @@ Historical CI (successful candidate runs, not fresh final-main end-to-end testin
 - Installer lifecycle run 46592346398: installer build passed, lifecycle test still running at last check. Do not claim lifecycle passed.
 - Added top-level live-status summary and direct CI/artifact links on this canonical MD page for owner to refresh. Keep it updated after every batch. GitHub Actions statuses update independently of manual tracker commits.
 - Checklist 6/12 formally closed, 6 in progress; no production merge or deployment.
+
+### 2026-12-01 — Hosted browser review deployed
+- Owner requested actual software URL rather than tracker. New isolated review project horeca-one-ssds-review on Vercel, not the production ERP and not the original lab project.
+- URL: https://horeca-one-ssds-review.vercel.app; deployment dpl_CMKWerQYZo19Hz4kGaDFNKHq6d35 confirmed READY, alias assignment successful. Preview branch preview/ssds-browser-review at 4210def3ca997d666ad63bdfa594403b0b09ac03. Build uses the verified ERP fixture builder and copies only synthetic browser review and permitted assets into static output. No production API rewrites; CSP connect-src none, no service worker, no real credentials or data.
+- Demo: DEMO-101 / owner / Review@2026. Vercel team authentication may apply; hosted interactive user login not independently browser-verified. This is browser-mode synthetic UI, not a connected native/cloud installation. Keep UI-11 in progress until hosted acceptance is confirmed.
+- Separate deployment only; main, existing production project, billing engine and databases unchanged. Refresh this URL after subsequent preview deployments. Tracker and CI remain separate.
 
 ### Template for each subsequent entry
 - Date/time:
