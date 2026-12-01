@@ -22,7 +22,10 @@ export function planQrInvoice({bill,cart,orders,allocations=[],completeSessionId
   }
   try{
     collect(bill.items,claimed);
-    if(!claimed.size)return {ok:true,allocations:[],closeSessionIds:[],replay:false};
+    if(!claimed.size){
+      if(allocations.some(a=>a?.billId===bill.id))return fail('BILL_PROVENANCE_CONFLICT');
+      return {ok:true,allocations:[],closeSessionIds:[],replay:false};
+    }
     for(const o of orders){
       if(!o||!id(o.id)||!id(o.sessionId)||!id(o.table)||!['pending','accepted','done','rejected'].includes(o.status)||!Array.isArray(o.items)||all.has(o.id))return fail('INVALID_ORDER');
       all.set(o.id,o);
@@ -60,7 +63,9 @@ export function planQrInvoice({bill,cart,orders,allocations=[],completeSessionId
       (['Cash','Card'].includes(t.mode)&&t.evidence==='operator-confirmed')||
       (['UPI','Card'].includes(t.mode)&&t.evidence==='provider-verified'));
     const tenderTotal=tenders.reduce((s,t)=>s+(Number.isSafeInteger(t?.amountPaise)?t.amountPaise:0),0);
-    const fullPaid=Number.isSafeInteger(bill.totalPaise)&&bill.totalPaise>0&&
+    const modeMatches=bill.mode==='Split'?tenders.length>=2:
+      tenders.length===1&&bill.mode===tenders[0]?.mode;
+    const fullPaid=modeMatches&&Number.isSafeInteger(bill.totalPaise)&&bill.totalPaise>0&&
       Number.isSafeInteger(tenderTotal)&&tenderTotal===bill.totalPaise&&
       tenders.length>0&&tenders.every(validTender);
     const newRows=[];
