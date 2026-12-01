@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "true",
-  "buildCommand": "mkdir -p preview-dist && node tests/ssds-review-fixture.cjs hotel_erp.html preview-dist/index.html && cp horeca-icon-dark.png horeca-icon-trans.png horeca-logo-dark.png horeca-logo-full.png icon-192.png icon-512.png logo.png favicon.ico preview-dist/ && cp -R food preview-dist/food",
+  "buildCommand": "node build-preview.cjs",
   "outputDirectory": "preview-dist",
   "headers": [
     {
