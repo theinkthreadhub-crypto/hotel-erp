@@ -257,10 +257,15 @@ await runAsyncTest('7. POST /api/guest/order automatically emits qr_order inboun
   // Configure table QR
   hotel.kvSet('qr', { on: true, tables: { '5': { token: 'tok5', on: true } } });
 
-  // Guest places order
+  // Guest creates a private visit before placing an order.
+  const session='a'.repeat(64);
+  const auth={'x-setu-sync':null,'cf-connecting-ip':'1.2.3.4'};
+  const start=await callApi('POST','/api/guest/session',{t:'tok5',session,name:'Suresh',phone:'6000000000'},auth);
+  assert.equal(start.status,200);
   const orderId = 'order12345678';
   const orderRes = await callApi('POST', '/api/guest/order', {
     id: orderId,
+    session,
     t: 'tok5',
     name: 'Suresh',
     note: 'Make it spicy',
@@ -281,6 +286,46 @@ await runAsyncTest('7. POST /api/guest/order automatically emits qr_order inboun
   assert.equal(payload.items.length, 1);
   assert.equal(payload.items[0].mid, 'm_paneer');
   assert.equal(payload.items[0].qty, 2);
+});
+
+await runAsyncTest('7b. Private guest history, mandatory mobile and QR off cannot be bypassed', async () => {
+  const {hotel,callApi,db}=createHarness();
+  hotel.data=()=>JSON.stringify({menu:[{id:'m1',name:'Tea',price:50}],settings:{tables:['T-1','T-2']}});
+  hotel.kvSet('qr',{on:true,tables:{'T-1':{token:'tok1',on:true},'T-2':{token:'tok2',on:true}}});
+  const auth={'x-setu-sync':null,'cf-connecting-ip':'1.2.3.4'}, t='tok1',session='a'.repeat(64),other='b'.repeat(64);
+  const start={t,session,name:'Test Guest',phone:'6000000000'};
+  const post=(path,body)=>callApi('POST','/api/guest/'+path,body,auth);
+  assert.equal((await post('session',{...start,name:''})).status,400);
+  assert.equal((await post('session',{...start,phone:'123'})).status,400);
+  assert.equal((await post('session',start)).status,200);
+  assert.equal((await post('session',start)).status,200);
+  assert.equal((await post('session',{...start,session:other})).status,200);
+  const order={t,session,id:'private-order-001',items:[{mid:'m1',qty:2}],note:''};
+  assert.equal((await post('order',{...order,session:''})).status,403);
+  assert.equal((await post('order',order)).status,200);
+  assert.equal((await post('order',order)).data.again,true);
+  assert.equal((await post('order',{...order,session:other})).status,409);
+  assert.equal((await post('order',{...order,items:[{mid:'m1',qty:3}]})).status,409);
+  assert.equal((await post('status',{t,session:other})).data.orders.length,0);
+  assert.equal((await post('status',{t:'tok2',session})).status,403);
+  assert.equal((await callApi('GET','/api/guest/status?t=tok1',null,auth)).status,403);
+  const second={...order,id:'private-order-002'};
+  assert.equal((await post('order',second)).status,200);
+  assert.equal((await post('status',{t,session})).data.orders.length,2);
+  const row=db.prepare('SELECT * FROM guest_session WHERE name=?').get('Test Guest');
+  assert.notEqual(row.session_hash,session);
+  assert.equal(row.phone,'6000000000');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sync_inbound_events WHERE event_type='qr_order'").get().n,2);
+  await callApi('POST','/api/qr/decide',{id:'g'+order.id,action:'accept',by:'Test Manager'});
+  let hist=await post('status',{t,session});assert(hist.data.orders.find(o=>o.id==='g'+order.id).eta>Date.now());
+  assert(!JSON.stringify(hist.data).includes('6000000000'));
+  hotel.kvSet('qr',{on:false,explicitOff:true,tables:{'T-1':{token:'tok1',on:true},'T-2':{token:'tok2',on:true}}});
+  assert.equal((await post('order',{...order,id:'private-order-003'})).status,410);
+  assert.equal((await callApi('GET','/api/guest/menu?t=T-1',null,auth)).status,410);
+  hist=await post('status',{t,session});assert.equal(hist.data.orders.length,2);assert.equal(hist.data.enabled,false);
+  hotel.kvSet('qr',{on:true,tables:{'T-1':{token:'tok1',on:false},'T-2':{token:'tok2',on:true}}});
+  assert.equal((await callApi('GET','/api/guest/menu?t=T-1',null,auth)).status,410);
+  assert.equal((await post('order',{...order,id:'private-order-003'})).status,410);
 });
 
 // 8. Staff decision emits qr_status inbound event
