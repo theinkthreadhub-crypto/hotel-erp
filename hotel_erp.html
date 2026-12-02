@@ -5304,6 +5304,16 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
 @media(max-width:1050px){html[data-theme="horeca_light"] #main{padding:16px!important}}
 @media(max-width:760px){#login-screen .login-split-wrapper{grid-template-columns:1fr!important}#login-screen .original-loginintro,#login-screen .login-split-form-panel{padding:24px!important}#login-screen .original-loginintro h1{font-size:31px!important}html[data-theme="horeca_light"] #top{padding:10px 12px!important;gap:6px!important}#top .original-workspace-control label{display:none}#top #original-workspace{max-width:115px;font-size:12px;padding:6px}html[data-theme="horeca_light"] #main{padding:12px!important}}
 @media print{#top .original-workspace-control{display:none!important}}
+
+/* Approved V0.8.3 reference: presentation only. */
+#login-screen .original-login-context{color:#b7c0ca!important;font:12px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important}
+#login-screen .original-loginintro p:nth-of-type(2){color:#b7c0ca!important}
+#login-screen #login-view-welcome{max-width:none!important}
+#login-screen #exist_hotel_id{text-transform:none!important;letter-spacing:normal!important;font-weight:400!important}
+#login-screen #btn-exist-pull{background:#ad4712!important;border-radius:5px!important;padding:10px!important;font-weight:600!important;letter-spacing:0!important}
+#login-screen #exist_remember{accent-color:#ad4712!important}
+#login-screen #mode-onboard-existing a{color:#ad4712!important}
+@media(max-width:760px){#login-screen .login-split-wrapper{max-width:480px!important;grid-template-columns:minmax(0,1fr)!important}#login-screen .original-loginintro{display:flex!important;min-height:0!important}}
 </style>
 </head>
 <body>
@@ -5312,17 +5322,13 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
 <!-- Login & Sign-Up Overlay Screen -->
 <div id="login-screen">
   <div class="login-split-wrapper">
-    <div class="login-split-hero original-loginintro"><div class="original-login-tag">HOSPITALITY ERP</div><h1>HoReCa <span>One</span></h1><p>One workspace. Every operation.</p><p style="color:#b7c0ca">Hotel · Restaurant · Café</p><img class="original-brand-logo" src="horeca-icon-dark.png" alt="HoReCa One"></div>
+    <div class="login-split-hero original-loginintro"><div class="original-login-tag">HOSPITALITY ERP</div><h1>HoReCa <span>One</span></h1><p>One workspace. Every operation.</p><p style="color:#b7c0ca">Hotel · Restaurant · Café</p><small class="original-login-context">Sign in with the account issued by your HoReCa One provider.</small></div>
     <!-- RIGHT SIDE: Clean Authentication Form Panel -->
     <div class="login-split-form-panel">
       <!-- VIEW A: First Time Install - Sign Up / Registration -->
   <!-- VIEW 0: Frosted Glass Login (Inspired by Image 4) -->
   <div class="login-card login-glass-card" id="login-view-welcome" style="display:block;max-width:460px;width:100%">
-    <div style="text-align:center;margin-bottom:18px">
-      <img src="horeca-icon-dark.png" alt="HoReCa One" style="width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgba(255,151,7,0.35);margin:0 auto 10px;display:block;border:1px solid rgba(255,151,7,0.4)">
-      <div style="font-size:22px;font-weight:900;color:#08080E;letter-spacing:-0.5px;line-height:1.1">HoReCa <span style="color:#FF9707">One</span></div>
-      <div style="font-size:11px;color:#64748b;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;margin-top:3px">HOTEL • RESTAURANT • CAFE — ERP SOFTWARE</div>
-    </div>
+    
 
     <!-- Onboarding Mode Switcher Tabs: Option B (Existing) & Option A (New) -->
     <div id="onboard-tabs" style="display:none;background:rgba(226,232,240,0.6);backdrop-filter:blur(10px);border-radius:12px;padding:3px;margin-bottom:20px;border:1px solid rgba(203,213,225,0.7)">
@@ -5379,9 +5385,7 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
         <div id="exist_pull_err" style="color:var(--bad);background:#fee2e2;border:1px solid #fca5a5;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:12px;display:none"></div>
         <div id="exist_pull_ok" style="color:#166534;background:#dcfce7;border:1px solid #86efac;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:12px;display:none"></div>
 
-        <button class="btn btn-login-gradient" id="btn-exist-pull" style="width:100%;border-radius:12px;padding:12px;font-size:15px;font-weight:800;letter-spacing:0.3px" type="submit">
-          Login to HoReCa One
-        </button>
+        <button class="btn btn-login-gradient" id="btn-exist-pull" style="width:100%;border-radius:12px;padding:12px;font-size:15px;font-weight:800;letter-spacing:0.3px" type="submit">Sign in →</button>
       </form>
 
       <div style="margin-top:14px;text-align:center;font-size:12px;display:flex;justify-content:center;gap:16px">
