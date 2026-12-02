@@ -49,6 +49,7 @@
 | **BUG-0043** | Menu Cards Stretched to the Whole Box When a Category Had One Row (Thali Looked Huge) | P3 (Low) | RESOLVED | CHG-0059 | `tests/web_qr_daybook_e2e.cjs` [M] |
 | **BUG-0044** | Table QR: One Failed Check Paused Orders for 2 Minutes; Auto-Accept Cooked a Table's First Order; Weak Fake-Order Limits | **P1 (High)** | RESOLVED | CHG-0059 | `tests/web_qr_daybook_e2e.cjs` [Q1–Q7] |
 | **BUG-0045** | Counter and Cloud Saved Back and Forth Without Pause (13,000–14,000 Requests a Minute): Super Admin Hotel With a Counter; SQLite Counter With a Module Off | **P0 (Critical, cost)** | RESOLVED | CHG-0060 | `tests/smart_qr_pace_e2e.cjs` |
+| **BUG-0046** | Owner Sign-In on a Counter Replaced the PC's Data With the Cloud Copy and Made a New Sync Key | **P0 (Critical, data)** | RESOLVED | CHG-0062 | `tests/one_gate_e2e.cjs` |
 
 ---
 
@@ -421,4 +422,8 @@
 ### BUG-0045: Endless Save Loop Between the Counter and the Cloud
 - **Evidence (`tests/smart_qr_pace_e2e.cjs`, request counter in front of a local Worker; same on the code live before today):** a counter linked to a hotel made in Super Admin (plan not "counter") sent `GET /api/version`, `GET /api/db`, `POST /api/db` about 14,000 times a minute: every save had the cloud write its own licence period over the counter's copy (and remove `lastSeen`), the save came back "changed", the counter merged its copy back and saved again. A SQLite counter looped the same way when a module was off (Online orders, Outlets): it always sends empty `onlineOrders` / `outlets`, the cloud removed them as "off" and called it a change. On Cloudflare this uses up the request allowance and slows everything that shares it (Table QR, sync).
 - **Fix:** the cloud sets the licence period only for a hotel without a Main Counter PC (no counter save yet); an empty list / map is the same as none for modules that are off. Now 24 requests a minute (JSON) and 54 (SQLite) while busy.
+
+### BUG-0046: Owner Sign-In on a Counter Replaced the PC's Data With the Cloud Copy
+- **Evidence (code review while building the one sign-in; `tests/one_gate_e2e.cjs`):** every owner sign-in through the hotel login on a Main Counter with internet linked the cloud **and ran a restore**: the cloud copy replaced the PC's data (an older cloud copy, e.g. a hotel whose sync had stopped, lost the newest bills on the screen) and the cloud made a new sync key (any other PC with the old key stopped syncing). A PC holding hotel A could also be signed in to hotel B and take B's data over A's.
+- **Fix:** a PC that already holds data only links (no restore, same key); only an empty PC takes the hotel's data from the cloud; a PC holding another hotel's bills / menu refuses ("This PC holds the data of Hotel ID …").
 

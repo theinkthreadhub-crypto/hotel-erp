@@ -618,3 +618,10 @@
 - **Files:** `hotel_erp.html` (`billDateRange`, `billDateOk`, `BILLDATE`, `pickBillDate`, `setBillDate`, `finalizePakkaBill`, Settings field), new `tests/bill_date_e2e.cjs`, CI.
 - **Tests:** `bill_date_e2e` all pass on JSON and SQLite (dates saved on the counter, Day Book of that day, limits, cashier PIN).
 
+### CHG-0062: One Sign-In Screen; Offline Setup for a Hotel ID; Owner Sign-In Keeps PC Data (BUG-0046)
+- **Date:** 2026-12-02 · **Asked by:** owner ("gateway ek hi rakho … log out pe wahi gate … offline mein manually bhar denge")
+- **One sign-in:** Hotel ID (typed once per device, then remembered; "Different Hotel ID?" changes it) + the owner password, a Manager PIN or a Staff PIN on one card; the role comes from the password / PIN (Gate 1 / Gate 2 and the role tabs are gone; welcome / hotel-login views open this card). Log out always returns to it. A vendor-issued temporary password still asks the owner for their own password. Wi-Fi devices: PIN only.
+- **Offline setup:** a new Main Counter without internet: Hotel ID made in Super Admin + owner password → "Set up offline" (`/api/hotel/offline-setup`, main counter only, never over another hotel's data); billing starts. The PC never makes a new cloud hotel by itself (`pendingCloudLink` → auto-join state `pendinglogin`); the owner's first sign-in with internet joins that Hotel ID (password checked by the cloud) and the bills go up.
+- **Files:** `hotel_erp.html` (login card, `oneGateHotel`, `oneGateHotelSignIn`, `handleGate2Submit`, `showLoginView`, `logoutHotel`, Cloud card message), `app_main.py` (`/api/hotel/offline-setup`, `/api/hotel/login` without restore for a PC with data, other-hotel guard, `_auto_link` pending), new `tests/one_gate_e2e.cjs`, CI.
+- **Tests:** `one_gate_e2e` (JSON, SQLite): one screen, new PC online sign-in joins the Hotel ID, log out = same screen with the Hotel ID remembered, cashier by PIN, owner sign-in again keeps bills and the sync key, another Hotel ID refused, offline setup → bill → internet → joins the same Hotel ID and the offline bill reaches the cloud.
+

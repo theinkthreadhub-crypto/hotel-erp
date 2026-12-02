@@ -33,6 +33,7 @@ import hashlib
 import atexit
 import gzip
 import setu_security as SEC
+SEC_WEAK = {'1234', '1111', '0000', '4321', '9999', '123456', '111111', '000000', 'demo', 'admin', 'password', '12345678', 'password1'}
 import setu_media as MEDIA
 import setu_sqlite as SQ
 import re
@@ -2824,6 +2825,11 @@ class CloudSync:
             self.auto = {'state': 'waiting', 'code': '', 'at': int(time.time() * 1000)}
             return
         st, auth = d.get('settings') or {}, d.get('auth') or {}
+        if st.get('pendingCloudLink'):
+            # Set up offline for a Hotel ID made in Super Admin: join that hotel at the owner's next online sign-in,
+            # never as a new hotel
+            self.auto = {'state': 'pendinglogin', 'code': st['pendingCloudLink'], 'at': int(time.time() * 1000)}
+            return
         try:
             code, j = self._post(DEFAULT_CLOUD_URL, '/api/counter/link', {
                 'installId': iid, 'key': key, 'name': st.get('name') or '', 'owner': auth.get('ownerName') or '',
@@ -4010,6 +4016,40 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                         store.log(f'Hotel registration / activation: saving on the counter failed: {e}')
                 return self.send_json(status, res)
 
+            if path == '/api/hotel/offline-setup':
+                # A new Main Counter without internet: the owner types the Hotel ID made in Super Admin and the owner
+                # password; billing starts at once. When the internet comes, the owner signs in once and this PC joins
+                # that same Hotel ID (the password is checked by the cloud then). Never over another hotel's data.
+                if not self.counter_ok():
+                    return self.send_json(403, {'error': 'main counter only'})
+                try:
+                    b = self.read_json()
+                    hotel_id = ''.join(c for c in str(b.get('hotelId') or '').upper() if c.isalnum())
+                    password = str(b.get('password') or '').strip()
+                except Exception:
+                    return self.send_json(400, {'error': 'bad request'})
+                if not re.fullmatch(r'[A-Z0-9]{4,12}', hotel_id or ''):
+                    return self.send_json(400, {'error': 'Enter the Hotel ID given by your provider (4–12 letters / numbers).'})
+                if len(password) < 6 or password.lower() in SEC_WEAK or len(set(password)) == 1:
+                    return self.send_json(400, {'error': 'Enter the owner password (at least 6 characters, not too simple).'})
+                # store.save takes the store lock itself (holding it here would wait for ever)
+                d = store.data() or {}
+                st = d.setdefault('settings', {})
+                auth = d.setdefault('auth', {})
+                here = str(st.get('hotelId') or auth.get('hotelId') or '').upper()
+                if here and here not in ('SETU001', 'DEFAULT', hotel_id) and (d.get('bills') or d.get('menu')):
+                    return self.send_json(409, {'error': f'This PC already holds the data of Hotel ID {here}.'})
+                st['hotelId'] = hotel_id
+                auth['hotelId'] = hotel_id
+                auth['isRegistered'] = True
+                auth['status'] = 'active'
+                auth.setdefault('ownerName', 'Owner')
+                st['pendingCloudLink'] = hotel_id
+                d.setdefault('secure', {})['owner'] = SEC.hash_secret(password)
+                store.save(d)
+                store.log(f'Offline setup for Hotel ID {hotel_id}: joins the cloud at the owner\'s first online sign-in')
+                token = store.add_token('admin', hotel_id=hotel_id, name=auth.get('ownerName') or 'Owner')
+                return self.send_json(200, {'ok': True, 'offline': True, 'token': token, 'hotelId': hotel_id, 'role': 'admin', 'name': auth.get('ownerName') or 'Owner'})
             if path in ('/api/hotel/login', '/api/hotel/password'):
                 # /api/hotel/password: first sign-in with a vendor-issued (temporary) password, or a too-simple one;
                 # the cloud checks the current owner password and stores the new one. Needs the internet.
@@ -4034,6 +4074,13 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                     return self.send_json(503, {'error': 'Setting your own password needs an internet connection. Please connect and try again.'})
                 if status is not None:
                     if status == 200 and cloud_res.get('ok'):
+                        # A PC that already holds another hotel's bills / menu never takes this hotel over (the data
+                        # would be mixed); a PC that holds this hotel's data keeps it (no restore from the cloud)
+                        d0 = store.data() or {}
+                        here = str((d0.get('settings') or {}).get('hotelId') or (d0.get('auth') or {}).get('hotelId') or '').upper()
+                        has_data = bool(d0.get('bills') or d0.get('menu'))
+                        if has_data and here and here not in ('SETU001', 'DEFAULT') and here != str(cloud_res.get('hotelId') or '').upper():
+                            return self.send_json(409, {'error': f'This PC holds the data of Hotel ID {here}. Sign in with {here}, or call the HoReCa One Helpline +91 91941 15127 to move this PC to another hotel.', 'code': 'OTHER_HOTEL', 'hotelId': here})
                         try:
                             d = store.data() or {}
                             st = d.setdefault('settings', {})
@@ -4054,12 +4101,20 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                             elif not sec.get('owner'):
                                 sec['owner'] = SEC.hash_secret(password)
                             store.save(d)
+                            st.pop('pendingCloudLink', None)
+                            store.save(d)
                             if cloud and cloud_res.get('syncKey'):
-                                cloud.set_config(DEFAULT_CLOUD_URL, cloud_res['hotelId'], cloud_res['syncKey'], True)
-                                try:
-                                    cloud.restore(cloud_res['hotelId'], new_password if changing else password)
-                                except Exception:
-                                    pass
+                                # Link this PC to the hotel. Only a new / empty PC takes the hotel's data from the cloud;
+                                # before, every owner sign-in replaced this PC's data with the cloud copy (an older cloud
+                                # copy lost the newest bills) and made a new sync key (BUG-0046)
+                                same = cloud.configured() and cloud.cfg.get('hotel') == cloud_res['hotelId']
+                                if not same:
+                                    cloud.set_config(DEFAULT_CLOUD_URL, cloud_res['hotelId'], cloud_res['syncKey'], True)
+                                if not has_data:
+                                    try:
+                                        cloud.restore(cloud_res['hotelId'], new_password if changing else password)
+                                    except Exception:
+                                        pass
                         except Exception as e:
                             store.log(f'Hotel login: saving the hotel on the counter / linking the cloud failed: {e}')
                         token = store.add_token('admin', hotel_id=cloud_res['hotelId'], name=cloud_res.get('owner') or username)

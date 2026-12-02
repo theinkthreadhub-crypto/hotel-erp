@@ -5026,8 +5026,8 @@ html[data-theme] #main .modes button.split.on,
         <span class="status-pill" style="font-size:10px;padding:2px 8px;background:rgba(255,151,7,0.15);color:#ea7e00;border:1px solid rgba(255,151,7,0.35);font-weight:800;border-radius:6px">Hotel ID: <b id="gate2-hotel-id">SETU001</b></span>
       </div>
     </div>
-    <div style="font-size:11px;font-weight:800;color:#ea7e00;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">GATE 2 · STAFF ACCESS</div>
-    <p class="subtitle" style="margin-bottom:14px">Enter your Staff PIN to access the billing counter</p>
+    <div style="font-size:11px;font-weight:800;color:#ea7e00;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">SIGN IN</div>
+    <p class="subtitle" style="margin-bottom:14px">Owner password, Manager PIN or Staff PIN</p>
 
     <!-- License Status Banner -->
     <div id="login-sub-box" style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between">
@@ -5035,33 +5035,32 @@ html[data-theme] #main .modes button.split.on,
       <button type="button" class="btn g sm" style="padding:2px 8px;font-size:11px" onclick="openActivationModal()">Enter Key</button>
     </div>
 
-    <div class="role-tabs">
+    <!-- One sign-in: the same screen at start and after log out. The role comes from the password / PIN itself. -->
+    <div class="role-tabs" style="display:none">
       <button class="role-tab active" type="button" id="tab-login-admin" onclick="setLoginRole('admin')">Manager / Owner</button>
       <button class="role-tab" type="button" id="tab-login-cashier" onclick="setLoginRole('cashier')">Billing Staff / Cashier</button>
     </div>
 
     <form onsubmit="handleGate2Submit(event)">
+      <div class="login-field" id="og-hotel-row">
+        <label>Hotel ID *</label>
+        <input id="og_hotel" placeholder="Hotel ID from your provider" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+      </div>
       <div class="login-field">
-        <label id="gate2-pin-label">Staff Security PIN / Password *</label>
-        <input id="gate2_pin" type="password" required placeholder="Enter 4-6 digit PIN" autocomplete="current-password" autofocus>
+        <label id="gate2-pin-label">Password / PIN *</label>
+        <input id="gate2_pin" type="password" required placeholder="Owner password or your PIN" autocomplete="current-password" autofocus>
       </div>
 
       <div id="gate2_err" style="color:var(--bad);background:#fee2e2;border:1px solid #fca5a5;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;margin-bottom:12px;display:none">Incorrect Staff PIN. Please try again.</div>
       <button class="btn btn-login-gradient" style="width:100%;padding:12px;font-size:14px;border-radius:10px;font-weight:800" type="submit">Sign In to POS Counter</button>
     </form>
 
-    <div style="margin-top:14px;text-align:center;font-size:12px">
-      <a href="javascript:void(0)" onclick="promptAdminForGate1('gate1')" style="color:#64748b;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px">
-        <span>🔒 Hotel Master Settings</span> <small style="color:#94a3b8">(Admin Password Required)</small>
-      </a>
-    </div>
-
     <div style="margin-top:10px;text-align:center;font-size:12px">
       <a href="javascript:void(0)" onclick="forgotPass()" style="color:#64748b;text-decoration:none">Forgot PIN / Password?</a>
     </div>
     <div style="margin-top:14px;text-align:center;padding-top:12px;border-top:1px dashed #cbd5e1">
-      <a href="javascript:void(0)" onclick="switchHotelDirect()" style="color:#059669;font-weight:700;text-decoration:none;font-size:12.5px;display:inline-flex;align-items:center;gap:6px">
-        ← Switch Hotel / Login with Different Hotel ID
+      <a href="javascript:void(0)" id="og-change-hotel" onclick="oneGateHotelEdit()" style="color:#059669;font-weight:700;text-decoration:none;font-size:12.5px;display:inline-flex;align-items:center;gap:6px">
+        Different Hotel ID?
       </a>
     </div>
 
@@ -7144,6 +7143,9 @@ function getGate1Session(){
 
 function showLoginView(view){
   fillInstallIds();
+  // One sign-in (owner request 02-12-2026): Hotel ID + password / PIN on one screen, at start and after log out
+  if(view === 'welcome' || view === 'existing' || view === 'gate1' || view === 'signin') view = 'gate2';
+  if(view === 'password-change') view = 'existing';   // the owner's own password after a vendor-issued one
   const vWelcome = $('#login-view-welcome');
   const vSignup = $('#login-view-signup');
   const vExisting = $('#login-view-existing');
@@ -7193,9 +7195,25 @@ function showLoginView(view){
     if(gate1 && gate1.logo && $('#gate2-hotel-logo')) $('#gate2-hotel-logo').src = gate1.logo;
     updateSubscriptionUI();
     if($('#gate2_pin')) $('#gate2_pin').value = '';
-    setTimeout(() => $('#gate2_pin')?.focus(), 100);
+    // Hotel ID: typed once on this device, then remembered (Wi-Fi devices: the Main Counter knows it)
+    const known = !lanDevice() && oneGateHotel();
+    if($('#og-hotel-row')) $('#og-hotel-row').style.display = lanDevice() || (known && !ONE_GATE_EDIT) ? 'none' : '';
+    if($('#og_hotel') && !$('#og_hotel').value) $('#og_hotel').value = known || lsGet('foodpiolet_saved_hotel_id') || '';
+    if($('#og-change-hotel')) $('#og-change-hotel').style.display = lanDevice() || !known || ONE_GATE_EDIT ? 'none' : '';
+    // A device that does not know its hotel yet shows no Hotel ID badge (the field above asks for it)
+    if($('#gate2-hotel-id')) $('#gate2-hotel-id').parentElement.style.setProperty('display', (!known && !lanDevice()) || lanWait ? 'none' : 'inline-block', 'important');
+    if(!known && !lanDevice() && $('#gate2-hotel-name')) $('#gate2-hotel-name').textContent = 'HoReCa One';
+    setTimeout(() => ((!known && !lanDevice() && !$('#og_hotel')?.value) ? $('#og_hotel') : $('#gate2_pin'))?.focus(), 100);
   }
 }
+let ONE_GATE_EDIT = false;
+// The hotel this device signs in to: remembered sign-in, this counter's own hotel, or the website's hotel
+function oneGateHotel(){
+  const g = getGate1Session();
+  const h = (g && g.hotelId) || (SRV.on && SRV.hotel) || (D.settings && D.settings.hotelId) || (D.auth && D.auth.hotelId) || '';
+  return /^SETU001$/i.test(h) ? '' : String(h || '').toUpperCase();
+}
+function oneGateHotelEdit(){ ONE_GATE_EDIT = true; if($('#og_hotel')) $('#og_hotel').value = ''; showLoginView('gate2'); }
 
 function setLoginRole(role){
   selectedLoginRole = role;
@@ -7675,24 +7693,62 @@ async function handleGate1Submit(e){
   }
 }
 
+// Hotel sign-in from the one sign-in screen: owner password for a Hotel ID this device does not hold yet.
+// The cloud checks it; a new Main Counter without internet can be set up offline for that Hotel ID.
+async function oneGateHotelSignIn(hotel, password, showErr){
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
+  set('exist_hotel_id', hotel); set('exist_username', 'owner'); set('exist_password', password);
+  const eb = $('#exist_pull_err'); if(eb){ eb.textContent = ''; eb.style.display = 'none'; }
+  activeUser = null;
+  await handleUnifiedLogin(null);
+  if(activeUser){ ONE_GATE_EDIT = false; return; }
+  const box = $('#exist_change_box');
+  if(box && box.style.display === 'block'){
+    // A vendor-issued (temporary) password: the owner chooses their own on the hotel sign-in card
+    showLoginView('password-change');
+    return;
+  }
+  const msg = (eb && eb.textContent) || 'Sign-in failed';
+  if(SRV.on && SRV.local && /Initial login requires|internet|Failed to fetch|Connection error/i.test(msg)){
+    if(!await uiConfirm(`No internet right now. Set up this PC for Hotel ID ${hotel} with this owner password? Billing starts now; when the internet comes, sign in once with the owner password and this PC joins Hotel ID ${hotel} on the cloud.`, {title: 'Set up without internet', ok: 'Set up offline', cancel: 'Cancel'})) return;
+    try{
+      const r = await srvFetch('/api/hotel/offline-setup', {method: 'POST', body: JSON.stringify({hotelId: hotel, password})});
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok){ showErr(j.error || 'Could not set up this PC'); return; }
+      SRV.token = j.token; lsSet(TOKEN_KEY, j.token);
+      D.settings.hotelId = hotel; D.auth = D.auth || {}; D.auth.hotelId = hotel; D.auth.isRegistered = true; D.settings.pendingCloudLink = hotel;
+      const g = JSON.stringify({hotelId: hotel, hotelName: D.settings.name || hotel, activeAt: Date.now()});
+      try{ localStorage.setItem(GATE1_KEY, g); sessionStorage.setItem(GATE1_KEY, g); lsSet('foodpiolet_saved_hotel_id', hotel); }catch(e){}
+      activeUser = {name: j.name || 'Owner', role: 'admin', access: 'manager', hotelId: hotel, time: Date.now()};
+      ONE_GATE_EDIT = false;
+      audit('Offline Setup', `Hotel ID ${hotel} (joins the cloud at the first online sign-in)`);
+      finishLogin();
+    }catch(e){ showErr('Could not reach the Setu program on this PC'); }
+    return;
+  }
+  showErr(msg);
+}
+
 async function handleGate2Submit(e){
   e.preventDefault();
   const err = $('#gate2_err');
   const showErr = (msg) => { if(err){ err.textContent = msg; err.style.display = 'block'; } else uiAlert(msg); };
 
-  // Wi-Fi device: the Main Counter knows the hotel, so no hotel sign-in (and no internet) is needed first
+  // One sign-in: Hotel ID (typed once, then remembered) + the owner password or a Manager / Staff PIN.
+  // Wi-Fi device: the Main Counter knows the hotel, so only the PIN is needed (and no internet).
   const lan = lanDevice();
-  const gate1 = lan ? null : getGate1Session();
-  if(!lan && (!gate1 || !gate1.hotelId)){
-    showLoginView('gate1');
-    return;
-  }
-
+  const typed = ($('#og-hotel-row') && $('#og-hotel-row').style.display !== 'none') ? ($('#og_hotel')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+  const hc0 = lan ? '' : (typed || oneGateHotel());
+  if(!lan && !hc0){ showErr('Please enter the Hotel ID (from your HoReCa One provider).'); $('#og_hotel')?.focus(); return; }
   const pin = ($('#gate2_pin')?.value || '').trim();
-  if(!pin){
-    showErr('Please enter your Staff PIN.');
-    return;
-  }
+  if(!pin){ showErr('Please enter the password or your PIN.'); return; }
+  if(err) err.style.display = 'none';
+  // This PC / page already holds this hotel: the PIN or owner password is checked here (works without internet).
+  // A new device, or another Hotel ID: the hotel sign-in checks the owner password (on the cloud, or offline setup).
+  const here = String((D.settings && D.settings.hotelId) || (D.auth && D.auth.hotelId) || '').toUpperCase();
+  const knowsHotel = lan || (SRV.on && SRV.cloud) || (here && here !== 'SETU001' && here === hc0);
+  if(!knowsHotel) return oneGateHotelSignIn(hc0, pin, showErr);
+  const gate1 = lan ? null : {hotelId: hc0, hotelName: (D.settings && D.settings.name) || hc0};
 
   // Server login via /api/login
   let res, hc = '';
@@ -7711,10 +7767,28 @@ async function handleGate2Submit(e){
   if(res){
     if(!res.ok){
       const j = await res.json().catch(() => ({}));
-      showErr(res.status === 403 ? 'Invalid Staff PIN. Please try again.'
+      // The website: a vendor-issued (temporary) owner password must be changed first → the hotel sign-in handles it
+      if(!lan && SRV.cloud && res.status === 403 && /change|weak|temporary/i.test(j.error || j.code || '')) return oneGateHotelSignIn(hc0, pin, showErr);
+      showErr(res.status === 403 ? 'Wrong password or PIN. Please try again.'
+        : res.status === 404 ? 'Hotel ID not found. Please check it.'
         : res.status === 429 ? (j.error || 'Too many incorrect PIN attempts. Please try again later.')
         : (j.error || 'Login failed'));
       return;
+    }
+    if(gate1 && SRV.on && SRV.local && D.settings && D.settings.pendingCloudLink){
+      // Set up offline earlier: the owner password now joins this PC to its Hotel ID on the cloud (no data replaced)
+      const pl = D.settings.pendingCloudLink;
+      fetch('/api/hotel/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({hotelId: pl, username: 'owner', password: pin})})
+        .then(r => r.json().then(j => [r.status, j])).then(([st, j]) => {
+          if(st === 200 && j.ok && !j.offline){ delete D.settings.pendingCloudLink; toast(`Connected to Hotel ID ${pl} on the cloud. Bills are going there now.`); audit('Cloud Joined', pl); }
+          else if(st === 401 || st === 403) toast('This PC is not on the cloud yet: the owner password did not match Hotel ID ' + pl + '. Check it with your provider.');
+        }).catch(() => {});
+    }
+    if(gate1){
+      // Remember the hotel on this device: the next sign-in (and every log out) needs only the password / PIN
+      const g = JSON.stringify({hotelId: gate1.hotelId, hotelName: gate1.hotelName, activeAt: Date.now()});
+      try{ localStorage.setItem(GATE1_KEY, g); sessionStorage.setItem(GATE1_KEY, g); lsSet('foodpiolet_saved_hotel_id', gate1.hotelId); }catch(e){}
+      ONE_GATE_EDIT = false;
     }
     const j = await res.json();
     SRV.token = j.token;
@@ -7916,9 +7990,8 @@ async function logoutStaff(){
   toast('Staff member logged out. Hotel session active.');
 }
 
-function logoutHotel(){
-  promptAdminForGate1('exit');
-}
+// One sign-in screen: logging out always returns to it (Hotel ID stays remembered; "Different Hotel ID?" changes it)
+function logoutHotel(){ logoutStaff(); }
 
 async function switchHotel(){
   if(!await uiConfirm('Switch or reconfigure hotel? This will log out current hotel.')) return;
@@ -23525,7 +23598,9 @@ async function drawCloudCard(){
     <div class="btns"><button class="btn ok" onclick="cloudRestore()">Connect to Cloud</button></div>`;
   let html;
   if(!c.configured){
-    html = headT + (a.state === 'linked'
+    html = headT + (a.state === 'pendinglogin'
+      ? `<p style="margin:0 0 6px"><b>This PC was set up without internet for Hotel ID ${esc(a.code)}.</b> Log out and sign in once with the owner password while the internet is on: this PC then joins Hotel ID ${esc(a.code)} on the cloud and sends its bills.</p>`
+      : a.state === 'linked'
       ? `<p style="margin:0 0 6px"><b>This PC was connected to Hotel Code ${esc(a.code)}.</b> Enter the owner password to reconnect. The cloud data will come to this PC.</p>` + restoreForm(a.code, 'Reconnect')
       : `<p style="margin:0 0 10px">Status: <b style="color:#d97706">${joinMsg}</b></p>
         <div class="btns"><button class="btn ok" onclick="cloudJoin()">${c.enabled === false ? 'Turn Cloud On' : 'Connect Now'}</button>
