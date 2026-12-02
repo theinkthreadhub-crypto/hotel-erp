@@ -18,6 +18,7 @@ try:
             try:
                 page.goto(base+"/candidate.html")
                 page.locator("#login-screen").wait_for(state="visible")
+                page.screenshot(path=str(root/f"login-{width}.png"),full_page=True)
                 page.locator("#exist_password").fill("wrong")
                 page.locator("#btn-exist-pull").click()
                 assert page.locator("#login-screen").is_visible()
@@ -36,8 +37,7 @@ try:
                       return {id,route:cur,error:main.innerText.includes('This screen could not open'),overflow:document.documentElement.scrollWidth>innerWidth+2};
                     }""",route)
                     findings.append(result)
-                    if route in ('bill','qr','reports','settings','gateway'):
-                        page.screenshot(path=str(root/f"{route}-{width}.png"))
+                    page.screenshot(path=str(root/f"{route}-{width}.png"),full_page=True)
                     page.evaluate("closeModal()")
                 results.append({"width":width,"routes":findings,"errors":errors})
             finally:
