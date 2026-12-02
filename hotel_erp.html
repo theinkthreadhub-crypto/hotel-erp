@@ -9187,6 +9187,47 @@ function managerByPin(pin){
 }
 
 // Sensitive actions: managers go straight through, others need a manager PIN on the spot
+// ----- Bill date (a bill for another day: a missed paper bill, a power cut) -----
+// Back: up to 30 days. Forward: only if the owner allows it in Settings (GST: the bill date is the day of the sale).
+function billDateRange(){
+  const back = 30, fwd = Math.max(0, Math.min(30, +(D.settings || {}).futureBillDays || 0));
+  return {min: addDays(today(), -back), max: addDays(today(), fwd), fwd};
+}
+function billDateOk(d){ if(!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const r = billDateRange(); return d >= r.min && d <= r.max; }
+// The chosen date stays for the next bills for 30 minutes (several missed bills), or until "Back to today"
+let BILLDATE = {date: '', why: '', by: '', until: 0};
+function billDateOn(){ return !!(BILLDATE.date && Date.now() < BILLDATE.until && BILLDATE.date !== today() && billDateOk(BILLDATE.date)); }
+function billDateOff(){ BILLDATE = {date: '', why: '', by: '', until: 0}; }
+function pickBillDate(){
+  const r = billDateRange(), cur = billDateOn() ? BILLDATE.date : today();
+  modal('Bill date', `
+    <p style="margin:0 0 10px;font-size:13px">Make bills for another day (for example bills missed during a power cut). It needs a Manager, stays for 30 minutes and is written in the Audit Log.</p>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div><label>Bill date</label><input id="bd_date" type="date" value="${cur}" min="${r.min}" max="${r.max}"></div>
+      <div><label>Reason *</label><input id="bd_why" placeholder="e.g. power cut, paper bill" value="${esc(billDateOn() ? BILLDATE.why : '')}" maxlength="80"></div>
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Allowed: ${dmy(r.min)} to ${dmy(r.max)}.${r.fwd ? '' : ' Future dates are off (Settings → Future-dated bills).'}</p>
+    <div class="btns">
+      <button class="btn ok" onclick="setBillDate()">Use this date</button>
+      ${billDateOn() ? '<button class="btn g" onclick="billDateOff();closeModal();scrBill()">Back to today</button>' : ''}
+      <button class="btn g" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function setBillDate(){
+  const d = ($('#bd_date')?.value || '').trim(), why = ($('#bd_why')?.value || '').trim();
+  if(d === today()){ billDateOff(); closeModal(); scrBill(); return; }
+  if(!billDateOk(d)){ const r = billDateRange(); uiAlert(`Choose a date from ${dmy(r.min)} to ${dmy(r.max)}.`, {title: 'Bill date'}); return; }
+  if(why.length < 3){ uiAlert('Please write the reason (for example: power cut).', {title: 'Bill date'}); return; }
+  closeModal();
+  withManager('Bill for ' + dmy(d) + ' (' + why + ')', by => {
+    BILLDATE = {date: d, why, by, until: Date.now() + 30 * 60000};
+    audit('Bill Date Changed', `Bills dated ${dmy(d)} instead of ${dmy(today())} (30 minutes): ${why}`, 0, '', by);
+    save();
+    toast('Bills for the next 30 minutes will be dated ' + dmy(d));
+    scrBill();
+  });
+}
+
 function withManager(label, fn){
   if(isManager()){ fn(activeUser.name); return; }
   modal('Manager Approval Needed', `
@@ -12244,7 +12285,7 @@ function scrBill(){
           B.channel === 'Zomato' ? '🔴 Zomato' : '🟠 Swiggy'}
       </span>
     </div>
-    <span class="r">Next Bill No: <b>#${D.seq.bill+1}</b> · ${dmy(today())}</span>
+    <span class="r">Next Bill No: <b>#${D.seq.bill+1}</b> · <button type="button" id="bill-date-btn" class="btn sm ${billDateOn() ? 'bad' : 'g'}" style="margin:0;padding:3px 9px;font-weight:800" onclick="pickBillDate()" title="Bill for another day (Manager)">📅 ${billDateOn() ? 'Bill date: ' + dmy(BILLDATE.date) : dmy(today())}</button></span>
   </div>
 
   <!-- Single Horizontal Line of All Tables (line se ho pure) -->
@@ -12867,8 +12908,10 @@ function finalizePakkaBill(approvedDisc){
     mv: 1,
     no: ++D.seq.bill,
     kot: ++D.seq.kot,
-    date: today(),
+    date: billDateOn() ? BILLDATE.date : today(),
     time: nowTime(),
+    // Bill for another day (Manager): marked, with who allowed it and why (Audit Log too)
+    ...(billDateOn() ? {dateChanged: {from: today(), by: BILLDATE.by, why: BILLDATE.why, at: Date.now()}} : {}),
     channel: B.channel || 'Dine-In',
     orderId: B.orderId || '',
     table: tbl,
@@ -22072,7 +22115,7 @@ function scrSettings(){
         </div>
         <button class="btn ok" onclick="waTab='connect';go('wa-reports')">📱 Open WhatsApp Scanner & Connect QR</button>
       </div>
-    </div>` + f('owner','Owner WhatsApp Number (for Daily Reports)','tel')}
+    </div>` + f('owner','Owner WhatsApp Number (for Daily Reports)','tel') + f('futureBillDays','Future-dated bills allowed (days ahead, 0 = off)','number')}
       ${f('caName','CA / Lawyer Name')}
       ${f('caWa','CA / Lawyer WhatsApp Number (Monthly Report)','tel')}
       ${f('footer','Bill Footer Greeting')}
@@ -23705,6 +23748,7 @@ function saveSettings(){
   ['name','address','phone','email','gstin','sac','owner','footer','zomatoId','swiggyId','orderWa','menuUrl','review','upi','fssai','gstScheme','caName','caWa','waWebhookSecret','gupshupApiKey','gupshupAppName','gupshupSource'].forEach(k => {
     if($('#st_'+k)) D.settings[k] = $('#st_'+k).value.trim();
   });
+  if($('#st_futureBillDays')) D.settings.futureBillDays = Math.max(0, Math.min(30, Math.round(+$('#st_futureBillDays').value || 0)));
   ['ptsPer100','ptValue','minRedeem','kotLate','maxDiscPct'].forEach(k => {
     if($('#st_'+k)) D.settings[k] = +$('#st_'+k).value || 0;
   });

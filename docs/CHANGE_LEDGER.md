@@ -612,3 +612,9 @@
 - **Files:** `app_main.py` (`ACTIVITY`, `mark_activity`, `pace`, `PACE_HOOKS`, Cloud Sync wait, relay wait, inbound pace, `busy=1` from the counter screen), `hotel_erp.html` (`qrBusy`, `qrPace`, `SRV.lastSave`), `cloud/src/worker.js` (BUG-0045), new `tests/smart_qr_pace_e2e.cjs`, CI.
 - **Tests:** `smart_qr_pace_e2e` all pass on JSON and SQLite: busy 24 / 54 requests a minute, idle 5 / 9, an order while idle arrives (≤ 30 s), busy again at once, a busy order shows in 1–2 s. Before: 13,000–14,000 a minute.
 
+### CHG-0061: Bill for Another Day (Manager)
+- **Date:** 2026-12-02 · **Asked by:** owner ("billing ki date change ho jaye, aage peeche ka bhi bana paye")
+- **How it works:** Billing Desk → the date next to "Next Bill No" → choose the date and a reason → Manager (a cashier is asked for the Manager PIN). The bills of the next 30 minutes get that date (several missed bills in one go) until "Back to today"; the chip stays red meanwhile. Each such bill carries `dateChanged` {from, by, why, at}; the Audit Log has "Bill Date Changed". Back: up to 30 days. Forward: off; Settings → "Future-dated bills allowed (days ahead)" up to 30 (GST: the bill date is the day of the sale, so it stays off unless the owner turns it on). Bill numbers keep running (no gaps, no reuse).
+- **Files:** `hotel_erp.html` (`billDateRange`, `billDateOk`, `BILLDATE`, `pickBillDate`, `setBillDate`, `finalizePakkaBill`, Settings field), new `tests/bill_date_e2e.cjs`, CI.
+- **Tests:** `bill_date_e2e` all pass on JSON and SQLite (dates saved on the counter, Day Book of that day, limits, cashier PIN).
+
