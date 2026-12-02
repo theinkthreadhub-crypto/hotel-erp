@@ -8155,6 +8155,7 @@ function finishLogin(){
 function logoutStaff(){
   if(!confirm('Log out current staff member? (Hotel session remains active)')) return;
   ssdsClearQrAlert();ssdsQrConfig=null;QR_SEEN.clear();
+  resetWebPrint();
   audit('Staff Logout', activeUser ? activeUser.name : '');
   activeUser = null;
   SRV.token = '';
@@ -8173,6 +8174,7 @@ function logoutHotel(){
 function switchHotel(){
   if(!confirm('Switch or reconfigure hotel? This will log out current hotel.')) return;
   ssdsClearQrAlert();ssdsQrConfig=null;QR_SEEN.clear();
+  resetWebPrint();
   audit('Switch Hotel', activeUser ? activeUser.name : '');
   activeUser = null;
   SRV.token = '';
@@ -9251,7 +9253,7 @@ function pushKot(t){
   // Keep only the last 7 days of kitchen tickets
   const cutoff = addDays(today(), -7);
   D.kots = D.kots.filter(x => x.date >= cutoff);
-  if(D.settings.autoKot && directPrint()) setTimeout(() => directKot({kot: k.no, date: k.date, time: k.time, table: k.table, items: k.items, note: k.note, token: k.token, by: k.by}), 0);
+  if(printerSettings().autoKot && directPrint()) setTimeout(() => directKot({kot: k.no, date: k.date, time: k.time, table: k.table, items: k.items, note: k.note, token: k.token, by: k.by}), 0);
   notifyNewKot(k);
   drawSide();
   return k;
@@ -13101,8 +13103,8 @@ function finalizePakkaBill(approvedDisc){
 function billDone(bill, st, tbl){
   waAutoSend(bill);
 
-  if(st.afterBill === 'none' || st.afterBill === 'print'){
-    if(st.afterBill === 'print') printBill(bill.id, 'bill');
+  if(printerSettings().afterBill === 'none' || printerSettings().afterBill === 'print'){
+    if(printerSettings().afterBill === 'print') printBill(bill.id, 'bill');
     toast(`Bill #${bill.no} recorded — ${money(bill.total)}${bill.waReceiptConsent && st.waReceiptMode === 'auto' ? ' · WhatsApp pending cloud sync' : ''}`);
     return;
   }
@@ -13250,24 +13252,41 @@ const getBill = id => D.bills.find(b => b.id === id);
 // Desktop App only: receipts are built as ESC/POS bytes and sent to /api/print, which
 // writes them to the Windows printer as a RAW job. Browser mode keeps the print dialog.
 // Website print agent is paired per browser session; desktop transport stays unchanged.
-let webPrintKey = '', webPrintReady = false;
+let webPrintKey = '', webPrintReady = false, webPrintHotel = '', webPrintConfig = {}, webPrintLastJob = '';
+function resetWebPrint(){webPrintKey='';webPrintReady=false;webPrintHotel='';webPrintConfig={};webPrintLastJob='';}
+function webPrintPaired(){return !!(activeUser && webPrintReady && webPrintHotel === String(SRV.hotel || ''));}
+function printerSettings(){
+  return SRV.cloud ? {...D.settings,printMode:'dialog',billPrinter:'',kotPrinter:'',catPrinters:{},autoKot:false,drawerKick:false,afterBill:'ask',...webPrintConfig} : D.settings;
+}
+function webPrintConfigKey(){return SRV.hotel ? 'horeca-print-device-v1:'+String(SRV.hotel) : '';}
+async function checkWebPrintJob(){
+  if(!webPrintPaired() || !webPrintLastJob) return toast('No recent local print job to check');
+  try{
+    const r=await webPrintRequest('/jobs/'+encodeURIComponent(webPrintLastJob));
+    const j=await r.json();
+    toast(j.state==='submitted'?'Submitted to Windows spooler; check paper output':j.state==='uncertain'?'Uncertain output: inspect Windows queue before reprinting':'No matching local record; inspect Windows queue before retrying');
+  }catch(e){toast('Agent unavailable; check Windows queue before reprinting');}
+}
 async function webPrintRequest(path, options = {}){
   const response = await fetch('http://127.0.0.1:18765'+path, {...options, headers:{'Authorization':'Bearer '+webPrintKey, ...(options.body?{'Content-Type':'application/json'}:{})}, signal:AbortSignal.timeout(20000),cache:'no-store'});
   return response;
 }
 async function pairWebPrinter(){
   const key = prompt('Enter the pairing key displayed by HoReCa One Print Agent');
-  if(!key) return;
+  if(!key || !activeUser) return;
+  resetWebPrint();
   webPrintKey=key.trim();
+  webPrintHotel=String(SRV.hotel || '');
   try{
     const r=await webPrintRequest('/printers');
     if(!r.ok) throw Error('Pairing rejected');
     webPrintReady=true;
+    try{const k=webPrintConfigKey();webPrintConfig=k?JSON.parse(localStorage.getItem(k)||'{}'):{};}catch(e){webPrintConfig={};}
     await drawPrintCard();
   }catch(e){webPrintKey='';webPrintReady=false;toast('Print Agent not connected. Start agent and allow local network access.');}
 }
-const directPrint = () => SRV.on && (!SRV.cloud || webPrintReady) && D.settings.printMode === 'direct';
-const printCols = () => (+D.settings.width === 58 ? 32 : 48);
+const directPrint = () => SRV.on && (!SRV.cloud || webPrintPaired()) && printerSettings().printMode === 'direct';
+const printCols = () => (+printerSettings().width === 58 ? 32 : 48);
 const asciiSafe = t => String(t ?? '').replace(/₹/g, 'Rs.').replace(/[×✕]/g, 'x').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\n]/g, '?');
 
 class EscPos {
@@ -13432,7 +13451,7 @@ class RasterPos {
 }
 
 // Graphic mode by default: prints Hindi / any script and the ₹ sign
-const newPos = () => D.settings.printGraphic === false ? new EscPos() : new RasterPos();
+const newPos = () => printerSettings().printGraphic === false ? new EscPos() : new RasterPos();
 
 function escHead(e){
   const st = D.settings;
@@ -13474,7 +13493,7 @@ function escBill(b){
   if(D.settings.review) e.center('Please rate us on Google - thank you!');
   e.wrap(D.settings.footer || '', e.cols).forEach(l => e.center(l));
   e.center('Powered by Aghanya Devanya Enterprises');
-  if(D.settings.drawerKick && paidBy(b, 'Cash') > 0 && (b.prints || 0) <= 1) e.drawer();
+  if(printerSettings().drawerKick && paidBy(b, 'Cash') > 0 && (b.prints || 0) <= 1) e.drawer();
   return e.cut().bytes();
 }
 
@@ -13523,21 +13542,24 @@ async function sendToPrinter(printer, bytes){
   printJobs++;
   printStatus('busy', `Printing on ${printer}…`);
   let err = '';
+  const jobId = SRV.cloud ? crypto.randomUUID() : '';
+  if(SRV.cloud) webPrintLastJob=jobId;
   try{
-    const r = SRV.cloud ? await webPrintRequest('/print',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),printer,data:btoa(bin)})}) : await srvFetch('/api/print', {method: 'POST', body: JSON.stringify({printer, data: btoa(bin)})});
+    if(SRV.cloud && !webPrintPaired()) throw Error('Agent not paired');
+    const r = SRV.cloud ? await webPrintRequest('/print',{method:'POST',body:JSON.stringify({id:jobId,printer,data:btoa(bin)})}) : await srvFetch('/api/print', {method: 'POST', body: JSON.stringify({printer, data: btoa(bin)})});
     if(!r.ok){ const j = await r.json().catch(() => ({})); err = 'Print failed: ' + (j.error || r.status); }
-  }catch(e){ err = 'Print failed: no connection to the Main Counter'; }
+  }catch(e){ err = SRV.cloud ? 'Print outcome unknown. Check Windows queue before reprinting.' : 'Print failed: no connection to the Main Counter'; }
   printJobs--;
   if(err){ printStatus('err', err); logError(err, 'Printer: ' + printer, 'Direct print (ESC/POS) job'); }
-  else if(!printJobs) printStatus('ok', 'Printed');
+  else if(!printJobs) printStatus('ok', SRV.cloud ? 'Submitted to Windows print queue' : 'Printed');
   return !err;
 }
 
 // Split KOT items by kitchen section (category → printer); everything else goes to the main KOT printer
 function kotPrinterFor(item){
   const m = D.menu.find(x => x.id === item.mid) || D.menu.find(x => x.name === item.name);
-  const map = D.settings.catPrinters || {};
-  return (m && map[m.cat]) || D.settings.kotPrinter || D.settings.billPrinter || '';
+  const map = printerSettings().catPrinters || {};
+  return (m && map[m.cat]) || printerSettings().kotPrinter || printerSettings().billPrinter || '';
 }
 
 async function directKot(k){
@@ -13548,7 +13570,7 @@ async function directKot(k){
 }
 
 async function testPrint(which){
-  const p = which === 'kot' ? D.settings.kotPrinter : D.settings.billPrinter;
+  const p = which === 'kot' ? printerSettings().kotPrinter : printerSettings().billPrinter;
   const e = newPos();
   e.center('SETU TEST PRINT', true).hr().line('Printer: ' + p).line(`Paper: ${D.settings.width || 80} mm · ${e instanceof RasterPos ? 'Graphic' : 'Text'} mode`).line('1234567890'.repeat(5).slice(0, e.cols)).lr('Hindi: दाल फ्राई', e.cur + '70.00').hr().center('If this prints clearly, the setup is correct');
   if(await sendToPrinter(p, e.cut().bytes())) toast('Test print sent to ' + p);
@@ -13669,7 +13691,7 @@ function printBill(id, what){
   }
   if(directPrint()){
     (async () => {
-      if(what !== 'kot') await sendToPrinter(D.settings.billPrinter, escBill(b));
+      if(what !== 'kot') await sendToPrinter(printerSettings().billPrinter, escBill(b));
       if(what !== 'bill') await directKot({kot: b.kot, date: b.date, time: b.time, table: b.table, items: b.items, note: b.note, token: b.token, by: b.by});
     })();
     return;
@@ -13683,7 +13705,7 @@ function printKacchaDoc(tbl){
     return;
   }
   if(!printOnce('kaccha:' + (k.table || '') + ':' + JSON.stringify(k.cart).length)) return;
-  if(directPrint()){ sendToPrinter(D.settings.billPrinter, escKaccha(k)); return; }
+  if(directPrint()){ sendToPrinter(printerSettings().billPrinter, escKaccha(k)); return; }
   printDoc([kacchaHTML(k)]);
 }
 function printKacchaKOT(tbl){
@@ -22434,8 +22456,8 @@ function scrSettings(){
 async function drawPrintCard(){
   const el = $('#print-card');
   if(!el) return;
-  const st = D.settings, headT = '<h3 style="margin-top:0">Printer Setup (Direct Print, no popup)</h3>';
-  if(SRV.cloud && !webPrintReady){
+  const st = printerSettings(), headT = '<h3 style="margin-top:0">Printer Setup (Direct Print, no popup)</h3>';
+  if(SRV.cloud && !webPrintPaired()){
     el.innerHTML = headT + '<p class="muted">Start HoReCa One Print Agent on this Windows PC, then pair to detect printers. Browser printing remains available until paired.</p><button class="btn g" onclick="pairWebPrinter()">Pair Print Agent</button>';
     return;
   }
@@ -22444,10 +22466,10 @@ async function drawPrintCard(){
     return;
   }
   let printers = [], def = '';
-  try{ const response = SRV.cloud ? await webPrintRequest('/printers') : await srvFetch('/api/printers'); if(!response.ok) throw Error('Printer detection failed'); const j = await response.json(); printers = j.printers || []; def = j.default || ''; }catch(e){}
+  try{ const response = SRV.cloud ? await webPrintRequest('/printers') : await srvFetch('/api/printers'); if(!response.ok) throw Error('Printer detection failed'); const j = await response.json(); printers = j.printers || []; def = j.default || ''; }catch(e){if(SRV.cloud){el.innerHTML=headT+'<p>Print Agent unavailable. Start it and reconnect.</p><button class="btn g" onclick="pairWebPrinter()">Reconnect</button><button class="btn g" onclick="checkWebPrintJob()">Check last job</button>';return;}}
   const opt = sel => '<option value="">— Choose —</option>' + printers.map(p => `<option ${p === sel ? 'selected' : ''}>${esc(p)}</option>`).join('');
   const cats = [...new Set(D.menu.map(m => m.cat))];
-  el.innerHTML = headT + `
+  el.innerHTML = headT + (SRV.cloud?'<p>Local Print Agent connected · settings for this browser and hotel</p><div class="btns"><button class="btn g" onclick="drawPrintCard()">Refresh printers</button><button class="btn g" onclick="checkWebPrintJob()">Check last job</button><button class="btn g" onclick="resetWebPrint();drawPrintCard()">Disconnect</button></div>':'') + `
     <div class="grid">
       <div><label>Print Tarika</label><select id="pr_mode">
         <option value="dialog" ${st.printMode !== 'direct' ? 'selected' : ''}>With print dialog (any printer)</option>
@@ -22495,7 +22517,8 @@ async function drawPrintCard(){
 }
 
 function savePrintSettings(silent){
-  const st = D.settings;
+  if(SRV.cloud && !webPrintPaired())return;
+  const st = SRV.cloud ? {} : D.settings;
   st.printMode = $('#pr_mode').value;
   st.billPrinter = $('#pr_bill').value;
   st.kotPrinter = $('#pr_kot').value;
@@ -22507,10 +22530,11 @@ function savePrintSettings(silent){
   st.printGraphic = $('#pr_graphic').value === '1';
   st.afterBill = $('#pr_after').value;
   if(st.width === 58){ st.billPaper = 'thermal'; st.kotPaper = 'thermal'; }
-  const cats = [...new Set(D.menu.map(m => m.cat))];
+  const cats = [...new Set(D.menu.map(m => m.cat))].filter(c => !/^MENU\d+$/i.test(c) && !c.toLowerCase().includes('dummy'));
   st.catPrinters = {};
   document.querySelectorAll('#print-card [data-cat]').forEach(sel => { if(sel.value) st.catPrinters[cats[+sel.dataset.cat]] = sel.value; });
-  save();
+  if(SRV.cloud){webPrintConfig=st;try{const k=webPrintConfigKey();if(k)localStorage.setItem(k,JSON.stringify(st));}catch(e){}}
+  else save();
   if(!silent) toast('Printer settings saved');
 }
 
