@@ -5215,6 +5215,54 @@ html[data-theme="horeca_light"] #side .side-footer-toggle{background:transparent
 #login-screen .login-split-hero .login-feature-item b{color:#fff!important}
 </style>
 <!-- SSDS_REFERENCE_END -->
+<style id="original-lab-dashboard-style">
+#original-dashboard{--ink:#20262e;--muted:#697481;--line:#dce1e6;--paper:#fff;--bg:#f3f5f7;--accent:#ad4712;--orange:#ff9858;--green:#21834c;--red:#b84242;--blue:#2872c6;--gold:#c58a28;color:var(--ink);font:14px/1.45 'Segoe UI',system-ui,Arial,sans-serif}
+#original-dashboard .muted{color:var(--muted)}
+#original-dashboard .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+#original-dashboard .eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+#original-dashboard .head p{margin-top:6px;color:var(--muted)}
+#original-dashboard .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#original-dashboard .card{border:1px solid var(--line);border-radius:6px;background:white;min-width:0}
+#original-dashboard .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#original-dashboard .body{padding:16px}
+#original-dashboard .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#original-dashboard .metric{background:#fff;border:1px solid var(--line);border-radius:5px;padding:16px}
+#original-dashboard .metric small{display:block;font-size:12px}
+#original-dashboard .metric strong{display:block;font-size:25px;letter-spacing:-.7px;margin:6px 0;font-variant-numeric:tabular-nums}
+#original-dashboard .metric .sub{font-size:11px;color:var(--muted)}
+#original-dashboard .split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(270px,1fr);gap:15px;align-items:start}
+#original-dashboard .stack{display:grid;gap:15px}
+#original-dashboard .pill{display:inline-flex;align-items:center;gap:6px;border-radius:4px;font-size:11px;padding:4px 7px;background:#eef1f4;color:#58636f;white-space:nowrap}
+#original-dashboard .pill:before{content:'';width:6px;height:6px;border-radius:100%;background:currentColor}
+#original-dashboard .good{background:#e5f3e9;color:#21834c}
+#original-dashboard .warn{background:#fbf0d9;color:#956614}
+#original-dashboard .bad{background:#fae8e8;color:#b84242}
+#original-dashboard .blue{background:#e7f0fa;color:#2872c6}
+#original-dashboard .tablewrap{overflow:auto}
+#original-dashboard .empty{text-align:center;color:var(--muted);padding:30px}
+#original-dashboard .line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #e9edf0}
+#original-dashboard .line:last-child{border:0}
+#original-dashboard .bargraph{display:flex;align-items:end;gap:12px;height:170px;border-bottom:1px solid var(--line);padding:10px 4px 0}
+#original-dashboard .bargraph div{flex:1;background:#bd6b40;border-radius:4px 4px 0 0;position:relative;min-height:3px}
+#original-dashboard .bargraph small{position:absolute;bottom:-22px;left:0;font-size:10px}
+#original-dashboard .quick{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+#original-dashboard .quick button{text-align:left;padding:14px}
+#original-dashboard .money{font-variant-numeric:tabular-nums}
+#original-dashboard .right{text-align:right}
+#original-dashboard h1,#original-dashboard h2,#original-dashboard h3,#original-dashboard p{margin:0}
+#original-dashboard h1{font-size:26px;letter-spacing:-.8px;line-height:1.2}
+#original-dashboard h2{font-size:16px}
+#original-dashboard h3{font-size:14px}
+#original-dashboard small{color:var(--muted)}
+#original-dashboard button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:9px 13px;font:600 14px/1.45 'Segoe UI',system-ui,Arial,sans-serif}
+#original-dashboard button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+#original-dashboard button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#original-dashboard table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
+#original-dashboard td,#original-dashboard th{padding:12px 14px;border-bottom:1px solid #e9edf0}
+#original-dashboard th{background:#f6f7f9;color:var(--muted);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.3px}
+@media(max-width:1050px){#original-dashboard .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#original-dashboard .split{grid-template-columns:1fr}#original-dashboard .metric{padding:12px}#original-dashboard .metric strong{font-size:20px}#original-dashboard .head{margin-bottom:15px}#original-dashboard h1{font-size:23px}}
+</style>
 </head>
 <body>
 
@@ -12206,8 +12254,26 @@ function scrGateway(){
   if(SRV.cloud && activeUser && ['admin', 'manager', 'owner'].includes(activeUser.role) && !window.cloudSyncStatus){
     checkCloudSyncStatus().catch(()=>{});
   }
-  main.innerHTML = dashModern();
+  main.innerHTML = originalDashboardView();
 }
+// Original V0.8 lab dashboard structure; production read helpers and existing actions only.
+function originalDashboardView(){
+  const s=summary(today()), running=Object.keys(D.kaccha||{}).length;
+  const permitted=id=>screenOn(id) && (isManager() || (!CASHIER_BLOCK.includes(id) && (!userPerms().length || userPerms().includes(id)))) && (activeUser.access!=='captain'||CAPTAIN_ALLOW.includes(id));
+  const button=(label,route,primary=false)=>permitted(route)?'<button type="button" class="'+(primary?'primary':'')+'" onclick="go(\''+route+'\')">'+esc(label)+'</button>':'';
+  const card=(title,body,wrap=true)=>'<section class="card"><div class="cardhead"><h2>'+esc(title)+'</h2></div>'+(wrap?'<div class="body">'+body+'</div>':body)+'</section>';
+  const rows=[['Today’s sales',money(s.sales),'Current business date'],['Completed bills',String(s.bills.length),'Today'],['Menu items',String((D.menu||[]).length),'Product catalogue'],['Running orders',String(running),'Awaiting settlement']];
+  const days=Array.from({length:7},(_,i)=>{const date=addDays(today(),i-6);return {date,amount:Math.max(0,+summary(date).sales||0)}});
+  const max=Math.max(1,...days.map(x=>x.amount));
+  const chart='<div class="bargraph">'+days.map(x=>'<div title="'+esc(x.date+' · '+money(x.amount))+'" style="height:'+Math.max(3,x.amount/max*100)+'%"><small>'+esc(new Date(x.date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'}))+'</small></div>').join('')+'</div><div style="height:24px"></div><small>Recorded sales · last seven days</small>';
+  const bills=s.bills.slice(-6).reverse();
+  const recent='<div class="tablewrap"><table><thead><tr><th>Bill</th><th>Channel</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+bills.map(b=>'<tr><td>'+esc(String(b.no))+'</td><td>'+esc(b.channel||'')+'</td><td>'+esc(money(b.total))+'</td><td><span class="pill '+(b.cancelled?'bad':'good')+'">'+(b.cancelled?'Cancelled':'Recorded')+'</span></td></tr>').join('')+(!bills.length?'<tr><td colspan="4" class="empty">No bills today</td></tr>':'')+'</tbody></table></div>';
+  const quick=[['Table plan','bill'],['Billing desk','bill'],['Purchase stock','purchase'],['Reports','analytics'],['Cash counter','cash'],['Bill history','bills']].filter(x=>permitted(x[1])).map(x=>x[0]==='Table plan'?'<button type="button" onclick="ssdsDashboardTablePlan()">Table plan</button>':button(x[0],x[1])).join('');
+  const activity='<div class="quick">'+button('Audit log','audit')+button('Running orders','bill')+button('Kitchen display','kitchen')+'</div>';
+  const warning=SRV.cloud&&window.cloudSyncStatus&&window.cloudSyncStatus.warning?'<p style="padding:12px;border:1px solid #b84242;color:#b84242">'+esc(window.cloudSyncStatus.warning)+'</p>':'';
+  return '<div id="original-dashboard">'+warning+'<div class="head"><div><div class="eyebrow">Overview</div><h1>Business overview</h1><p>Your operations, revenue and daily priorities in one workspace.</p></div><div class="actions">'+button('New bill','bill',true)+'<button type="button" onclick="main.innerHTML=dashModern()">Detailed dashboard</button></div></div><div class="metrics">'+rows.map(x=>'<div class="metric"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span class="sub">'+esc(x[2])+'</span></div>').join('')+'</div><div class="split"><div class="stack">'+card('Sales activity',chart)+card('Recent bills',recent,false)+'</div><div class="stack">'+card('Quick actions','<div class="quick">'+quick+'</div>')+card('Recent activity',activity)+'</div></div></div>';
+}
+
 
 /* ================= DASHBOARD SETUP (owner chooses what the Gateway shows) ================= */
 // Saved per hotel in settings.dashHide (hidden sections) and settings.dashTiles (launchpad tiles;
