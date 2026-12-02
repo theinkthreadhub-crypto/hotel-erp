@@ -490,7 +490,7 @@ async function api(path, body, again){
     return api(path, body, true);
   }
   if(r.status === 401) throw new Error(j.error === 'otp' || /authenticator/i.test(j.error || '') ? (j.error === 'otp' ? 'Authenticator code needed' : j.error) : 'Invalid Admin Key');
-  if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  if(!r.ok){ const err = new Error(j.error || ('HTTP ' + r.status)); err.code = j.code || ''; err.data = j; throw err; }
   return j;
 }
 // Errors show in the page: the phone app has no native alert()
@@ -834,9 +834,9 @@ const delCode = run(async code => {
 });
 const setSuspend = run(async (code, on) => adminUpdate(code, {status: on ? 'suspended' : 'active'}, on ? 'Suspended' : 'Account active again'));
 const pwAsk = run(async code => {
-  const v = await ask('New owner password', `<p class="muted" style="margin-top:0">Owner forgot the password? Type a new one. It works on the phone app at once and on the counter PC after the next sync (it is also the Manager PIN).</p><input id="pw" maxlength="40" placeholder="At least 6 characters" autocomplete="off">`, 'Set');
+  const v = await ask('New owner password', `<p class="muted" style="margin-top:0">Owner forgot the password? Type a new one. It works on the phone app at once and on the counter PC after the next sync (it is also the Manager PIN).</p><input id="pw" maxlength="40" placeholder="At least 4 characters" autocomplete="off">`, 'Set');
   if(!v) return;
-  if(v.pw.trim().length < 6) return toast('Password: at least 6 characters', true);
+  if(v.pw.trim().length < 4) return toast('Password: at least 4 characters', true);
   await adminUpdate(code, {ownerPassword: v.pw.trim()}, 'Temporary password: ' + v.pw.trim() + ' (tell the owner; they change it at the next sign-in)');
 });
 function noticeBox(code){
@@ -1288,14 +1288,16 @@ function drawAdd(){
       <div class="offonly"><label>Licence</label><select name="licPlan"><option value="1y">1 Year</option><option value="6m">6 Months</option><option value="3m">3 Months</option><option value="1m">1 Month</option><option value="life">Lifetime</option></select></div>
       <div><label>Hotel / Restaurant name *</label><input name="name" required></div>
       <div><label>Owner name *</label><input name="owner" required></div>
-      <div><label>Mobile (10 digit) *</label><input name="phone" required pattern="[0-9]{10}" inputmode="numeric"></div>
-      <div><label>Email</label><input name="email" type="email"></div>
+      <div><label>Mobile (10 digit) *</label><input name="phone" id="a_phone" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" title="10-digit mobile number"><small class="muted">The owner can sign in with this number. One number = one hotel.</small></div>
+      <div><label>Gmail / Email (optional)</label><input name="email" type="email"></div>
       <div><label>GSTIN (optional)</label><input name="gstin" maxlength="15" style="text-transform:uppercase"></div>
       <div><label>Business Type (Template)</label><select name="businessType" id="a_type">${tpl}</select></div>
       <div><label>Plan</label><select name="tier" id="a_tier">${tiers}</select></div>
       <div class="ononly"><label>Days</label><input name="days" type="number" min="1" max="3650" value="${META.trialDays}"></div>
       <div class="ononly"><label>Payment</label><select name="paid"><option value="">Free trial</option><option value="1">Paid (cash / UPI received)</option></select></div>
-      <div class="ononly"><label>Temporary password (leave empty to generate one)</label><input name="password" minlength="6" maxlength="40" autocomplete="off" placeholder="Generated automatically"></div>
+      <div class="ononly"><label>Password (at least 4 characters; leave empty to generate one)</label><input name="password" id="a_pw" minlength="4" maxlength="40" autocomplete="off" placeholder="Generated automatically"></div>
+      <div class="ononly" style="grid-column:1/-1"><label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" name="mustChange" id="a_must" checked style="width:20px;height:20px;min-height:0"> Client sets own password at first sign-in</label>
+        <small class="muted" id="a_must_help"></small></div>
     </div><div class="row" style="margin-top:12px"><button>Create Hotel</button><span id="ares"></span></div></form></div>`;
   $('#a_type').onchange = () => $('#a_tier').value = META.templates[$('#a_type').value].tier;
   $('#a_type').onchange();
@@ -1307,6 +1309,11 @@ function drawAdd(){
     $('#a_iid').required = off; };
   $('#a_mode').onchange = setMode;
   setMode();
+  const mustHelp = () => $('#a_must_help').textContent = $('#a_must').checked
+    ? 'ON: the password above is temporary; the owner chooses a new one at the first sign-in.'
+    : 'OFF: the owner keeps the password above (no change asked at sign-in).';
+  $('#a_must').onchange = mustHelp; mustHelp();
+  $('#a_phone').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); };
   const idemKey = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);   // one hotel per opened form
   let sending = false;
   $('#af').onsubmit = run(async e => {
@@ -1317,6 +1324,9 @@ function drawAdd(){
     if(btn){ btn.disabled = true; btn.textContent = 'Creating…'; }
     const f = Object.fromEntries(new FormData(e.target));
     f.paid = !!f.paid;
+    f.mustChange = !!$('#a_must').checked;
+    f.checkPhone = true;                                    // the server warns when this mobile already has a hotel
+    f.phone = String(f.phone || '').replace(/\D/g, '');
     f.idemKey = idemKey;
     const offline = f.mode === 'offline'; delete f.mode;
     if(offline){ f.offline = true; f.installId = (f.installId || '').trim().toUpperCase(); delete f.days; delete f.paid; delete f.password; }
@@ -1324,7 +1334,16 @@ function drawAdd(){
     const gstin = (f.gstin || '').trim(); delete f.gstin;
     $('#ares').innerHTML = '<span class="muted">Creating…</span>';
     let j;
-    try{ j = await api('/api/admin/create', f); }catch(err){
+    try{
+      try{ j = await api('/api/admin/create', f); }catch(err){
+        if(err.code !== 'PHONE_IN_USE') throw err;
+        // Same mobile already has a hotel: create a second hotel for it only when the vendor confirms
+        const list = ((err.data || {}).hotels || []).map(h => `<li><b>${esc(h.name)}</b> · <code>${esc(h.code)}</code></li>`).join('');
+        const ok = await ask('Mobile number already used', `<p class="muted" style="margin-top:0">Mobile <b>${esc(f.phone)}</b> is already registered for:</p><ul>${list}</ul><p class="muted">Create one more hotel on the same number (same owner, second outlet)? At sign-in with this number the owner will choose the hotel.</p>`, 'Create anyway');
+        if(!ok) throw new Error('Not created: mobile number already in use');
+        j = await api('/api/admin/create', {...f, allowDuplicatePhone: true});
+      }
+    }catch(err){
       sending = false;
       if(btn){ btn.disabled = false; btn.textContent = 'Create Hotel'; }
       $('#ares').innerHTML = `<span class="err">${esc(err.message)}</span>`; throw err;
@@ -1337,7 +1356,7 @@ function drawAdd(){
         <div class="row"><button onclick="hotelSheet('${esc(j.code)}')">Open Hotel</button><button class="g" onclick="show('add')">Create Another</button></div></div>`;
       return;
     }
-    loginCard({name: f.name, code: j.code, username: j.username || 'owner', password: j.ownerPassword || f.password, syncKey: j.syncKey});
+    loginCard({name: f.name, code: j.code, phone: f.phone, username: j.username || 'owner', password: j.ownerPassword || f.password, syncKey: j.syncKey, mustChange: j.mustChange !== false});
   });
 }
 
@@ -1346,18 +1365,20 @@ const PUBLIC = 'https://hotel.setupro.in';
 const HELPLINE = '+91 91941 15127';   // HoReCa One helpline (call and WhatsApp)
 // Login Card: what the vendor gives the owner. The password is shown here once (only its hash is stored).
 function loginText(c){
-  return `HoReCa One — ${c.name}\n\nHotel ID: ${c.code}\nUsername: ${c.username}\nTemporary password: ${c.password}\n\n` +
+  const must = c.mustChange !== false;
+  return `HoReCa One — ${c.name}\n\nHotel ID: ${c.code}\n${c.phone ? `Or sign in with mobile: ${c.phone}\n` : ''}Username: ${c.username}\n${must ? 'Temporary password' : 'Password'}: ${c.password}\n\n` +
     `Sign in on the website: ${PUBLIC}\nOr install on the counter PC: ${PUBLIC}/download/Setu-POS-Setup.exe\n\n` +
-    `At the first sign-in you will choose your own password. Keep it private.\n\nHelpline (call / WhatsApp): ${HELPLINE}`;
+    `${must ? 'At the first sign-in you will choose your own password. ' : ''}Keep it private.\n\nHelpline (call / WhatsApp): ${HELPLINE}`;
 }
 function loginCard(c){
   $('#main').innerHTML = `<div class="card"><h2 class="ok">Login Card: ${esc(c.name)}</h2>
-    <p class="muted" style="margin-top:-4px">The temporary password is shown only now. Send it to the owner, then close this page.</p>
+    <p class="muted" style="margin-top:-4px">The password is shown only now. Send it to the owner, then close this page.</p>
     <div class="card" style="background:var(--soft)" id="logincard">
       <div class="row" style="justify-content:space-between"><span class="muted">Hotel ID</span><code style="font-size:18px" id="lc_code">${esc(c.code)}</code></div>
+      ${c.phone ? `<div class="row" style="justify-content:space-between"><span class="muted">Or mobile</span><code style="font-size:16px" id="lc_phone">${esc(c.phone)}</code></div>` : ''}
       <div class="row" style="justify-content:space-between"><span class="muted">Username</span><code style="font-size:16px">${esc(c.username)}</code></div>
-      <div class="row" style="justify-content:space-between"><span class="muted">Temporary password</span><code style="font-size:18px" id="lc_pw">${esc(c.password)}</code></div>
-      <p class="muted" style="margin:8px 0 0;font-size:12px">Website: ${esc(PUBLIC)} · Counter PC: ${esc(PUBLIC)}/download/Setu-POS-Setup.exe<br>The owner chooses a new password at the first sign-in.<br>Helpline: ${esc(HELPLINE)}</p>
+      <div class="row" style="justify-content:space-between"><span class="muted">${c.mustChange !== false ? 'Temporary password' : 'Password'}</span><code style="font-size:18px" id="lc_pw">${esc(c.password)}</code></div>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">Website: ${esc(PUBLIC)} · Counter PC: ${esc(PUBLIC)}/download/Setu-POS-Setup.exe<br>${c.mustChange !== false ? 'The owner chooses a new password at the first sign-in.' : 'The owner keeps this password.'}<br>Helpline: ${esc(HELPLINE)}</p>
     </div>
     <div class="row" style="margin-bottom:8px"><button class="okb" onclick="shareText(LOGIN_TXT)">WhatsApp / Share</button><button class="g" onclick="copyText(LOGIN_TXT, 'Login Card')">Copy</button><button class="g" onclick="printLoginCard()">Print</button></div>
     ${c.syncKey ? `<details class="muted" style="font-size:12px;margin-bottom:10px"><summary>If a computer is linked by hand later (Counter PC Sync Key)</summary><code>${esc(c.syncKey)}</code> (will not be shown again)</details>` : ''}
@@ -1465,7 +1486,7 @@ function tabOverview(){
     <p class="muted" style="margin-top:-4px">Owner forgot the password? Make a temporary one (or type one). The owner signs in with it and must choose a new password at once. It also becomes the Manager PIN on the counter PC after its next sync.</p>
     <div class="row" style="margin-bottom:6px">Status: ${h.mustChange ? '<span class="tag warn">Temporary password: owner has not signed in yet</span>' : '<span class="tag ok">Owner uses their own password</span>'}</div>
     <div class="row"><button onclick="ownerPwReset()">Reset: make a temporary password</button>
-      <input id="o_pw2" placeholder="Or type one (6+ characters)" maxlength="40" style="min-width:200px" autocomplete="off">
+      <input id="o_pw2" placeholder="Or type one (4+ characters)" maxlength="40" style="min-width:200px" autocomplete="off">
       <button class="g" onclick="ownerPw2()">Set</button></div>
     <h3>Counter PC Connection</h3>
     <div class="row">Hotel Code: <code style="font-size:14px">${esc(h.code)}</code>
@@ -1664,7 +1685,7 @@ const setSyncKey = run(async () => {
 const ownerPw2 = run(async () => {
   const pw = $('#o_pw2').value.trim();
   if(!pw) return;
-  if(pw.length < 6) return toast('Password: at least 6 characters', true);
+  if(pw.length < 4) return toast('Password: at least 4 characters', true);
   if(!await ask('Temporary password for ' + esc(CUR.name) + '?', '<p class="muted" style="margin-top:0">The owner must choose a new password at the next sign-in.</p>', 'Set')) return;
   CUR = await api('/api/admin/hotel', {code: CUR.code, update: {ownerPassword: pw}});
   showResetCard(pw);

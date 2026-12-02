@@ -123,6 +123,8 @@ jobs:
         run: node tests/bill_date_e2e.cjs
       - name: One sign-in screen (Hotel ID + password / PIN), offline setup joins the same Hotel ID, owner sign-in keeps PC data (both engines)
         run: SETU_REQUIRE_WRANGLER=1 node tests/one_gate_e2e.cjs
+      - name: Mobile number sign-in (one / many hotels, offline), Super Admin form rules (min-4 password, duplicate mobile), PC Installer Download link (both engines)
+        run: SETU_REQUIRE_WRANGLER=1 node tests/mobile_login_e2e.cjs
 
   windows-counter-smoke:
     name: Windows EXE isolated counter smoke

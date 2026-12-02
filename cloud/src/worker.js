@@ -81,8 +81,13 @@ const hex = buf => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, 
 const istDay = (ms = Date.now()) => new Date(ms + 330 * 60000).toISOString().slice(0, 10);
 // Same rule as the app (changeOwnerPass): short, listed, or one repeated character
 const isWeak = pin => String(pin).length < 4 || WEAK_PINS.has(String(pin).toLowerCase()) || /^(.)\1+$/.test(String(pin));
-// One rule for every owner / manager password the cloud creates or changes (sign-up, registration, password change)
-const passwordProblem = pw => (String(pw).length < 6 || isWeak(pw)) ? 'Password must be at least 6 characters and not too simple' : '';
+// One rule for every owner / manager password the cloud creates or changes (sign-up, registration, password change):
+// at least 4 characters, nothing else. Staff PINs keep the stricter isWeak rule.
+const OWNER_PW_MIN = 4;
+const ownerPwShort = pw => String(pw).length < OWNER_PW_MIN;
+const passwordProblem = pw => ownerPwShort(pw) ? 'Password must be at least 4 characters' : '';
+// A 10-digit Indian mobile number typed where a Hotel ID is expected
+const asPhone = v => { const d = String(v || '').replace(/[\s+-]/g, ''); const m = /^(?:91|0)?([6-9]\d{9})$/.exec(d); return m ? m[1] : ''; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function sameText(a, b){
@@ -599,6 +604,12 @@ export class SetuRegistry extends DurableObject {
         return json(200, { code });
       }
       return json(500, { error: 'code not free' });
+    }
+    if(path === '/byphone'){
+      // Mobile number sign-in: every hotel registered on this number (one owner can have several)
+      const phone = asPhone(body.phone);
+      const rows = phone ? this.sql.exec(`SELECT code, name, status FROM hotel WHERE phone = ? AND status <> 'deleted' ORDER BY created`, phone).toArray() : [];
+      return json(200, { hotels: rows.map(r => ({ code: r.code, name: r.name || r.code, status: r.status })) });
     }
     if(path === '/byiid'){
       const h = body.iid ? one('SELECT code FROM hotel WHERE iid = ? ORDER BY created DESC LIMIT 1', body.iid) : null;
@@ -1855,7 +1866,7 @@ export class SetuHotel extends DurableObject {
       return json(403, { error: 'Wrong owner password' });
     }
     this.kvDel('fail:' + ip);
-    if(isWeak(pw)) return json(403, { error: 'The owner password is too simple. Change it in Settings on the old PC, or ask the vendor to reset it.' });
+    if(ownerPwShort(pw)) return json(403, { error: 'The owner password is too short. Change it in Settings on the old PC, or ask the vendor to reset it.' });
     const syncKey = randomHex(20);
     a.syncHash = await sha256(syncKey);
     a.syncKey = syncKey;
@@ -2008,7 +2019,7 @@ export class SetuHotel extends DurableObject {
     // Either way the owner must choose a new password at the next sign-in.
     if(b.resetOwnerPassword || b.ownerPassword){
       const pw = b.resetOwnerPassword ? tempPassword() : String(b.ownerPassword);
-      if(pw.length < 6 || isWeak(pw)) throw new Error('weak password');
+      if(ownerPwShort(pw)) throw new Error('weak password');
       await this.setOwnerPassword(pw, true);
       if(b.resetOwnerPassword) this.issuedOwnerPassword = pw;
       notes.push('owner password reset');
@@ -3367,7 +3378,7 @@ export class SetuHotel extends DurableObject {
       } else {
         if(a.mustChange && viaOwner) return json(403, { error: 'MUST_CHANGE_PASSWORD', code: 'MUST_CHANGE_PASSWORD', hotelId: a.code, hotelName: a.name,
           message: 'Please choose your own password to finish signing in.' });
-        if(isWeak(pw)) return json(403, { error: 'The owner password is too simple. Change it in Settings on the counter, or ask the vendor to reset it.', code: 'WEAK_PASSWORD' });
+        if(ownerPwShort(pw)) return json(403, { error: 'The owner password is too short. Change it in Settings on the counter, or ask the vendor to reset it.', code: 'WEAK_PASSWORD' });
       }
 
       if(this.account.status === 'pending'){
@@ -4621,20 +4632,47 @@ async function hotelLogin(request, env){
   const username = String(b.username || 'owner').trim().slice(0, 100);
   const password = String(b.password || '').trim();
 
-  if(!hotelId) return json(400, { error: 'Please enter Hotel ID.' });
+  if(!hotelId) return json(400, { error: 'Please enter Hotel ID or mobile number.' });
   if(!password) return json(400, { error: 'Please enter Password.' });
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const newPassword = String(b.newPassword || '').trim();
+  const auth = (code, probe) => hotelStub(env, code).fetch('https://hotel/internal/auth', { method: 'POST',
+    body: JSON.stringify({ username, password, newPassword: probe ? '' : newPassword, ip }) });
+
+  // Mobile number instead of a Hotel ID: the registry finds the hotels on that number, the password is checked in each
+  const phone = asPhone(hotelId);
+  if(phone && !(await regJson(env, '/hotel/get', { code: hotelId })).hotel){
+    const list = ((await regJson(env, '/byphone', { phone })).hotels || []).slice(0, 10);
+    if(!list.length) return json(404, { error: 'No hotel is registered on this mobile number. Sign in with your Hotel ID, or ask your HoReCa One provider (Helpline +91 91941 15127).', code: 'PHONE_NOT_FOUND' });
+    const pick = String(b.chooseHotel || '').trim().toUpperCase();
+    const tryList = pick ? list.filter(h => h.code === pick) : list;
+    if(!tryList.length) return json(401, { error: 'Invalid Hotel ID, Username, or Password.' });
+    const hits = [];
+    let last = null;
+    // Several hotels on the number: only find which accept this password (a new password is set once one is chosen)
+    const probe = tryList.length > 1 && !!newPassword;
+    for(const h of tryList){
+      const r = await auth(h.code, probe);
+      const j = await r.json().catch(() => ({}));
+      last = { status: r.status, j };
+      if(r.status === 401 || r.status === 404) continue;
+      if(r.status === 429) return json(429, j);
+      hits.push({ ...h, status: r.status, j });
+    }
+    if(!hits.length) return json(last ? last.status : 401, last ? last.j : { error: 'Invalid Hotel ID, Username, or Password.' });
+    if(hits.length > 1) return json(409, { error: 'This mobile number has more than one hotel. Choose the hotel to open.', code: 'CHOOSE_HOTEL',
+      hotels: hits.map(h => ({ code: h.code, name: h.name })) });
+    let one = hits[0];
+    if(probe){ const r = await auth(one.code); one = { ...one, status: r.status, j: await r.json().catch(() => ({})) }; }
+    return json(one.status, { ...one.j, hotelId: one.j.hotelId || one.j.hotel || one.code, viaPhone: true });
+  }
 
   const regCheck = await regJson(env, '/hotel/get', { code: hotelId });
   if(!regCheck || !regCheck.hotel){
     return json(404, { error: 'Hotel ID not found. Please check the Hotel ID from your HoReCa One provider (Helpline +91 91941 15127).' });
   }
 
-  const stub = hotelStub(env, hotelId);
-  const authRes = await stub.fetch('https://hotel/internal/auth', {
-    method: 'POST',
-    body: JSON.stringify({ username, password, newPassword: String(b.newPassword || '').trim(), ip: request.headers.get('CF-Connecting-IP') || 'unknown' })
-  });
-
+  const authRes = await auth(hotelId);
   const j = await authRes.json().catch(() => ({}));
   return json(authRes.status, j);
 }
@@ -4804,6 +4842,16 @@ async function admin(request, env, path){
       if(c.done) return json(200, { ...c.result, duplicate: true });
     }
     try{
+    // One mobile number = one hotel: the Super Admin form asks (checkPhone) and a second hotel on the same number
+    // (same owner, second outlet) is made only after the vendor confirms it (allowDuplicatePhone)
+    const dupPhone = asPhone(body.phone);
+    if(dupPhone && body.checkPhone && !body.allowDuplicatePhone){
+      const used = ((await regJson(env, '/byphone', { phone: dupPhone })).hotels || []);
+      if(used.length){
+        if(idem) await regCall(env, '/idem/done', { k: 'create:' + idem, result: null });
+        return json(409, { error: `Mobile ${dupPhone} is already registered for ${used.map(h => `${h.name} (${h.code})`).join(', ')}.`, code: 'PHONE_IN_USE', hotels: used });
+      }
+    }
     if(body.offline){
       // Offline hotel: no cloud login. One form = hotel record (Offline) + the licence key for its counter PC
       const done = r => idem ? regCall(env, '/idem/done', { k: 'create:' + idem, result: r }) : null;
@@ -4836,8 +4884,8 @@ async function admin(request, env, path){
     // Vendor-issued login: with no password typed, a temporary one is made; the owner must change it at first sign-in
     const generated = !body.password ? tempPassword() : '';
     if(generated) body.password = generated;
-    // A password the vendor typed is also temporary unless the request says otherwise (mustChange: false, e.g. a move)
-    const mustChange = !!generated || body.mustChange !== false;
+    // "Client sets own password at first sign-in" is ON unless the vendor turned it off (mustChange: false)
+    const mustChange = body.mustChange !== false;
     const input = signupInput(body);
     if(input.error){ if(idem) await regCall(env, '/idem/done', { k: 'create:' + idem, result: null }); return json(400, input); }
     const days = Math.max(1, Math.min(3650, +body.days || 14));

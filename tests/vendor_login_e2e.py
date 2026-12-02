@@ -69,9 +69,10 @@ class VendorIssuedLogin(LoopbackBase):
         self.assertNotIn('token', r)
         self.assertNotIn('syncKey', r, 'no key before the owner has chosen a password')
         self.assertEqual(self.login(code, 'Wrong#Pass99', 'Mine#Pass2026')[0], 401, 'wrong current password')
-        s, r = self.login(code, temp, 'abc12')
+        # Owner rule (02-12-2026): at least 4 characters, nothing else
+        s, r = self.login(code, temp, 'abc')
         self.assertEqual((s, r.get('code')), (400, 'WEAK_NEW_PASSWORD'), r)
-        s, r = self.login(code, temp, '999999')
+        s, r = self.login(code, temp, '12')
         self.assertEqual((s, r.get('code')), (400, 'WEAK_NEW_PASSWORD'), r)
         s, r = self.login(code, temp, temp)
         self.assertEqual((s, r.get('code')), (400, 'SAME_PASSWORD'), r)

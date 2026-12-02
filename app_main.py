@@ -33,6 +33,13 @@ import hashlib
 import atexit
 import gzip
 import setu_security as SEC
+def _as_phone(v):
+    """A 10-digit Indian mobile number typed where a Hotel ID is expected ('' if it is not one)."""
+    d = re.sub(r'[\s+-]', '', str(v or ''))
+    m = re.fullmatch(r'(?:91|0)?([6-9]\d{9})', d)
+    return m.group(1) if m else ''
+
+
 SEC_WEAK = {'1234', '1111', '0000', '4321', '9999', '123456', '111111', '000000', 'demo', 'admin', 'password', '12345678', 'password1'}
 import setu_media as MEDIA
 import setu_sqlite as SQ
@@ -3930,11 +3937,8 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                 if not input_email or not otp or not new_pw:
                     return self.send_json(400, {'error': 'Email, OTP and new password are required.'})
 
-                if len(new_pw) < 6:
-                    return self.send_json(400, {'error': 'New password must be at least 6 characters.'})
-
-                if SEC.is_weak(new_pw):
-                    return self.send_json(400, {'error': 'The password is too simple. Please choose a stronger password.'})
+                if len(new_pw) < 4:
+                    return self.send_json(400, {'error': 'New password must be at least 4 characters.'})
 
                 store.clean_expired_otps()
                 rec = store.reset_otps.get(input_email)
@@ -4037,8 +4041,8 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                     return self.send_json(400, {'error': 'bad request'})
                 if not re.fullmatch(r'[A-Z0-9]{4,12}', hotel_id or ''):
                     return self.send_json(400, {'error': 'Enter the Hotel ID given by your provider (4–12 letters / numbers).'})
-                if len(password) < 6 or password.lower() in SEC_WEAK or len(set(password)) == 1:
-                    return self.send_json(400, {'error': 'Enter the owner password (at least 6 characters, not too simple).'})
+                if len(password) < 4:
+                    return self.send_json(400, {'error': 'Enter the owner password (at least 4 characters).'})
                 # store.save takes the store lock itself (holding it here would wait for ever)
                 d = store.data() or {}
                 st = d.setdefault('settings', {})
@@ -4097,6 +4101,8 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                             st['name'] = cloud_res.get('hotelName')
                             auth['hotelId'] = cloud_res.get('hotelId')
                             auth['ownerName'] = cloud_res.get('owner') or username
+                            if _as_phone(cloud_res.get('phone')):
+                                auth['phone'] = _as_phone(cloud_res.get('phone'))   # mobile sign-in also works offline later
                             auth['status'] = 'active'
                             auth['isRegistered'] = True
                             # A new / formatted PC takes the owner password from the cloud login. An existing owner
@@ -4133,6 +4139,11 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                 st = d.get('settings') or {}
                 auth = d.get('auth') or {}
                 local_hid = str(st.get('hotelId') or auth.get('hotelId') or '').upper()
+                # Mobile number instead of the Hotel ID: works offline when it is this hotel's registered number
+                typed_phone = _as_phone(hotel_id)
+                if typed_phone and local_hid and hotel_id != local_hid and typed_phone in {
+                        _as_phone(st.get('phone')), _as_phone(auth.get('phone')), _as_phone(st.get('ownerPhone'))} - {''}:
+                    hotel_id = local_hid
                 if not local_hid or (hotel_id and hotel_id != local_hid):
                     return self.send_json(503, {'error': 'Offline: Hotel ID not found locally. Initial login requires an active internet connection.'})
 

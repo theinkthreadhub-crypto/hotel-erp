@@ -4721,6 +4721,7 @@ html[data-theme] #main .modes button.split.on,
 .ui-dlg-msg{font-size:14px;line-height:1.55;margin-bottom:14px;white-space:normal;word-break:break-word}
 .ui-dlg-in{width:100%;margin:0 0 14px;padding:10px 12px;border-radius:10px;border:1px solid var(--border,#cbd5e1);font-size:15px}
 .ui-dlg-btns{display:flex;gap:8px;justify-content:flex-end}
+.ui-dlg-picks{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}.ui-dlg-pick{width:100%;text-align:left;justify-content:flex-start;min-height:44px}
 
 #cloud-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;font:700 12px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;transition:background .2s,color .2s,border-color .2s}
 #cloud-pill:hover{filter:brightness(.97)}
@@ -5058,7 +5059,7 @@ html[data-theme="horeca_light"] #top .ho-guide-header,html[data-theme="horeca_li
 
 /* ---------- Simple mode: hide repeated / non-essential chrome (features stay reachable from the sidebar) ---------- */
 /* Top bar keeps: menu button, hotel name, Back, signed-in user, Staff Logout */
-html[data-theme="horeca_light"] #top:not(.ssds-show-tools) :is(#scrname,#top-wa-container,#licbadge,#clock,button[onclick^="triggerPWAInstall"],.horeca-sub-badge){display:none!important}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools) :is(#scrname,#top-wa-container,#licbadge,#clock,button[onclick^="triggerPWAInstall"],#pc-installer-link,.horeca-sub-badge){display:none!important}
 /* The sync chip (Online / Syncing / Offline / LAN / Standalone) always shows: the owner asked to see syncing at a glance */
 /* Phone (V0.8.3): one clean row — menu, hotel name, sync dot, More tools, Logout; the rest opens with More tools */
 @media(max-width:640px){
@@ -5391,7 +5392,7 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
           <div style="font-size:12.5px;font-weight:700;color:#9a3412;margin-bottom:8px" id="exist_change_msg">Choose your own password to finish signing in.</div>
           <div class="login-field">
             <label style="font-size:12px;font-weight:700;color:#475569">New Password *</label>
-            <input id="exist_new_password" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="new-password">
+            <input id="exist_new_password" type="password" minlength="4" placeholder="At least 4 characters" autocomplete="new-password">
           </div>
           <div class="login-field" style="margin-bottom:0">
             <label style="font-size:12px;font-weight:700;color:#475569">Confirm New Password *</label>
@@ -5465,7 +5466,7 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
             <div class="login-field">
               <label style="font-size:12px;font-weight:700;color:#475569">Admin Password *</label>
-              <input id="new_admin_password" type="password" required placeholder="Min 6 characters" minlength="6">
+              <input id="new_admin_password" type="password" required placeholder="Min 4 characters" minlength="4">
             </div>
             <div class="login-field">
               <label style="font-size:12px;font-weight:700;color:#475569">Confirm Password *</label>
@@ -5600,8 +5601,8 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
 
     <form onsubmit="handleGate2Submit(event)">
       <div class="login-field" id="og-hotel-row">
-        <label>Hotel ID *</label>
-        <input id="og_hotel" placeholder="Hotel ID from your provider" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+        <label>Hotel ID or Mobile number *</label>
+        <input id="og_hotel" placeholder="Hotel ID or registered mobile number" autocomplete="username" autocapitalize="characters" style="text-transform:uppercase">
       </div>
       <div class="login-field">
         <label id="gate2-pin-label">Password / PIN *</label>
@@ -5724,7 +5725,7 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
     <span class="cloud-sub" id="cloud-pill-sub"></span>
   </span>
 
-  <button class="ho-guide-header" onclick="triggerPWAInstall()" title="Install Native PC/Desktop App" aria-label="Install PC App" style="margin-left:4px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-weight:700">Install PC App</button>
+  <a class="ho-guide-header" id="pc-installer-link" href="https://hotel.setupro.in/download/Setu-POS-Setup.exe" download="Setu-POS-Setup.exe" title="Download the Windows PC installer (Setu-POS-Setup.exe)" style="display:none;margin-left:4px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-weight:700;text-decoration:none">PC Installer Download</a>
 
   <span id="clock" style="font-size:11.5px;font-weight:600;color:var(--text-muted);white-space:nowrap;padding:0 6px"></span>
 
@@ -6337,6 +6338,7 @@ async function srvDetect(){
     SRV.cloud = !!j.cloud;
     SRV.saas = !!j.saas;
     SRV.signupOpen = !!j.signup;
+    try{ pcInstallerLinkShow(); }catch(e){}
     // The hotel's own domain / subdomain already decides the hotel
     if(j.hostLocked){ SRV.hostLocked = true; SRV.hotel = j.hotel; SRV.hotelName = j.name || ''; }
     return j.setu === true;
@@ -7247,7 +7249,7 @@ function showConnectScreen(msg, view){
         <div class="login-field"><label>Owner Name *</label><input id="su_owner" required maxlength="60"></div>
         <div class="login-field"><label>Mobile (10 digit) *</label><input id="su_phone" required inputmode="numeric" maxlength="10" pattern="[0-9]{10}"></div>
         <div class="login-field"><label>Email</label><input id="su_email" type="email" maxlength="100"></div>
-        <div class="login-field"><label>Password / Manager PIN (min. 6 characters) *</label><input id="su_pass" type="password" required minlength="6" autocomplete="new-password"></div>
+        <div class="login-field"><label>Password / Manager PIN (min. 4 characters) *</label><input id="su_pass" type="password" required minlength="4" autocomplete="new-password"></div>
         <div class="login-field"><label>Confirm Password *</label><input id="su_pass2" type="password" required minlength="6" autocomplete="new-password"></div>
         <div class="login-field"><label>Master Key / Activation Key *</label><input id="su_key" required placeholder="SETU-XXXXXXXX-... (paste the full key)" autocomplete="off" style="font-family:monospace"></div>
         ${errBox}
@@ -8269,6 +8271,7 @@ async function oneGateHotelSignIn(hotel, password, showErr){
   }
   const msg = (eb && eb.textContent) || 'Sign-in failed';
   if(SRV.on && SRV.local && /Initial login requires|internet|Failed to fetch|Connection error/i.test(msg)){
+    if(asPhone(hotel)){ showErr('No internet right now. To set up this PC without internet, type the Hotel ID (not the mobile number) and the owner password.'); return; }
     if(!await uiConfirm(`No internet right now. Set up this PC for Hotel ID ${hotel} with this owner password? Billing starts now; when the internet comes, sign in once with the owner password and this PC joins Hotel ID ${hotel} on the cloud.`, {title: 'Set up without internet', ok: 'Set up offline', cancel: 'Cancel'})) return;
     try{
       const r = await srvFetch('/api/hotel/offline-setup', {method: 'POST', body: JSON.stringify({hotelId: hotel, password})});
@@ -8297,11 +8300,20 @@ async function handleGate2Submit(e){
   // Wi-Fi device: the Main Counter knows the hotel, so only the PIN is needed (and no internet).
   const lan = lanDevice();
   const typed = ($('#og-hotel-row') && $('#og-hotel-row').style.display !== 'none') ? ($('#og_hotel')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
-  const hc0 = lan ? '' : (typed || oneGateHotel());
-  if(!lan && !hc0){ showErr('Please enter the Hotel ID (from your HoReCa One provider).'); $('#og_hotel')?.focus(); return; }
+  let hc0 = lan ? '' : (typed || oneGateHotel());
+  if(!lan && !hc0){ showErr('Please enter the Hotel ID or the registered mobile number.'); $('#og_hotel')?.focus(); return; }
   const pin = ($('#gate2_pin')?.value || '').trim();
   if(!pin){ showErr('Please enter the password or your PIN.'); return; }
   if(err) err.style.display = 'none';
+  // Mobile number instead of the Hotel ID: this device's own hotel number signs in here (works offline);
+  // any other number goes to the hotel sign-in, where the cloud finds the hotel(s) on it
+  const phone = lan ? '' : asPhone(hc0);
+  if(phone){
+    const mine = String((D.settings && D.settings.hotelId) || (D.auth && D.auth.hotelId) || '').toUpperCase();
+    const minePhones = [D.settings && D.settings.phone, D.auth && D.auth.phone, D.settings && D.settings.ownerPhone].map(asPhone).filter(Boolean);
+    if(mine && mine !== 'SETU001' && minePhones.includes(phone)) hc0 = mine;
+    else return oneGateHotelSignIn(phone, pin, showErr);
+  }
   // This PC / page already holds this hotel: the PIN or owner password is checked here (works without internet).
   // A new device, or another Hotel ID: the hotel sign-in checks the owner password (on the cloud, or offline setup).
   const here = String((D.settings && D.settings.hotelId) || (D.auth && D.auth.hotelId) || '').toUpperCase();
@@ -8431,8 +8443,8 @@ async function handleSignUpSubmit(e){
     return;
   }
 
-  if(pass.length < 6 || WEAK_PASS.includes(pass.toLowerCase()) || /^(.)\1+$/.test(pass)){
-    showErr('The password must have at least 6 characters and must not be simple (1234, 123456, 111111 are not allowed).');
+  if(pass.length < 4){
+    showErr('The password must have at least 4 characters.');
     $('#signup_password')?.focus();
     return;
   }
@@ -8579,6 +8591,7 @@ function refreshOriginalWorkspace(){
 }
 function updateUserUI(){
   refreshOriginalWorkspace();
+  try{ pcInstallerLinkShow(); }catch(e){}
   if(!activeUser) return;
   const nameEl = $('#top_user_name') || $('#uname');
   if(nameEl) nameEl.textContent = activeUser.name;
@@ -8903,7 +8916,16 @@ window.addEventListener('beforeinstallprompt', e => {
   if(pwaBtn && !isDesktopApp()) pwaBtn.style.display = 'inline-flex';
 });
 
+// The website offers the Windows installer itself; the desktop app (installer / main counter) never shows it
+const PC_INSTALLER_URL = 'https://hotel.setupro.in/download/Setu-POS-Setup.exe';
+function pcInstallerLinkShow(){
+  const a = document.getElementById('pc-installer-link');
+  // Only the website (pages served by the cloud); never the desktop app, the main counter or its Wi-Fi devices
+  const web = typeof SRV !== 'undefined' && SRV.cloud && !SRV.local && !window.pywebview && !(window.chrome && window.chrome.webview);
+  if(a) a.style.display = web ? '' : 'none';
+}
 function triggerPWAInstall(){
+  if(typeof SRV !== 'undefined' && SRV.on && SRV.cloud && !window.pywebview){ location.href = PC_INSTALLER_URL; return; }
   if(deferredPrompt){
     deferredPrompt.prompt();
     deferredPrompt.userChoice.then(choice => {
@@ -8986,7 +9008,8 @@ function uiDialogNext(){
       <div class="ui-dlg-head"><img src="horeca-icon-dark.png" alt="" class="ui-dlg-logo"><b id="ui-dlg-t">${esc(title)}</b></div>
       <div class="ui-dlg-msg">${esc(d.message).replace(/\n/g, '<br>')}</div>
       ${d.kind === 'prompt' ? `<input id="ui-dlg-in" class="ui-dlg-in" value="${esc(d.opts.value ?? '')}" autocomplete="off">` : ''}
-      <div class="ui-dlg-btns">${d.kind !== 'alert' ? `<button class="btn g" id="ui-dlg-no">${esc(cancelText)}</button>` : ''}<button class="btn ${d.opts.danger ? 'bad' : 'ok'}" id="ui-dlg-yes">${esc(okText)}</button></div>
+      ${d.kind === 'choose' ? `<div class="ui-dlg-picks">${(d.opts.choices || []).map((c, i) => `<button class="btn g ui-dlg-pick" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>` : ''}
+      <div class="ui-dlg-btns">${d.kind !== 'alert' ? `<button class="btn g" id="ui-dlg-no">${esc(cancelText)}</button>` : ''}${d.kind === 'choose' ? '' : `<button class="btn ${d.opts.danger ? 'bad' : 'ok'}" id="ui-dlg-yes">${esc(okText)}</button>`}</div>
     </div>`;
   el.classList.add('open');
   const done = v => {
@@ -8996,21 +9019,27 @@ function uiDialogNext(){
     d.resolve(v);
     setTimeout(uiDialogNext, 0);
   };
-  const yes = () => done(d.kind === 'prompt' ? $('#ui-dlg-in').value : d.kind === 'confirm' ? true : undefined);
-  const no = () => done(d.kind === 'prompt' ? null : d.kind === 'confirm' ? false : undefined);
+  const yes = () => { if(d.kind === 'choose'){ const f = document.activeElement; if(f && f.classList.contains('ui-dlg-pick')) f.click(); return; }
+    done(d.kind === 'prompt' ? $('#ui-dlg-in').value : d.kind === 'confirm' ? true : undefined); };
+  const no = () => done(d.kind === 'prompt' || d.kind === 'choose' ? null : d.kind === 'confirm' ? false : undefined);
   const key = e => {
     if(e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); no(); }
     else if(e.key === 'Enter'){ e.preventDefault(); e.stopImmediatePropagation(); yes(); }
     else e.stopImmediatePropagation();       // screen hotkeys stay quiet while a dialog is open
   };
   document.addEventListener('keydown', key, true);
-  $('#ui-dlg-yes').onclick = yes;
+  if($('#ui-dlg-yes')) $('#ui-dlg-yes').onclick = yes;
   if($('#ui-dlg-no')) $('#ui-dlg-no').onclick = no;
-  setTimeout(() => { const f = $('#ui-dlg-in') || $('#ui-dlg-yes'); f && f.focus(); if($('#ui-dlg-in')) $('#ui-dlg-in').select(); }, 20);
+  el.querySelectorAll('.ui-dlg-pick').forEach(b => b.onclick = () => done((d.opts.choices[+b.dataset.i] || {}).value ?? null));
+  setTimeout(() => { const f = $('#ui-dlg-in') || $('#ui-dlg-yes') || el.querySelector('.ui-dlg-pick'); f && f.focus(); if($('#ui-dlg-in')) $('#ui-dlg-in').select(); }, 20);
 }
 const uiAlert = (message, opts) => uiDialog('alert', message, opts);
 const uiConfirm = (message, opts) => uiDialog('confirm', message, opts);
 const uiPrompt = (message, value, opts) => uiDialog('prompt', message, {...(opts || {}), value});
+// A list of choices (e.g. which hotel): resolves the chosen value, or null on Cancel
+const uiChoose = (message, choices, opts) => uiDialog('choose', message, {...(opts || {}), choices});
+// A 10-digit Indian mobile number typed where a Hotel ID is expected ('' when it is not one)
+const asPhone = v => { const m = /^(?:91|0)?([6-9]\d{9})$/.exec(String(v || '').replace(/[\s+-]/g, '')); return m ? m[1] : ''; };
 // Anything that still calls the browser's alert (older add-ons) gets the branded box too
 window.alert = message => { uiAlert(message); };
 // Unsaved bulk menu rows must not vanish on a stray click or Esc
@@ -23222,8 +23251,7 @@ const WEAK_PASS = ['1234', '1111', '0000', '4321', '9999', '123456', '111111', '
 async function changeOwnerPass(){
   const cur = $('#op_cur').value, nw = $('#op_new').value.trim(), cf = $('#op_cf').value.trim();
   if(SRV.on ? !(await managerCheck(cur)) : (cur !== String((D.auth || {}).password || '') && cur !== String(D.settings.adminPin || ''))) return toast('Current password is wrong');
-  if(nw.length < 6) return toast('New password: at least 6 characters');
-  if(WEAK_PASS.includes(nw.toLowerCase()) || /^(.)\1+$/.test(nw)) return toast('Too simple — please choose a harder password');
+  if(nw.length < 4) return toast('New password: at least 4 characters');
   if(nw !== cf) return toast('The new passwords do not match');
   D.auth = {...(D.auth || {}), password: nw};
   D.settings.adminPin = nw;
@@ -23279,7 +23307,7 @@ function forgotPass(){
         <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
           <div>
             <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px">New Password (6+ chars)</label>
-            <input id="fp_new_pw" type="password" autocomplete="new-password" placeholder="Min 6 characters" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px">
+            <input id="fp_new_pw" type="password" autocomplete="new-password" placeholder="Min 4 characters" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px">
           </div>
           <div>
             <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px">Confirm Password</label>
@@ -23434,8 +23462,7 @@ async function verifyForgotOtp(){
   };
 
   if(!otp || otp.length < 4) return showErr('Please enter the 6-digit OTP code received on email.');
-  if(!nw || nw.length < 6) return showErr('New password must be at least 6 characters.');
-  if(WEAK_PASS && (WEAK_PASS.includes(nw.toLowerCase()) || /^(.)\1+$/.test(nw))) return showErr('Password is too simple. Choose a stronger password.');
+  if(!nw || nw.length < 4) return showErr('New password must be at least 4 characters.');
   if(nw !== cf) return showErr('The two passwords do not match.');
 
   if(btn){ btn.disabled = true; btn.textContent = 'Verifying...'; }
@@ -23485,8 +23512,7 @@ async function verifyForgotOtp(){
 
 async function resetOwnerPass(){
   const key = $('#fp_key').value, nw = $('#fp_new').value.trim(), cf = $('#fp_cf').value.trim();
-  if(nw.length < 6) return toast('New password: at least 6 characters');
-  if(WEAK_PASS.includes(nw.toLowerCase()) || /^(.)\1+$/.test(nw)) return toast('The password is too simple; choose a stronger one');
+  if(nw.length < 4) return toast('New password: at least 4 characters');
   if(nw !== cf) return toast('The two new passwords do not match');
   const v = await licVerify(key);
   if(v.reason) return toast(LIC_ERRORS[v.reason] || LIC_ERRORS.format);
@@ -24693,7 +24719,8 @@ function updateHeaderLogo(){
 }
 
 function getAuthEndpoint(path){
-  if(SRV && SRV.on && SRV.local) return path;
+  // The counter, and the website (served by the cloud, or by hotel.setupro.in which forwards /api to it): same address
+  if(SRV && SRV.on && (SRV.local || SRV.cloud)) return path;
   if(typeof location !== 'undefined' && location.hostname && location.hostname.endsWith('workers.dev')){
     return path;
   }
@@ -24705,7 +24732,7 @@ async function handleUnifiedLogin(e){
   if(e) e.preventDefault();
   // Wi-Fi device: staff sign in with their PIN on the Main Counter (a hotel sign-in would load the cloud copy)
   if(lanDevice()){ showLoginView('gate2'); return; }
-  const hotel = ($('#exist_hotel_id')?.value || '').trim().toUpperCase();
+  let hotel = ($('#exist_hotel_id')?.value || '').trim().toUpperCase();
   const username = ($('#exist_username')?.value || 'owner').trim();
   let password = ($('#exist_password')?.value || '').trim();
   const remember = $('#exist_remember')?.checked;
@@ -24728,12 +24755,12 @@ async function handleUnifiedLogin(e){
   };
 
   if(!hotel || !password){
-    showErr('Please enter Hotel ID and Password.');
+    showErr('Please enter the Hotel ID (or mobile number) and Password.');
     return;
   }
   if(changing){
     if(newPassword !== ($('#exist_new_password2')?.value || '').trim()){ showErr('The new passwords do not match.'); return; }
-    if(newPassword.length < 6 || /^(.)\1+$/.test(newPassword)){ showErr('New password: at least 6 characters and not too simple.'); return; }
+    if(newPassword.length < 4){ showErr('New password: at least 4 characters.'); return; }
     if(newPassword === password){ showErr('Choose a password different from the temporary one.'); return; }
   }
 
@@ -24752,6 +24779,20 @@ async function handleUnifiedLogin(e){
     });
 
     const j = await res.json().catch(() => ({}));
+
+    // Mobile number with more than one hotel on it: the owner picks the hotel, then the same password signs in to it
+    if(j.code === 'CHOOSE_HOTEL' && Array.isArray(j.hotels) && j.hotels.length){
+      if(btn){ btn.disabled = false; btn.textContent = 'Login to HoReCa One'; }
+      const pick = await uiChoose('This mobile number has more than one hotel. Which hotel do you want to open?',
+        j.hotels.map(h => ({value: String(h.code), label: `${h.name || h.code} · ${h.code}`})), {title: 'Choose your hotel'});
+      if(!pick){ showErr('Choose a hotel to sign in.'); return; }
+      const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
+      set('exist_hotel_id', pick); set('exist_password', password);
+      return handleUnifiedLogin(null);
+    }
+    // Signed in with a mobile number: from here on the hotel is its real Hotel ID
+    if(j.hotelId && /^[A-Z0-9]{3,20}$/i.test(String(j.hotelId))) hotel = String(j.hotelId).toUpperCase();
+    if(j.viaPhone && $('#exist_hotel_id')) $('#exist_hotel_id').value = hotel;   // e.g. for the "choose your own password" step
 
     // Vendor-issued temporary password (or a too-simple one): ask for the owner's own password, then sign in with it
     if(res.status === 403 && (j.code === 'MUST_CHANGE_PASSWORD' || j.code === 'WEAK_PASSWORD')){
@@ -24829,7 +24870,7 @@ async function handleUnifiedLogin(e){
     // Fetch cloud db for this hotel
     if(j.token){
       try {
-        const cloudUrl = (typeof location !== 'undefined' && location.hostname && location.hostname.endsWith('workers.dev')) ? '' : 'https://setu-cloud.theinkthreadhub.workers.dev';
+        const cloudUrl = ((SRV.on && SRV.cloud) || (typeof location !== 'undefined' && location.hostname && location.hostname.endsWith('workers.dev'))) ? '' : 'https://setu-cloud.theinkthreadhub.workers.dev';
         const dbRes = await fetch(cloudUrl + '/api/db', {
           headers: { 'X-Setu-Token': j.token, 'X-Setu-Hotel': hotel }
         });
@@ -24930,8 +24971,8 @@ async function handleNewHotelRegister(e){
     return;
   }
 
-  if(password.length < 6 || /^(.)\1+$/.test(password)){
-    showErr('Password must be at least 6 characters and not too simple.');
+  if(password.length < 4){
+    showErr('Password must be at least 4 characters.');
     return;
   }
 

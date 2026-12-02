@@ -87,10 +87,11 @@ class CloudAuthSecurity(LoopbackBase):
 
     def test_06_register_uses_the_signup_password_policy(self):
         base = {'hotelName': 'Policy Hotel', 'ownerName': 'Policy Owner', 'phone': '9876500000'}
-        for weak in ('abcd', '12345', '777777', 'password'):
+        # Owner rule (02-12-2026): an owner password needs at least 4 characters, nothing else
+        for weak in ('abc', '12', '7'):
             s, j = http(self.base, 'POST', '/api/hotel/register', dict(base, password=weak), {})
             self.assertEqual(s, 400, (weak, j))
-            self.assertIn('at least 6 characters', j['error'])
+            self.assertIn('at least 4 characters', j['error'])
         s, j = http(self.base, 'POST', '/api/hotel/register', dict(base, password='Good#Pass42'), {})
         self.assertEqual(s, 200, j)
 
