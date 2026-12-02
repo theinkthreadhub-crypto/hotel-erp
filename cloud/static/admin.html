@@ -798,9 +798,6 @@ const waPermAsk = run(async code => {
   if(!v) return;
   await adminUpdate(code, {overrides: {...((x.config || {}).overrides || {}), whatsapp: !on}}, on ? 'WhatsApp stopped for ' + h.name : 'WhatsApp allowed for ' + h.name);
 });
-  toast('+' + n + ' WhatsApp credits allotted to ' + h.name + '!');
-  await drawHotels();
-});
 
 const setLock = run(async (code, lv) => adminUpdate(code, {lock: {lv}}, lv ? 'Applied' : 'Removed. Setu runs normally.'));
 const suspendAsk = run(async code => {

@@ -230,13 +230,27 @@ async function cloud(){
   const [b, bj] = await post(WB, '/api/wa/send', { phone: '9876500013', text: 'Cloud switched off' }, auth);
   check(b === 403 && /not enabled/i.test(bj.error || ''), '[cloud] Super Admin switched WhatsApp off: refused', [b, bj]);
   const admin = fs.readFileSync(path.join(CLOUD, 'static', 'admin.html'), 'utf8');
-  check(!/addWaCredits|Recharge WA|WhatsApp Message Credits/.test(admin) && /waPermAsk/.test(admin), '[cloud] Super Admin page: no credits / recharge, WhatsApp allow / stop instead');
+  check(!/addWaCredits|Recharge WA|WhatsApp Message Credits/.test(admin), '[cloud] Super Admin page: no credits / recharge');
+  // the real Super Admin page loads, and its WhatsApp Allow / Stop switches the hotel back on
+  const ctx = await BROWSER.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  await ctx.addInitScript(k => { try{ sessionStorage.setItem('setu_admin', k); }catch(e){} }, ADMIN_KEY);
+  const adm = await ctx.newPage(); const aerr = []; adm.on('pageerror', e => aerr.push(String(e)));
+  await adm.goto(WB + '/admin.html', { waitUntil: 'domcontentloaded' });
+  const up = await adm.waitForFunction(() => typeof waPermAsk === 'function' && typeof META !== 'undefined' && META && typeof HOTELS !== 'undefined' && HOTELS.length, null, { timeout: 30000 }).then(() => true, () => false);
+  check(up && !aerr.length, '[cloud] Super Admin page loads (no script error)', aerr.slice(0, 2));
+  if(up){
+    adm.evaluate(c => waPermAsk(c), h.code).catch(() => {});
+    await adm.waitForSelector('#ask-ok', { timeout: 15000 }); const title = await adm.textContent('#abox h2'); await adm.click('#ask-ok'); await sleep(2500);
+    const [, hj2] = await post(WB, '/api/admin/hotel', { code: h.code }, ADM);
+    check(/Allow WhatsApp/.test(title) && hj2.features && hj2.features.whatsapp === true, '[cloud] Super Admin "Allow WhatsApp" turns it back on', { title, wa: hj2.features && hj2.features.whatsapp });
+  }
+  await ctx.close();
 }
 
-let WAURL = '';
+let WAURL = '', BROWSER = null;
 (async () => {
   await new Promise(r => fakeWa.listen(0, '127.0.0.1', r)); WAURL = `http://127.0.0.1:${fakeWa.address().port}`;
-  const browser = await chromium.launch();
+  const browser = BROWSER = await chromium.launch();
   try{
     for(const engine of ['json', 'sqlite']) await run(browser, engine);
     await cloud();
