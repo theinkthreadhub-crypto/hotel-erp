@@ -72,6 +72,17 @@ async function scenario(label,size,action){
   page.on('dialog',async d=>{if(d.type()==='prompt')await d.accept('No stock');else await d.dismiss();});
   const button=modal.getByRole('button',{name:action==='accept'?'Accept & send KOT':'Reject'});
   await button.click({timeout:15000});
+  // The app asks in its own branded dialog now (it was the browser prompt / confirm): answered the same way —
+  // a reason prompt gets "No stock", any other question is dismissed
+  for(let i=0;i<20;i++){
+    const open=await page.evaluate(()=>{const d=document.getElementById('ui-dlg');return !!(d&&d.classList.contains('open'));});
+    if(open){
+      if(await page.locator('#ui-dlg-in').count()){await page.fill('#ui-dlg-in','No stock');await page.click('#ui-dlg-yes');}
+      else if(await page.locator('#ui-dlg-no').count()) await page.click('#ui-dlg-no'); else await page.click('#ui-dlg-yes');
+    }
+    if(await page.evaluate(()=>window.__qaDecisions?.length===1)) break;
+    await page.waitForTimeout(250);
+  }
   await page.waitForFunction(()=>window.__qaDecisions?.length===1);
   const result=await page.evaluate(()=>({
     decisions:window.__qaDecisions,counts:[D.kots.length,Object.keys(D.kaccha).length],

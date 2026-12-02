@@ -2643,7 +2643,7 @@ export class SetuHotel extends DurableObject {
       const docAt = this.account.counterSaveAt || null;
       const lastSyncAt = lastInbox ? Math.max(lastInbox.received_at, docAt || 0) : docAt;
       // No Main Counter PC at all (website / phones only): nothing to wait for, no warning
-      const cloudOnly = !lastInbox && !docAt && !(this.account.waRelay && this.account.waRelay.at) && !this.account.sqliteCounter;
+      const cloudOnly = this.account.plan !== 'counter' && !lastInbox && !docAt && !(this.account.waRelay && this.account.waRelay.at) && !this.account.sqliteCounter;
       const freshnessSeconds = lastSyncAt !== null ? Math.max(0, Math.floor((now - lastSyncAt) / 1000)) : null;
 
       const unresolvedConflicts = this.sql.exec('SELECT COUNT(*) AS c FROM sync_conflicts WHERE resolved = 0').toArray()[0]?.c || 0;
@@ -2653,12 +2653,12 @@ export class SetuHotel extends DurableObject {
       let warning = null;
       let isStale = false;
 
-      if(cloudOnly){
-        syncStatus = 'cloud_only';
-      } else if(lastSyncAt === null){
+      if(lastSyncAt === null){
         syncStatus = 'never_synced';
-        isStale = true;
-        warning = 'Hotel counter has never synchronized data with the cloud.';
+        // No Main Counter PC at all (website / phones only): the state stays "never_synced" but there is nothing
+        // to warn about, so Reports shows no red banner (BUG-0042)
+        isStale = !cloudOnly;
+        warning = cloudOnly ? null : 'Hotel counter has never synchronized data with the cloud.';
       } else if(lastInbox && lastInbox.received_at >= (docAt || 0) && (lastInbox.status === 'rejected' || lastInbox.status === 'failed')){
         syncStatus = 'failed';
         isStale = true;
@@ -2687,6 +2687,7 @@ export class SetuHotel extends DurableObject {
         ok: true,
         hotel: { code: this.account.code, name: this.account.name, owner: this.account.owner || '' },
         sync_status: syncStatus,
+        has_counter: !cloudOnly,
         latest_doc_version: curVer,
         last_sync_op_id: lastOp,
         last_sync_at: lastSyncAt,

@@ -65,7 +65,7 @@ async function website(browser, WB){
   const st = await pg.evaluate(() => ({ user: !!activeUser, err: (document.getElementById('gate2_err') || {}).textContent || '', login: getComputedStyle(document.getElementById('login-screen')).display }));
   check(st.user && !/hotel code required/i.test(st.err) && st.login === 'none', '[L] website staff PIN step signs in (no "hotel code required")', st);
   const rs = await pg.evaluate(async () => { const r = await srvFetch('/api/reports/status'); return r.json(); });
-  check(rs.sync_status === 'cloud_only' && !rs.warning, '[R1] hotel without a Main Counter PC: no "never synchronized" warning in Reports', { status: rs.sync_status, warning: rs.warning });
+  check(rs.has_counter === false && !rs.warning, '[R1] hotel without a Main Counter PC: no "never synchronized" warning in Reports', { status: rs.sync_status, has_counter: rs.has_counter, warning: rs.warning });
   check(pg.errs.length === 0, '[web] no page errors', pg.errs.slice(0, 3));
   await pg.context().close();
 }
@@ -110,7 +110,7 @@ async function runEngine(browser, WB, engine){
   await sleep(8000);
   const [, own] = await post(WB, '/api/login', { pin: 'Qr#Day2026x' }, { 'X-Setu-Hotel': h.code });
   const rs = await (await fetch(WB + '/api/reports/status', { headers: { 'X-Setu-Hotel': h.code, 'X-Setu-Token': own.token } })).json();
-  check(rs.sync_status !== 'never_synced' && rs.sync_status !== 'cloud_only', `[${engine}] [R2] a counter that saved is not "never synchronized"`, { status: rs.sync_status, warning: rs.warning });
+  check(rs.sync_status !== 'never_synced' && rs.has_counter === true, `[${engine}] [R2] a counter that saved is not "never synchronized"`, { status: rs.sync_status, warning: rs.warning });
 
   // Q: QR on, guest order → counter
   let s, j;

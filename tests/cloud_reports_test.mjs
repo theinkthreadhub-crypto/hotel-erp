@@ -529,9 +529,16 @@ await test('10. Phase 3.3a Financial Accuracy: Credit sale NOT counted as receiv
 // ==========================================
 
 await test('11. Phase 3.3a Sync Freshness State Machine: never_synced, fresh, delayed, conflicted, and failed states', async () => {
-  const { callApi, adminToken, db } = createHarness();
+  const { callApi, adminToken, db, hotel } = createHarness();
 
-  // 1. Initial State: Brand new hotel, zero syncs ever
+  // 0. A hotel with no Main Counter PC at all (website / phones only): same state, but no warning banner (BUG-0042)
+  const rCloudOnly = await callApi('GET', '/api/reports/status', null, { 'X-Setu-Token': adminToken });
+  assert.equal(rCloudOnly.json.sync_status, 'never_synced');
+  assert.equal(rCloudOnly.json.has_counter, false);
+  assert.equal(rCloudOnly.json.warning, null, 'A hotel without a counter PC must show no "never synchronized" warning');
+
+  // 1. Initial State: Brand new hotel with a Main Counter PC, zero syncs ever
+  hotel.account.plan = 'counter';
   const rInitial = await callApi('GET', '/api/reports/status', null, { 'X-Setu-Token': adminToken });
   assert.equal(rInitial.status, 200);
   assert.equal(rInitial.json.sync_status, 'never_synced', 'Never synced hotel must report sync_status = never_synced');
