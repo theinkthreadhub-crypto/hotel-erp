@@ -33,6 +33,14 @@ import hashlib
 import atexit
 import gzip
 import setu_security as SEC
+def _wa_feature_off(d):
+    """True only when the vendor (Super Admin) has switched WhatsApp off for this hotel (saas.features.whatsapp == False)."""
+    try:
+        return ((d or {}).get('saas') or {}).get('features', {}).get('whatsapp') is False
+    except Exception:
+        return False
+
+
 def _as_phone(v):
     """A 10-digit Indian mobile number typed where a Hotel ID is expected ('' if it is not one)."""
     d = re.sub(r'[\s+-]', '', str(v or ''))
@@ -4494,15 +4502,11 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                         with store.lock:
                             d_chk = store.data() or {}
                         st_settings = d_chk.get('settings', {})
-                        cur_credits = int(st_settings.get('waCredits', 500))
                         is_test = (path == '/api/gupshup/test')
-
-                        if not is_test and cur_credits <= 0:
-                            return self.send_json(402, {
-                                'ok': False,
-                                'error': 'INSUFFICIENT_CREDITS',
-                                'message': 'WhatsApp message balance is 0. Please recharge to continue sending messages.'
-                            })
+                        # No message balance: WhatsApp needs only the vendor's permission (owner request 02-12-2026)
+                        if not is_test and _wa_feature_off(d_chk):
+                            return self.send_json(403, {'ok': False, 'error': 'MODULE_DISABLED',
+                                                        'message': 'WhatsApp is not enabled for this hotel. Ask your vendor to turn it on.'})
 
                         api_key = str(b.get('apiKey') or st_settings.get('gupshupApiKey') or '').strip()
                         app_name = str(b.get('appName') or st_settings.get('gupshupAppName') or '').strip()
@@ -4643,13 +4647,9 @@ def make_handler(base_dir, store, port, cloud=None, updater=None):
                     if path == '/api/wa/send':
                         with store.lock:
                             d_chk = store.data() or {}
-                        cur_credits = int(d_chk.get('settings', {}).get('waCredits', 500))
-                        if cur_credits <= 0:
-                            return self.send_json(402, {
-                                'ok': False,
-                                'error': 'INSUFFICIENT_CREDITS',
-                                'message': 'WhatsApp message balance is 0. Please recharge to continue sending messages.'
-                            })
+                        if _wa_feature_off(d_chk):
+                            return self.send_json(403, {'ok': False, 'error': 'MODULE_DISABLED',
+                                                        'message': 'WhatsApp is not enabled for this hotel. Ask your vendor to turn it on.'})
 
                         raw_ph = re.sub(r'\D', '', str(b.get('phone') or ''))
                         if len(raw_ph) < 10:
@@ -5243,9 +5243,9 @@ class WaRelay:
     def send(self, m):
         mid = str(m['id'])
         with self.store.lock:
-            credits = int(((self.store.data() or {}).get('settings') or {}).get('waCredits', 0) or 0)
-        if credits <= 0:
-            return {'id': mid, 'status': 'FAILED', 'error': 'WhatsApp balance is 0'}
+            off = _wa_feature_off(self.store.data() or {})
+        if off:
+            return {'id': mid, 'status': 'FAILED', 'error': 'WhatsApp is not enabled for this hotel'}
         try:
             body = {'phone': m.get('phone'), 'text': m.get('text')}
             if m.get('pdf'):

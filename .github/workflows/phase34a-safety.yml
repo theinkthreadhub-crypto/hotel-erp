@@ -127,6 +127,8 @@ jobs:
         run: SETU_REQUIRE_WRANGLER=1 node tests/mobile_login_e2e.cjs
       - name: Module audit (no duplicate keys / entries, merged Cash & Shifts and Reports, Floor Map, staff screens) on both engines
         run: node tests/module_audit_e2e.cjs
+      - name: Billing Desk side layout, table chips and Shift table, Credit Dues, Settings cleanup, salary working days, WhatsApp without a balance (both engines + local Worker)
+        run: SETU_REQUIRE_WRANGLER=1 node tests/billing_credit_salary_e2e.cjs
 
   windows-counter-smoke:
     name: Windows EXE isolated counter smoke

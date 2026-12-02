@@ -5336,6 +5336,45 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
 @media(max-width:1050px){html[data-theme="horeca_light"] #main{padding:16px!important}}
 @media(max-width:760px){#login-screen .login-split-wrapper{grid-template-columns:1fr!important}#login-screen .original-loginintro,#login-screen .login-split-form-panel{padding:24px!important}#login-screen .original-loginintro h1{font-size:31px!important}html[data-theme="horeca_light"] #top{padding:10px 12px!important;gap:6px!important}#top .original-workspace-control label{display:none}#top #original-workspace{max-width:115px;font-size:12px;padding:6px}html[data-theme="horeca_light"] #main{padding:12px!important}}
 @media print{#top .original-workspace-control{display:none!important}}
+.credit-due-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
+.credit-due-chip b{font-weight:850}.credit-due-chip small{font-size:10.5px;opacity:.85}
+.credit-due-chip.old{border-color:#dc2626;background:#fef2f2;color:#991b1b;animation:creditPulse 2.4s ease-in-out infinite}
+@keyframes creditPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.0)}50%{box-shadow:0 0 0 4px rgba(220,38,38,.18)}}
+@media (max-width:700px){.credit-due-chip small{display:none}}
+@media(prefers-reduced-motion:reduce){.credit-due-chip.old{animation:none}}
+/* ---------- Billing Desk (owner request 02-12-2026): order panel stays beside the menu on tablets and
+   phones in landscape; every table as a chip beside "Choose Items", running tables coloured ---------- */
+.bill-tbl-row{display:flex;align-items:center;gap:6px;margin:0 0 8px;min-width:0}
+.bill-tbl-lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#475569;flex:none}
+.bill-tbl-chips{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 1px 4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+html body #main .bill-tbl-chips .bill-tc{flex:none;scroll-snap-align:start;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:52px;min-height:38px;padding:4px 10px!important;border-radius:8px!important;font-size:12.5px;font-weight:800;line-height:1.15;cursor:pointer;background:#fff!important;color:#0f172a!important;border:1.5px solid #cbd5e1!important;box-shadow:none!important;animation:none}
+html body #main .bill-tbl-chips .bill-tc small{font-size:10px;font-weight:750;opacity:.95}
+html body #main .bill-tbl-chips .bill-tc.run{background:#fef3c7!important;color:#92400e!important;border-color:#f59e0b!important}
+html body #main .bill-tbl-chips .bill-tc.qr{background:#f3e8ff!important;color:#6b21a8!important;border-color:#a855f7!important}
+html body #main .bill-tbl-chips .bill-tc.sel{background:#1e3a8a!important;color:#fff!important;border-color:#1e3a8a!important}
+html body #main .bill-tbl-chips .bill-tc.sel[data-running="1"]{background:#b45309!important;border-color:#92400e!important}
+.bill-tbl-shift{flex:none;margin:0!important;white-space:nowrap}
+.bill-tbl-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:#64748b;margin:-2px 0 8px}
+.bill-tbl-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid #cbd5e1;background:#fff}
+.bill-tbl-legend i.run{background:#fef3c7;border-color:#f59e0b}.bill-tbl-legend i.qr{background:#f3e8ff;border-color:#a855f7}.bill-tbl-legend i.sel{background:#1e3a8a;border-color:#1e3a8a}
+@media (min-width:600px){
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr)!important;gap:12px!important;align-items:start!important;height:auto!important;overflow:visible!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-catalog{height:auto!important;max-height:none!important;overflow:visible!important;min-width:0}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-checkout{position:sticky!important;top:8px!important;max-height:calc(100vh - 90px)!important;height:auto!important;overflow-y:auto!important;min-width:0}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace .items{max-height:calc(100vh - 260px)!important;overflow-y:auto!important}
+}
+@media (min-width:600px) and (max-width:1100px){
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{grid-template-columns:minmax(0,1fr) minmax(290px,.95fr)!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace .items{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-catalog,
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-checkout{padding:10px!important}
+  html body[data-horeca-screen="bill"] #main .horeca-pos-checkout > .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body[data-horeca-screen="bill"] #main .horeca-pos-channels{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media (max-width:599px){
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;height:auto!important;overflow:visible!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > *{height:auto!important;max-height:none!important;overflow:visible!important;position:static!important}
+}
 </style>
 </head>
 <body>
@@ -5728,6 +5767,8 @@ html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;borde
 
   <a class="ho-guide-header" id="pc-installer-link" href="https://hotel.setupro.in/download/Setu-POS-Setup.exe" download="Setu-POS-Setup.exe" title="Download the Windows PC installer (Setu-POS-Setup.exe)" style="display:none;margin-left:4px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-weight:700;text-decoration:none">PC Installer Download</a>
 
+  <button type="button" id="credit-due-chip" class="credit-due-chip" onclick="creditDuesModal()" title="Credit (Pay Later) bills not paid yet" style="display:none"></button>
+
   <span id="clock" style="font-size:11.5px;font-weight:600;color:var(--text-muted);white-space:nowrap;padding:0 6px"></span>
 
   <div class="user-chip" id="uchip">
@@ -6007,6 +6048,7 @@ function ensureGrowth(s){
   if(!Array.isArray(s.audit)) s.audit = [];
   if(!s.monthlySent || typeof s.monthlySent !== 'object') s.monthlySent = {};
   if(!s.salaryDays || typeof s.salaryDays !== 'object') s.salaryDays = {};
+  if(!s.salaryBase || typeof s.salaryBase !== 'object' || Array.isArray(s.salaryBase)) s.salaryBase = {};
   if(!s.salarySheets || typeof s.salarySheets !== 'object') s.salarySheets = {};
   ['moves', 'orders', 'assets', 'gasLog', 'expTpl', 'menu', 'stock', 'bills', 'txns', 'onlineOrders'].forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
   // A hotel whose data was made without these (e.g. created on the cloud) must still open: the dashboard reads them
@@ -9318,12 +9360,6 @@ async function waSendBill(billId, event, isAuthorizedResend = false){
     updateWaButtons(billId);
     return;
   }
-  if(getWaCredits() <= 0){
-    toast('⚠️ WhatsApp balance is 0. Cannot send bill. Please contact vendor for recharge.');
-    _waInFlight[billId] = false;
-    updateWaButtons(billId);
-    return;
-  }
 
   const reqId = 'wa_req_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
   const idemKey = 'wa_bill_' + ((D.settings && D.settings.hotelId) || 'local') + '_' + billId + (isAuthorizedResend ? ('_retry_' + Date.now()) : '');
@@ -10138,6 +10174,80 @@ window.addEventListener('popstate', (e) => {
   }
 });
 
+/* ================= CREDIT (PAY LATER) DUES =================
+   A bill paid by "Credit (Pay Later)" (or the Credit part of a Split bill) stays due until the money is received here.
+   Receiving records a "Credit Settlement" receipt linked to the bill (cash / bank goes up; sales are not counted twice). */
+function creditPart(b){
+  if(!b || b.cancelled) return 0;
+  if(b.mode === 'Credit') return +b.total || 0;
+  return b.mode === 'Split' ? r2(sum((b.pays || []).filter(p => p.mode === 'Credit'), 'amt')) : 0;
+}
+let CREDIT_MEMO = null;
+function creditDues(){
+  const key = (D.bills || []).length + ':' + (D.txns || []).length + ':' + (D.bills || []).filter(b => b.cancelled).length;
+  if(CREDIT_MEMO && CREDIT_MEMO.key === key && CREDIT_MEMO.d === D) return CREDIT_MEMO.list;
+  const got = {};
+  (D.txns || []).forEach(t => { if(t.type === 'Receipt' && t.creditBill) got[t.creditBill] = r2((got[t.creditBill] || 0) + (+t.amount || 0)); });
+  const list = [];
+  (D.bills || []).forEach(b => {
+    const c = creditPart(b);
+    if(!(c > 0)) return;
+    const due = r2(c - (got[b.id] || 0));
+    if(due > 0.009) list.push({b, credit: c, got: got[b.id] || 0, due, days: Math.max(0, Math.round((new Date(today()) - new Date(b.date)) / 86400000))});
+  });
+  list.sort((x, y) => (x.b.date + (x.b.time || '')).localeCompare(y.b.date + (y.b.time || '')));
+  CREDIT_MEMO = {key, d: D, list};
+  return list;
+}
+function creditChipUpdate(){
+  const el = document.getElementById('credit-due-chip');
+  if(!el) return;
+  const list = (typeof D === 'object' && D && D.bills && activeUser) ? creditDues() : [];
+  if(!list.length){ el.style.display = 'none'; return; }
+  const old = list.filter(x => x.days >= 7).length;
+  el.style.display = '';
+  el.classList.toggle('old', old > 0);
+  el.innerHTML = `Credit due <b>${money(sum(list, 'due'))}</b> <small>${list.length} bill${list.length > 1 ? 's' : ''}${old ? ' · ' + old + ' over 7 days' : ''}</small>`;
+}
+function creditDuesModal(){
+  const list = creditDues();
+  const tot = sum(list, 'due');
+  modal(`Credit Dues (Pay Later) — ${money(tot)}`, list.length ? `
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Bills made with <b>Credit (Pay Later)</b> that are not paid yet. Press <b>Receive</b> when the customer pays.</p>
+    <div style="max-height:60vh;overflow:auto"><table id="credit-dues-table" style="font-size:12.5px"><thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th class="n">Due</th><th></th></tr></thead>
+    <tbody>${list.map(x => `<tr data-bill="${x.b.id}"><td><b>#${x.b.no}</b>${x.b.table ? '<br><small class="muted">' + esc(x.b.table) + '</small>' : ''}</td>
+      <td style="white-space:nowrap">${dmy(x.b.date)}<br><small class="${x.days >= 7 ? 'red' : 'muted'}">${x.days ? x.days + ' day' + (x.days > 1 ? 's' : '') : 'today'}</small></td>
+      <td>${esc(x.b.cust || '—')}${x.b.phone ? '<br><small class="muted">' + esc(x.b.phone) + '</small>' : ''}</td>
+      <td class="n"><b class="red">${money(x.due)}</b>${x.got ? `<br><small class="muted">of ${money(x.credit)}</small>` : ''}</td>
+      <td><div style="display:flex;flex-direction:column;gap:4px"><button class="btn ok sm" style="margin:0" onclick="creditReceive('${x.b.id}')">Receive</button>${x.b.phone ? `<button class="btn wa sm" style="margin:0" onclick="creditRemind('${x.b.id}')">Remind</button>` : ''}</div></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3">Total due</td><td class="n">${money(tot)}</td><td></td></tr></tfoot></table></div>` :
+    '<p class="muted" style="margin:6px 0 4px">No credit is due. Every Credit (Pay Later) bill has been paid.</p>');
+}
+async function creditReceive(id){
+  const x = creditDues().find(y => y.b.id === id);
+  if(!x) return;
+  const v = await uiPrompt(`Bill #${x.b.no}${x.b.cust ? ' · ' + x.b.cust : ''}\nDue: ${money(x.due)}\nAmount received (₹):`, String(x.due), {title: 'Receive Credit Payment', ok: 'Next'});
+  if(v === null || v === undefined) return;
+  const amt = r2(+String(v).replace(/[^0-9.]/g, ''));
+  if(!(amt > 0)){ toast('Enter the amount received'); return; }
+  if(amt > x.due + 0.009){ toast(`Only ${money(x.due)} is due on this bill`); return; }
+  const mode = await uiChoose(`How was ${money(amt)} received?`, ['Cash', 'UPI', 'Card'].map(m => ({label: m, value: m})), {title: 'Payment mode'});
+  if(!mode) return;
+  D.txns.push({id: uid(), type: 'Receipt', date: today(), time: nowTime(), head: 'Credit Settlement', desc: `Bill #${x.b.no} (credit received)`,
+    party: x.b.cust || x.b.phone || '', amount: amt, mode, creditBill: x.b.id, billNo: x.b.no, by: curUser(), at: Date.now()});
+  audit('Credit Received', `Bill #${x.b.no}${x.b.cust ? ' · ' + x.b.cust : ''} · ${mode}`, amt, x.b.id);
+  save();
+  toast(`${money(amt)} received for bill #${x.b.no}`);
+  creditChipUpdate();
+  creditDuesModal();
+}
+function creditRemind(id){
+  const x = creditDues().find(y => y.b.id === id);
+  if(!x || !x.b.phone) return;
+  const s = D.settings;
+  waOpen(x.b.phone, `Namaste${x.b.cust ? ' ' + x.b.cust : ''},\nA payment of ${money(x.due)} is pending for bill #${x.b.no} dated ${dmy(x.b.date)} at ${s.name || 'our restaurant'}.${s.upi ? '\nPay by UPI: ' + s.upi : ''}\nThank you.`);
+}
+
 function go(s, approved, isBack){
   if(ROUTE_ALIAS[s]) s = ROUTE_ALIAS[s];
   if(!isBack && cur && cur !== s){
@@ -10204,6 +10314,7 @@ function go(s, approved, isBack){
     main.innerHTML = `<div class="card"><h3 style="margin-top:0">This screen could not open</h3><p>${esc(errHint(e.message))}</p><p class="muted">The error was written to the Error Log (2).</p><div class="btns"><button class="btn g" onclick="go('gateway')">Gateway</button></div></div>`;
   }
   updateOnlinePills();
+  try{ creditChipUpdate(); }catch(e){}
 }
 
 // Sidebar: groups that open / close (remembered on this device); the group of the open screen is always open
@@ -10639,7 +10750,7 @@ const SET_INDEX = [['Restaurant Details', 'name address phone gstin gst sac fssa
   ['Phone / Tablet Connect', 'captain tablet lan phone connect'], ['Hotel Setu Cloud', 'cloud sync internet online backup'], ['Owner Password', 'password owner login'],
   ['Zomato & Swiggy', 'zomato swiggy commission online'], ['Growth Add-ons', 'qr menu review loyalty points kitchen display upi'], ['Restaurant Tables', 'tables table layout'],
   ['Operator Security PIN', 'pin cashier manager security discount limit'], ['Software License', 'license key activate renew'], ['Data Backup', 'backup restore json export drive folder auto backup'],
-  ['Appearance', 'theme dashboard colour color dark neon look design'], ['Software Update', 'update version exe'], ['WhatsApp', 'whatsapp receipt qr scan link']];
+  ['Software Update', 'update version exe'], ['WhatsApp', 'whatsapp receipt qr scan link']];
 function goSetting(title){
   go('settings');
   setTimeout(() => {
@@ -12968,7 +13079,52 @@ function ssdsChooseTable(t){
 }
 function ssdsDashboardTablePlan(){go('bill');if(cur==='bill')ssdsOpenTablePlan();}
 /* SSDS_PHASE2_JS_END */
+// Billing Desk: every table as a chip beside "Choose Items" (tap = open that table; running tables coloured)
+function billTableChips(tables){
+  const running = !!D.kaccha[B.table];
+  return `<div class="bill-tbl-row" aria-label="Tables">
+    <span class="bill-tbl-lbl">Table</span>
+    <div class="bill-tbl-chips" id="bill-tbl-chips">${tables.map(tbl => {
+      const qr = tableQrOrder(tbl), qrPending = !!(qr && qr.status === 'pending'), qrActive = !!(qr && (qr.status === 'active' || qr.status === 'accepted'));
+      const k = D.kaccha[tbl], st = B.table === tbl ? 'sel' : qrPending || qrActive ? 'qr' : k ? 'run' : 'free';
+      return `<button type="button" class="tbl-chip bill-tc ${st}${qrPending ? ' qr-pending' : qrActive ? ' qr-active' : ''}${B.table === tbl ? ' active' : ''}" data-table="${esc(tbl)}" data-state="${st}" data-running="${k ? 1 : 0}" title="${k ? 'Running · ' + money(calc(k.cart, k.disc, gstRate()).total) : qrPending ? 'New QR order' : 'Free'}" onclick='switchTable(${JSON.stringify(tbl).replace(/'/g, '&#39;')})'>${esc(tbl)}${k ? `<small>${money(calc(k.cart, k.disc, gstRate()).total)}</small>` : qrPending ? '<small>QR new</small>' : ''}</button>`;
+    }).join('')}</div>
+    ${running ? `<button type="button" class="btn g sm bill-tbl-shift" id="bill-shift-table" onclick="shiftTablePick()" title="Move this running order to another table">⇄ Shift table</button>` : ''}
+  </div>
+  <div class="bill-tbl-legend"><span><i class="free"></i>Free</span><span><i class="run"></i>Running</span><span><i class="qr"></i>QR order</span><span><i class="sel"></i>Selected</span></div>`;
+}
+
+// Shift (move) the running order of the open table to a free table
+async function shiftTablePick(){
+  const from = B.table, k = D.kaccha[from];
+  if(!k){ toast('Save the order first (Save Order & Send KOT), then shift it'); return; }
+  if(k.qr && k.qr.length){ toast('A QR self-order table cannot be shifted'); return; }
+  const settingTables = D.settings.tables || [];
+  const free = [...new Set([...settingTables])].filter(t => t && t !== from && !D.kaccha[t] && !tableQrOrder(t));
+  if(!free.length){ toast('No free table to shift to'); return; }
+  const to = await uiChoose(`Shift the running order of table ${from} to:`, free.map(t => ({label: t, value: t})), {title: 'Shift Table'});
+  if(to) shiftTable(from, to);
+}
+function shiftTable(from, to){
+  from = String(from || '').trim(); to = String(to || '').trim();
+  const k = D.kaccha[from];
+  if(!k || !to || from === to) return false;
+  if(D.kaccha[to]){ toast(`Table ${to} already has a running order`); return false; }
+  const unsaved = B.table === from ? B.cart.length !== k.cart.length || B.cart.some((c, i) => !k.cart[i] || c.id !== k.cart[i].id || c.qty !== k.cart[i].qty) : false;
+  if(unsaved) saveKacchaBill(true, true);
+  const moved = {...D.kaccha[from], table: to, shiftedFrom: from, updatedAt: nowTime()};
+  D.kaccha[to] = moved;
+  delete D.kaccha[from];
+  audit('Table Shift', `${from} → ${to}: ${moved.cart.map(i => i.name + '×' + i.qty).join(', ')}`, calc(moved.cart, moved.disc, gstRate()).total, to);
+  save();
+  B = kacchaToB(moved);
+  toast(`Order moved from table ${from} to ${to}`);
+  if(cur === 'bill') scrBill();
+  return true;
+}
+
 function scrBill(){
+  try{ creditChipUpdate(); }catch(e){}
   const showCust = !!(B.showCust || B.cust || B.phone || B.gstin || billFields().some(f => f.required) || +saasRules().phoneAbove);
   const cats = ['All', ...new Set(D.menu.map(m => m.cat))];
   if(billCat >= cats.length) billCat = 0;
@@ -12983,7 +13139,7 @@ function scrBill(){
   main.innerHTML = `
   <div class="title horeca-pos-title" style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;min-height:38px;margin-bottom:6px">
     <div style="display:flex;align-items:center;gap:10px">
-      <span>Billing Desk <small class="horeca-pos-kicker">POS / RESTAURANT OPERATIONS</small></span><button type="button" class="btn g sm" id="ssds-table-plan-button" onclick="ssdsOpenTablePlan()">Table Plan</button><!-- SSDS_QUICK_BEGIN --><button type="button" class="btn g sm" id="ssds-quick-tables" onclick="const open=main.classList.toggle('ssds-quick-tables');this.setAttribute('aria-expanded',String(open))" aria-expanded="false">Quick tables</button><!-- SSDS_QUICK_END -->
+      <span>Billing Desk <small class="horeca-pos-kicker">POS / RESTAURANT OPERATIONS</small></span><button type="button" class="btn g sm" id="ssds-table-plan-button" onclick="ssdsOpenTablePlan()">Table Plan</button>
       <span class="status-pill" style="font-size:11px">
         ${B.channel === 'Dine-In' ? (isCurrentTableKaccha ? 'Running: ' + esc(B.table) : 'Dine-In: ' + esc(B.table)) :
           B.channel === 'Takeaway' ? '🥡 Parcel' :
@@ -12993,55 +13149,6 @@ function scrBill(){
     <span class="r">Next Bill No: <b>#${D.seq.bill+1}</b> · <button type="button" id="bill-date-btn" class="btn sm ${billDateOn() ? 'bad' : 'g'}" style="margin:0;padding:3px 9px;font-weight:800" onclick="pickBillDate()" title="Bill for another day (Manager)">📅 ${billDateOn() ? 'Bill date: ' + dmy(BILLDATE.date) : dmy(today())}</button></span>
   </div>
 
-  <!-- Single Horizontal Line of All Tables (line se ho pure) -->
-  ${B.channel === 'Dine-In' ? `
-    <div class="pos-tables-single-line" style="display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;padding:2px 0 6px;margin-bottom:6px;scrollbar-width:thin">
-      <span style="font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.5px;flex-shrink:0;margin-right:2px">
-        🍽️ Tables:
-      </span>
-      ${tables.map(tbl => {
-        const isOccupied = !!D.kaccha[tbl];
-        const isSelected = B.table === tbl;
-        const qrInfo = tableQrOrder(tbl);
-        const isQrPending = !!(qrInfo && qrInfo.status === 'pending');
-        const isQrActive = !!(qrInfo && (qrInfo.status === 'active' || qrInfo.status === 'accepted'));
-        const isQr = isQrPending || isQrActive;
-        const kt = isOccupied ? calc(D.kaccha[tbl].cart, D.kaccha[tbl].disc, gstRate()) : null;
-
-        let bg = '#ffffff';
-        let color = '#0f172a';
-        let bdr = '1px solid #cbd5e1';
-        let dotColor = '#10b981'; // Green: Free
-
-        if (isSelected) {
-          bg = '#0f172a';
-          color = '#ffffff';
-          bdr = '1px solid #0f172a';
-          dotColor = '#38bdf8';
-        } else if (isQr) {
-          bg = '#f5f3ff';
-          color = '#6d28d9';
-          bdr = '1px solid #c4b5fd';
-          dotColor = '#8b5cf6';
-        } else if (isOccupied) {
-          bg = '#fffbeb';
-          color = '#b45309';
-          bdr = '1px solid #fde68a';
-          dotColor = '#f59e0b';
-        }
-
-        return `
-          <button type="button" class="tbl-chip ${isSelected ? 'active' : ''} ${isQrPending ? 'qr-pending' : isQrActive ? 'qr-active' : ''}" data-table="${esc(tbl)}" data-qr-status="${isQrPending ? 'pending' : isQrActive ? 'active' : 'none'}" style="background:${bg};color:${color};border:${bdr};padding:5px 12px;font-size:12px;font-weight:750;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;transition:all .15s" onclick="switchTable(this.dataset.table)">
-            <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;flex-shrink:0"></span>
-            <span>${esc(tbl)}</span>${isQrPending ? '<span>QR New</span>' : isQrActive ? '<span>QR</span>' : ''}
-            ${isOccupied ? `<span style="font-size:10.5px;font-weight:800;color:${isSelected ? '#fde68a' : '#b45309'};margin-left:2px">${money(kt.total)}</span>` : ''}
-          </button>
-        `;
-      }).join('')}
-    </div>
-    <div class="ssds-qr-legend" aria-label="Table status legend"><span><i style="background:#10b981"></i>Free</span><span><i style="background:#f59e0b"></i>Running</span><span><i style="background:#8b5cf6"></i>QR Order</span><span><i style="background:#38bdf8"></i>Selected</span></div>
-  ` : ''}
-
   <div class="bill horeca-pos-workspace">
     <!-- Menu workspace -->
     <div class="horeca-pos-catalog">
@@ -13050,15 +13157,11 @@ function scrBill(){
           <span class="horeca-eyebrow">MENU CATALOGUE</span>
           <h3 style="display:flex;align-items:center;gap:8px">
             <span>Choose Items</span>
-            ${B.channel === 'Dine-In' ? `
-              <span style="font-size:12px;font-weight:800;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;padding:2px 8px;border-radius:6px">
-                Table: ${esc(B.table)}
-              </span>
-            ` : ''}
           </h3>
         </div>
         <span class="horeca-pos-counter">Click to add</span>
       </div>
+      ${B.channel === 'Dine-In' ? billTableChips(tables) : ''}
       <input id="q" placeholder="Search items, press Enter to add (e.g. paneer, naan, roti)" autocomplete="off">
       <div class="cats">${cats.map((c,i) => `<button class="cat ${i===billCat?'on':''}" onclick="billCat=${i};scrBill()">${esc(c)}</button>`).join('')}</div>
       <div id="items" class="items"></div>
@@ -14301,7 +14404,7 @@ function scrBills(){
   main.innerHTML = `
   <div class="title">
     <span>Bill List / History</span>
-    <span class="r">Date: <input type="date" value="${listDate}" onchange="listDate=this.value;billPage=1;scrBills()"></span>
+    <span class="r"><button type="button" class="btn g sm" id="bills-credit-dues" onclick="creditDuesModal()">Credit Dues (Pay Later)</button> Date: <input type="date" value="${listDate}" onchange="listDate=this.value;billPage=1;scrBills()"></span>
   </div>
 
   <div class="ho-v3-module-stats">
@@ -15548,7 +15651,7 @@ function daybookPDF(){
 async function daybookToOwner(){
   const own = String(D.settings.owner || '').replace(/\D/g, '');
   if(own.length < 10){ uiAlert('Add the owner\'s WhatsApp number first: Settings (G) → Owner WhatsApp Number (for Daily Reports).', {title: 'Send to Owner'}); return; }
-  if(getWaCredits() <= 0){ uiAlert('WhatsApp balance is 0. Please recharge to send the Day Book.', {title: 'Send to Owner'}); return; }
+  if(!featureOn('whatsapp')){ uiAlert('WhatsApp is not enabled for this hotel. Ask your vendor (Super Admin) to turn it on.', {title: 'Send to Owner'}); return; }
   const {t, days} = daybookData(dbFrom, dbTo), x = daybookDoc();
   const text = [`*${D.settings.name || 'Hotel'} — Day Book*`, `${dmy(dbFrom)}${dbTo !== dbFrom ? ' to ' + dmy(dbTo) : ''} (${days} day${days > 1 ? 's' : ''})`, '',
     `Bills: ${t.bills}`, `Total Sales: ${money(t.sales)}`, ...MODES.filter(m => t.by[m]).map(m => `  ${m}: ${money(t.by[m])}`),
@@ -17657,6 +17760,8 @@ function dlMenuPage(){
 let stDate = today(), stMonth = today().slice(0, 7);
 const ATT_STATUS = {P: 'Present', H: 'Half Day', A: 'Absent', W: 'Weekly Off (paid)'};
 const daysInMonth = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+// Working days the monthly salary is divided by: the owner can type it for a month (e.g. 26); otherwise all days of the month
+const salaryBaseDays = m => { const v = +((D.salaryBase || {})[m]); return v >= 1 && v <= daysInMonth(m) ? v : daysInMonth(m); };
 
 // Days worked come from attendance automatically: P = 1, W (paid weekly off) = 1, H = 0.5.
 // A number typed in the salary sheet is kept only as a manual override.
@@ -17672,7 +17777,7 @@ function staffMonth(s, m){
   const manual = ((D.salaryDays || {})[m] || {})[s.id];
   const isManual = manual !== undefined && manual !== '';
   const worked = isManual ? +manual : ac.auto;
-  const earned = r2((+s.salary || 0) / daysInMonth(m) * worked);
+  const earned = r2((+s.salary || 0) / salaryBaseDays(m) * worked);
   const tx = D.txns.filter(t => t.staffId === s.id);
   const adv = sum(tx.filter(t => t.head === 'Staff Advance' && t.date.startsWith(m)), 'amount');
   const paid = sum(tx.filter(t => t.head === 'Staff Salary / Wages' && t.salMonth === m), 'amount');
@@ -17719,8 +17824,13 @@ function scrStaff(){
 
   <div class="card" style="padding:0;overflow:auto">
     <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
-      <b style="font-size:15px">Salary Sheet — ${stMonth} (${dim}-day month)</b>
-      <div class="muted" style="font-size:12px">Days worked are calculated from attendance. To override, edit the number and click Save (it will be marked Manual).</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <b style="font-size:15px">Salary Sheet — ${stMonth}</b>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;text-transform:none;letter-spacing:0">Working days in this month
+          <input id="sal_base" type="number" min="1" max="${dim}" step="0.5" value="${salaryBaseDays(stMonth)}" style="width:70px;text-align:right;margin:0" onchange="setSalaryBase(this.value)">
+          <span class="muted" style="font-size:11.5px">of ${dim}${(D.salaryBase || {})[stMonth] ? ` · <a href="javascript:void(0)" onclick="setSalaryBase('')">use ${dim}</a>` : ''}</span></label>
+      </div>
+      <div class="muted" style="font-size:12px">Salary per day = Monthly Salary ÷ working days. Days worked come from attendance; to change them, type the number and click Save (marked Manual).</div>
     </div>
     <table>
       <thead><tr><th>Name</th><th class="n">Monthly Salary</th><th class="n" style="width:140px">Days Worked</th><th class="n">Earned</th><th class="n">Advance</th><th class="n">Paid</th><th class="n">Payable</th><th></th></tr></thead>
@@ -17777,7 +17887,7 @@ ${salaryRecordsHTML()}
       </tbody>
     </table>
   </div>
-  <p class="muted">Earned salary = Monthly Salary ÷ ${dim} × Days Worked (P + W + H/2) − Advance. Advances and salary payments are recorded as expenses automatically.</p>`;
+  <p class="muted">Earned salary = Monthly Salary ÷ ${salaryBaseDays(stMonth)} working days × Days Worked (P + W + H/2) − Advance. Advances and salary payments are recorded as expenses automatically.</p>`;
 }
 
 // Salary record: a copy of each month's sheet is kept (saved on Save / Pay / PDF / Excel), so later
@@ -17807,7 +17917,7 @@ function salaryTable(rows){
 function salaryPDF(month){
   const rows = salarySheet(month);
   if(!rows.length){ toast('The salary sheet for this month is empty'); return; }
-  pdfFile(`${fileStem()}-salary-${month}.pdf`, {title: 'Salary Sheet — ' + monthLabel(month), sub: [hotelLine(), `${daysInMonth(month)}-day month · Earned = Monthly Salary ÷ days in month × Days Worked`],
+  pdfFile(`${fileStem()}-salary-${month}.pdf`, {title: 'Salary Sheet — ' + monthLabel(month), sub: [hotelLine(), `${salaryBaseDays(month)} working days (${daysInMonth(month)}-day month) · Earned = Monthly Salary ÷ working days × Days Worked`],
     sections: [salaryTable(rows)]});
   if(month === stMonth) scrStaff();
 }
@@ -17868,7 +17978,7 @@ function salRowCalc(inp){
   let te = 0, tp = 0;
   document.querySelectorAll('tr[data-staff]').forEach(row => {
     const st = D.staff.find(x => x.id === row.dataset.staff), mm = staffMonth(st, stMonth);
-    const e = r2((+st.salary || 0) / daysInMonth(stMonth) * Math.max(0, +row.querySelector('.sd-days').value || 0));
+    const e = r2((+st.salary || 0) / salaryBaseDays(stMonth) * Math.max(0, +row.querySelector('.sd-days').value || 0));
     const p = Math.max(0, e - mm.adv - mm.paid);
     if(row === inp.closest('tr')){
       row.querySelector('.sd-earned').textContent = money(e);
@@ -17879,6 +17989,19 @@ function salRowCalc(inp){
   });
   if($('#sd-tot-earned')) $('#sd-tot-earned').textContent = money(te);
   if($('#sd-tot-pay')) $('#sd-tot-pay').textContent = money(tp);
+}
+
+// Working days for the month (blank = all days of the month)
+function setSalaryBase(v){
+  const dim = daysInMonth(stMonth), n = String(v).trim() === '' ? 0 : +v;
+  if(n && (isNaN(n) || n < 1 || n > dim)){ toast(`Enter working days between 1 and ${dim}`); scrStaff(); return; }
+  if(!D.salaryBase) D.salaryBase = {};
+  const before = salaryBaseDays(stMonth);
+  if(!n || n === dim) delete D.salaryBase[stMonth]; else D.salaryBase[stMonth] = n;
+  if(before !== salaryBaseDays(stMonth)) audit('Salary Working Days', `${stMonth}: ${before} → ${salaryBaseDays(stMonth)} days`);
+  salarySnap(stMonth);
+  save();
+  scrStaff();
 }
 
 // Only numbers that differ from the attendance count are stored (as manual overrides)
@@ -17955,7 +18078,7 @@ async function paySalary(id){
 
 function slipText(id){
   const s = D.staff.find(x => x.id === id), m = staffMonth(s, stMonth);
-  return `*${D.settings.name} — Salary Slip*\n${s.name}${s.role ? ' (' + s.role + ')' : ''}\nMonth: ${stMonth}\n\nMonthly Salary: ₹${s.salary}\nDays Worked: ${m.worked} / ${daysInMonth(stMonth)} (P ${m.P} · W ${m.W} · H ${m.H} · A ${m.A})\nEarned: ₹${m.earned}\nAdvance: −₹${m.adv}\nPaid: ₹${m.paid}\n*Balance payable: ₹${m.payable}*`;
+  return `*${D.settings.name} — Salary Slip*\n${s.name}${s.role ? ' (' + s.role + ')' : ''}\nMonth: ${stMonth}\n\nMonthly Salary: ₹${s.salary}\nDays Worked: ${m.worked} / ${salaryBaseDays(stMonth)} (P ${m.P} · W ${m.W} · H ${m.H} · A ${m.A})\nEarned: ₹${m.earned}\nAdvance: −₹${m.adv}\nPaid: ₹${m.paid}\n*Balance payable: ₹${m.payable}*`;
 }
 
 function editStaff(id){
@@ -22260,7 +22383,7 @@ async function scrDoctor(run){
       ${SRV.on ? '<button class="btn g" onclick="docFix(\'reload\')">Reload data from Cloud / Counter</button>' : ''}
       <button class="btn g" onclick="docFix('cache')">Clear cache and reload (new version)</button>
       ${SRV.on && !SRV.cloud && SRV.local ? '<button class="btn g" onclick="docFix(\'printer\')">Find printers automatically</button><button class="btn g" onclick="go(\'printers\')">Printer Health (4)</button>' : ''}
-      <button class="btn g" onclick="go('settings');setTimeout(()=>{const c=document.getElementById('lists-card');if(c)c.scrollIntoView();},300)">Edit dropdown lists</button>
+      <button class="btn g" onclick="go('lists')">Edit dropdown lists (Masters)</button>
       <button class="btn g" onclick="go('errors')">Error Log (2)</button>
       <button class="btn g" onclick="backup()">Backup download</button>
     </div>
@@ -22677,7 +22800,6 @@ function hoV3SettingsLayout(){
   if(!cards.length)return;
   const titles=[
     ['profile','Business Profile','Hotel name, billing identity and contacts'],
-    ['appearance','Appearance & Themes','Colors, layout and readability'],
     ['security','Users & Security','Password and access settings'],
     ['printers','Printer Configuration','Bill, KOT and paper options'],
     ['devices','Devices & LAN','Captain app and connected devices'],
@@ -22710,7 +22832,6 @@ function hoV3SettingsLayout(){
     const id=card.id||'',h=card.querySelector('h3')?.textContent.toLowerCase()||'';
     let key='other';
     if(id==='horeca-property-card'||h.includes('restaurant details'))key='profile';
-    else if(id==='look-card'||h.includes('appearance'))key='appearance';
     else if(h.includes('password')||h.includes('pin')||h.includes('security'))key='security';
     else if(id==='print-card'||h.includes('printer'))key='printers';
     else if(id==='net-card'||h.includes('tablet')||h.includes('phone /'))key='devices';
@@ -22742,7 +22863,7 @@ function scrSettings(){
   const f = (k, l, t='text') => `<div><label>${l}</label><input id="st_${k}" type="${t}" value="${esc(s[k])}"></div>`;
   main.innerHTML = `
   <div class="title horeca-settings-title"><div><small class="horeca-eyebrow">PROPERTY ADMINISTRATION</small><div>Settings & Integrations</div></div><span class="r">Property, Devices & Access</span></div>
-  <nav class="horeca-settings-jump" aria-label="Settings sections"><button type="button" onclick="document.getElementById('print-card').scrollIntoView({behavior:'smooth'})">Printer Setup</button><button type="button" onclick="document.getElementById('net-card').scrollIntoView({behavior:'smooth'})">Devices</button><button type="button" onclick="document.getElementById('cloud-card').scrollIntoView({behavior:'smooth'})">Cloud Sync</button><button type="button" onclick="document.getElementById('look-card').scrollIntoView({behavior:'smooth'})">Appearance</button><button type="button" onclick="document.getElementById('horeca-property-card').scrollIntoView({behavior:'smooth'})">Property Details</button></nav>
+  <nav class="horeca-settings-jump" aria-label="Settings sections"><button type="button" onclick="document.getElementById('print-card').scrollIntoView({behavior:'smooth'})">Printer Setup</button><button type="button" onclick="document.getElementById('net-card').scrollIntoView({behavior:'smooth'})">Devices</button><button type="button" onclick="document.getElementById('cloud-card').scrollIntoView({behavior:'smooth'})">Cloud Sync</button><button type="button" onclick="document.getElementById('horeca-property-card').scrollIntoView({behavior:'smooth'})">Property Details</button></nav>
   <div class="card" id="print-card" style="border-left:4px solid #7c3aed"><h3 style="margin-top:0">Printer Setup</h3><p class="muted">Checking...</p></div>
   <div class="card" id="net-card" style="border-left:4px solid var(--primary)"><h3 style="margin-top:0">Phone / Tablet Connect (Captain App, Kitchen Tablet)</h3><p class="muted">Checking...</p></div>
   <div class="card" id="sysinfo-card"><h3 style="margin-top:0">System Information</h3><p class="muted">Checking...</p></div>
@@ -22750,13 +22871,11 @@ function scrSettings(){
   <div class="card" id="update-card" style="border-left:4px solid #16a34a;display:none"></div>
   <div class="card" id="ab-card" style="border-left:4px solid #0284c7;display:none"></div>
   <div class="card" id="wa-card" style="border-left:4px solid #25d366;display:none"></div>
-  <div class="card" id="look-card"></div>
-  ${listsCard()}
   <div class="card" style="border-left:4px solid #7c3aed"><h3 style="margin-top:0">Owner Password</h3>
     <p class="muted" style="margin-top:-4px">Used to sign in on this PC, as the Manager PIN, and on the owner's phone app (Hotel Setu Cloud). Forgot it? Your vendor can set a new one.</p>
     <div class="grid">
       <div><label>Current password</label><input id="op_cur" type="password" autocomplete="off"></div>
-      <div><label>New password (6+ characters)</label><input id="op_new" type="password" autocomplete="off"></div>
+      <div><label>New password (4+ characters)</label><input id="op_new" type="password" autocomplete="off"></div>
       <div><label>Confirm new password</label><input id="op_cf" type="password" autocomplete="off"></div>
     </div>
     <div class="btns"><button class="btn ok" onclick="changeOwnerPass()">Change Password</button></div>
@@ -23873,7 +23992,9 @@ function getWaConnectionCardHTML(w, st, isConnected){
   `;
 }
 
+// WhatsApp works for every hotel the vendor (Super Admin) has enabled it for; there is no message balance or recharge
 async function openWaModal(focusRecharge = false){
+  focusRecharge = false;
   const w = await waStatus();
   const st = w.state, isConnected = (st === 'open');
   const credits = getWaCredits();
@@ -23883,7 +24004,6 @@ async function openWaModal(focusRecharge = false){
     <div style="margin-bottom:16px">
       <div style="display:flex;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px">
         <button class="btn ${!focusRecharge ? 'ok' : 'g'}" id="wa-tab-btn-conn" onclick="openWaModal(false)">WhatsApp Connection Status</button>
-        <button class="btn ${focusRecharge ? 'ok' : 'g'}" id="wa-tab-btn-rech" onclick="openWaModal(true)">Message Credits & Recharge</button>
       </div>
 
       ${!focusRecharge ? getWaConnectionCardHTML(w, st, isConnected) : `
@@ -23974,10 +24094,6 @@ async function waSend(phone, text){
     toast('🔒 WhatsApp module has been disabled by your vendor. Contact SetuPro to enable.');
     return { ok: false, error: 'MODULE_DISABLED' };
   }
-  if(getWaCredits() <= 0){
-    toast('⚠️ WhatsApp balance is 0. Messages stopped. Please recharge.');
-    return {ok: false, error: 'INSUFFICIENT_CREDITS: Balance is 0. Please recharge WhatsApp credits.'};
-  }
   try{
     const r = await waApi('send', {phone, text});
     if(r && r.queued){
@@ -23994,7 +24110,6 @@ async function waSend(phone, text){
 // After a bill: send the receipt to the customer's WhatsApp (only when a mobile number was entered)
 async function waAutoSend(b){
   if(!D.settings.waAuto || normPh(b.phone).length !== 10 || isAggregator(b.channel)) return;
-  if(getWaCredits() <= 0) return;
   const r = await waSend(b.phone, billText(b));
   b.wa = r.ok ? 'sent' : 'failed';
   trackWaMessage({
@@ -25205,7 +25320,7 @@ const HO_HELP = {
  lists:["Categories & Dropdown Lists Master","Manage custom categories for expenses, stock, maintenance, locations and reasons.","Add each name on a new line and click Save."],
   masters:["Masters Control Center","Central hub to create and manage core masters: Menu, Stock, Suppliers, Categories, Tables, Customers and Staff.","Select any master card to open and edit records."],
   'masters-tables':["Dining Tables Master","Configure restaurant floor tables, parcel tokens and section layouts.","Save tables to update the POS billing desk."],
-  settings:["Settings & Appearance","Open Settings and locate Appearance.","Choose HoReCa One Light, Dark or Original Classic.","Save preferences; configure printers and cloud only when required."],
+  settings:["Settings","Open Settings (G) and pick a section on the left: Business Profile, Users & Security, Printers, Devices, Cloud Sync, Integrations, Backup.","Dropdown lists (categories, expense heads, reasons) are edited in Masters → Categories & Dropdown Lists (0).","Save; configure printers and cloud only when required."],
  data:["Import & Delete Data","Create a verified backup first.","Validate a supported import template and preview records.","Perform destructive changes only with clear authorization."],
  printers:["Printer Health","Select the installed 58mm or 80mm printer.","Inspect the driver, queue and device connection.","Run a test print and inspect errors before retrying."],
  doctor:["Setu Doctor","Open Setu Doctor and review checks.","Inspect connectivity, storage and diagnostics.","Back up before applying recovery advice."],

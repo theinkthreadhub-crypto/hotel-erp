@@ -1383,7 +1383,8 @@ export class SetuHotel extends DurableObject {
   }
   async receiptSend(b){
     const c=this.receiptConf(), {bill,settings}=this.receiptData(b.id);
-    if(settings && settings.waCredits !== undefined && +settings.waCredits <= 0)return {status:'insufficient_credits',error:'WhatsApp credit balance is 0. Please recharge.'};
+    // WhatsApp needs only the vendor's permission (Super Admin feature), not a message balance (owner request 02-12-2026)
+    if(this.account && saasView(this.account).features.whatsapp === false)return {status:'disabled',error:'WhatsApp is not enabled for this hotel'};
     if(!bill || !this.receiptEligible(bill,settings))return {status:'ineligible',error:'Bill receipt permission missing'};
     const prior=this.receiptLog(bill.id);
     if(prior)return {status:prior.status,id:prior.provider_id||'',error:prior.error||''};
@@ -4108,8 +4109,8 @@ export class SetuHotel extends DurableObject {
       let d = {};
       try{ d = JSON.parse(this.data()) || {}; }catch(e){}
       d.settings = d.settings || {};
-      if(d.settings.waCredits !== undefined && +d.settings.waCredits <= 0){
-        return json(402, { ok: false, error: 'Insufficient WhatsApp balance. Please recharge.' });
+      if(this.account && saasView(this.account).features.whatsapp === false){
+        return json(403, { ok: false, error: 'WhatsApp is not enabled for this hotel. Ask your vendor to turn it on.' });
       }
 
       const c = this.receiptConf();
