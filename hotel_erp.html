@@ -522,6 +522,7 @@ tfoot td{font-weight:700;background:var(--surface);border-top:2px solid var(--bo
 .cats{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .cat{background:var(--panel);border:1.5px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;color:var(--text-muted)}
 .cat.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+#ls-tables-card.ls-flash{animation:lsFlash 1.6s ease 1}@keyframes lsFlash{0%,60%{box-shadow:0 0 0 3px var(--primary)}100%{box-shadow:none}}
 .items{
   display:grid;
   grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)) !important;
@@ -9952,32 +9953,29 @@ function nextToken(){
 const MENU = [
   ['B','Billing Desk (New Bill)','bill','Sales'],
   ['L','Bill List / History','bills','Sales'],
-  ['R','POS Sessions & Cashier Shifts','sessions','Sales'],
-  ['Z','Zomato & Swiggy Live','online','Sales'],
+  ['Z','Zomato & Swiggy Orders','online','Sales'],
   ['Q','QR Menu & Table Orders','qr','Sales'],
   ['N','Captain App (Mobile Orders)','captain','Sales'],
   ['T','Kitchen Display (KOT Screen)','kitchen','Sales'],
   ['X','Token Display (TV)','tokens','Sales'],
   ['H','Table Reservations','reservations','Sales'],
-  ['Y','Zomato/Swiggy Settlement','settlement','Sales'],
   ['P','Purchase / Stock In','purchase','Purchase & Stock'],
   ['S','Stock Summary','stock','Purchase & Stock'],
   ['U','Suppliers & Payables','suppliers','Purchase & Stock'],
   ['E','Expense / Payment Out','expense','Accounts & GST'],
   ['I','Other Income / Receipt','income','Accounts & GST'],
-  ['C','Cash Counter','cash','Accounts & GST'],
+  ['C','Cash Counter & Shifts','cash','Accounts & GST'],
   ['D','Day Book & Ledger','daybook','Accounts & GST'],
   ['8','GST Returns & Credit Notes','gst','Accounts & GST'],
+  ['Y','Zomato/Swiggy Settlement','settlement','Accounts & GST'],
   ['W','Day Report → WhatsApp','report','Reports'],
-  ['0','WhatsApp Reports & Tracking','wa-reports','Reports'],
   ['5','Reports & Analytics','analytics','Reports'],
-  ['F','Reports & Tally Export','reports','Reports'],
   ['J','Monthly Report → CA / Lawyer','monthly','Reports'],
   ['V','Audit Log (Theft Check)','audit','Reports'],
   ['O','Multi-Outlet Owner Dashboard','outlets','Reports'],
     ['M','Menu Items','menu','Masters'],
-  ['C','Categories & Dropdown Lists','lists','Masters'],
-  ['T','Dining Tables & Areas','masters-tables','Masters'],
+  ['0','Categories & Dropdown Lists','lists','Masters'],
+  ['F','Dining Tables & Areas (Floor)','masters-tables','Masters'],
   ['R','Customers, Loyalty & Offers','customers','Masters'],
   ['A','Staff Attendance & Payroll','staff','Masters'],
   ['G','Settings & Backup','settings','Utilities'],
@@ -9988,10 +9986,25 @@ const MENU = [
   ['2','Error Log','errors','Utilities'],
   ['9','User Guide & Training','guide','Utilities'],
   ['1','Help & Support (HoReCa One)','support','Utilities'],
-  ['K','Aghanya Devanya License','license','Utilities'],
+  ['K','HoReCa One License','license','Utilities'],
 ];
-// Masters also lists the stock items and suppliers (same screens as in Purchase & Stock)
-const MENU_ALIAS = {Masters: [['S','Stock Items','stock'], ['U','Suppliers','suppliers']]};
+// Stock items and suppliers live in Purchase & Stock only (they were listed twice)
+const MENU_ALIAS = {};
+// Screens merged into another module (audit 02-12-2026): the old address still opens, inside its new home
+//   sessions → Cash Counter & Shifts · reports (Tally / Excel / PDF) and WhatsApp Reports → Reports & Analytics
+//   tables (dashboard "Floor Map" buttons) → Billing Desk table plan · masters (old hub, never linked) → Menu Items
+const ROUTE_ALIAS = {tables: 'bill', masters: 'menu'};
+const MERGED_INTO = {sessions: 'cash', reports: 'analytics', 'wa-reports': 'analytics', wareports: 'analytics'};
+// Their names (header, Manager PIN box, Ctrl+K search)
+const MERGED_SCREENS = [['', 'Cashier Shifts (Cash Counter & Shifts)', 'sessions'], ['', 'Reports · Excel / PDF / Tally Export', 'reports'], ['', 'WhatsApp Reports & Tracking', 'wa-reports']];
+const screenName = s => { const m = MENU.find(x => x[2] === s) || MERGED_SCREENS.find(x => x[2] === s); return m ? m[1] : s; };
+// Staff "allowed screens": a screen that moved inside another counts as that one, and the other way round
+function permHas(id){
+  const p = userPerms();
+  if(p.includes(id)) return true;
+  if(MERGED_INTO[id] && p.includes(MERGED_INTO[id])) return true;
+  return Object.keys(MERGED_INTO).some(k => MERGED_INTO[k] === id && p.includes(k));
+}
 const MENU_GROUPS = ['Sales', 'Purchase & Stock', 'Accounts & GST', 'Reports', 'Masters', 'Utilities'];
 
 const SCREENS = {
@@ -10008,11 +10021,11 @@ const SCREENS = {
   report: scrReport,
   stock: scrStock,
   menu: scrMenu,
+  tables: () => scrBill(),
   license: () => openSubscriptionModal(),
   settings: scrSettings,
   lists: () => scrLists(),
-  'masters-tables': () => scrLists(),
-  masters: () => scrMasters(),
+  'masters-tables': () => { scrLists(); setTimeout(() => { const c = document.getElementById('ls-tables-card'); if(c){ c.scrollIntoView({block: 'start', behavior: 'smooth'}); c.classList.add('ls-flash'); } }, 60); },
   guide: scrHoGuide,
   support: scrSupport,
   errors: scrErrors,
@@ -10126,6 +10139,7 @@ window.addEventListener('popstate', (e) => {
 });
 
 function go(s, approved, isBack){
+  if(ROUTE_ALIAS[s]) s = ROUTE_ALIAS[s];
   if(!isBack && cur && cur !== s){
     if(_screenHistory.length >= 30) _screenHistory.shift();
     if(!_screenHistory.length || _screenHistory[_screenHistory.length - 1] !== cur){
@@ -10150,14 +10164,12 @@ function go(s, approved, isBack){
     s = 'gateway';
   }
   // Staff limited to ticked screens (Staff → Allowed screens); a manager PIN can still open others
-  if(!approved && !isManager() && s !== 'gateway' && s !== 'guide' && userPerms().length && !userPerms().includes(s)){
-    const m = MENU.find(x => x[2] === s);
-    withManager(`${m ? m[1] : s} — open`, () => go(s, true));
+  if(!approved && !isManager() && s !== 'gateway' && s !== 'guide' && userPerms().length && !permHas(s)){
+    withManager(`${screenName(s)} — open`, () => go(s, true));
     return;
   }
   if(!approved && !isManager() && CASHIER_BLOCK.includes(s)){
-    const m = MENU.find(x => x[2] === s);
-    withManager(`${m ? m[1] : s} — open`, () => go(s, true));
+    withManager(`${screenName(s)} — open`, () => go(s, true));
     return;
   }
   if(s === 'daybook' && !isBack){
@@ -10168,7 +10180,7 @@ function go(s, approved, isBack){
   clearInterval(kdsTimer);
   if(s !== 'kitchen' && s !== 'tokens') document.body.classList.remove('kitchen-mode');
   closeModal();
-  const m = MENU.find(x => x[2] === s);
+  const m = MENU.find(x => x[2] === s) || MENU.find(x => x[2] === MERGED_INTO[s]);
   main.dataset.horecaSection = m ? m[3] : 'Overview';
   $('#scrname').innerHTML = `<span class="dot"></span>${m ? m[1] : 'Business overview'}`;
   $('#hname').textContent = D.settings.name;
@@ -10244,7 +10256,7 @@ const MENU_ICONS = {
 function drawSide(){
   refreshOriginalWorkspace();
   const allowed = userPerms(), closed = sideClosed();
-  const can = m => screenOn(m[2]) && (m[2] === 'guide' || !allowed.length || isManager() || allowed.includes(m[2]));
+  const can = m => screenOn(m[2]) && (m[2] === 'guide' || !allowed.length || isManager() || permHas(m[2]));
   let html = `
     <div class="horeca-side-brand" aria-label="HoReCa One — Hotel Restaurant Café">
       <img src="horeca-icon-dark.png" alt="HoReCa One" style="width:38px;height:38px;border-radius:10px;box-shadow:0 3px 10px rgba(255,151,7,0.3);flex:0 0 38px;border:1px solid rgba(255,151,7,0.3)">
@@ -10266,7 +10278,7 @@ function drawSide(){
   MENU_GROUPS.forEach(g => {
     const items = MENU.filter(m => m[3] === g).concat((MENU_ALIAS[g] || []).map(a => [...a, g])).filter(can);
     if(!items.length) return;
-    const open = !closed.includes(g) || items.some(m => m[2] === cur);
+    const open = !closed.includes(g) || items.some(m => m[2] === cur || m[2] === MERGED_INTO[cur]);
     html += `<div class="side-section-header" onclick="sideToggle('${g}')" title="Collapse / Expand ${g}">
       <span>${g}</span>
       <span style="font-size:9px">${open ? '▾' : '▸'}</span>
@@ -10290,7 +10302,7 @@ function drawSide(){
 
       const iconSvg = MENU_ICONS[m[2]] || `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>`;
       html += `
-      <button class="nav-item ${cur===m[2]?'active':''}" onclick="go('${m[2]}')" title="${m[1]} (${m[0]})">
+      <button class="nav-item ${cur===m[2]||MERGED_INTO[cur]===m[2]?'active':''}" onclick="go('${m[2]}')" title="${m[1]} (${m[0]})">
         <span class="nav-icon">${iconSvg}</span>
         <span class="nav-label">${m[1]}</span>
         <span class="nav-right">
@@ -10644,7 +10656,7 @@ function ckOpen(){
 function ckFind(q){
   q = String(q || '').trim().toLowerCase();
   const has = s => String(s || '').toLowerCase().includes(q), out = [], num = q.replace(/^#/, '');
-  MENU.filter(m => screenOn(m[2]) && (!q || has(m[1]) || m[0].toLowerCase() === q)).slice(0, q ? 6 : 12).forEach(m => out.push(['Screen', `${m[1]} <span class="muted">[${m[0]}]</span>`, `go('${m[2]}')`]));
+  MENU.concat(q ? MERGED_SCREENS : []).filter(m => screenOn(m[2]) && (!q || has(m[1]) || (m[0] && m[0].toLowerCase() === q))).slice(0, q ? 6 : 12).forEach(m => out.push(['Screen', `${m[1]}${m[0] ? ` <span class="muted">[${m[0]}]</span>` : ''}`, `go('${m[2]}')`]));
   if(q){
     if(isManager()) SET_INDEX.filter(([t, k]) => has(t) || q.split(/\s+/).every(w => (t + ' ' + k).toLowerCase().includes(w))).slice(0, 4)
       .forEach(([t]) => out.push(['Setting', `Settings → ${esc(t)}`, `goSetting(${JSON.stringify(t).replace(/"/g, '&quot;')})`]));
@@ -12103,6 +12115,7 @@ function closeSessionModal(id){
         <label style="font-size:13px;font-weight:800;display:block;margin-bottom:6px">Counted Physical Cash in Drawer (₹) *</label>
         <input id="ses_close_cash" type="number" step="any" min="0" value="${stats.expectedCash}" oninput="calcSessionVariance(${stats.expectedCash})" style="width:100%;font-size:18px;font-weight:800;padding:10px 12px;color:var(--primary)">
         <div id="ses_variance_box" style="margin-top:6px;font-size:13px;font-weight:800;color:var(--ok)">✓ Balanced (Variance: ₹0.00)</div>
+        ${D.cash && D.cash[today()] ? `<button type="button" class="btn g sm" style="margin-top:6px" onclick="$('#ses_close_cash').value=${countTotal(D.cash[today()])};calcSessionVariance(${stats.expectedCash})">Use today's note count (${money(countTotal(D.cash[today()]))})</button>` : ''}
       </div>
 
       <div style="margin-bottom:16px">
@@ -12232,6 +12245,7 @@ function scrSessions(){
   ];
 
   main.innerHTML = `
+    ${cashTabs('shifts')}
     <div class="title horeca-shift-title">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="horeca-shift-symbol" aria-hidden="true">S</span>
@@ -14654,7 +14668,8 @@ async function delTx(id){
 
 const HEADS = {
   Expense: ['Vegetables','Gas Cylinder','Staff Salary / Wages','Staff Advance','Supplier Payment','Electricity Bill','Rent','Milk / Dairy','Maintenance','Transport / Auto','Cleaning / Laundry','Other Expense'],
-  Receipt: ['Old Credit Received','Advance Room / Party Booking','Owner Cash Added','Scrap / Other Income','Customer Wallet Topup','Zomato Settlement','Swiggy Settlement']
+  // Zomato / Swiggy payouts are recorded once, in Zomato/Swiggy Settlement (Y), which matches them to the orders
+  Receipt: ['Old Credit Received','Advance Room / Party Booking','Owner Cash Added','Scrap / Other Income','Customer Wallet Topup']
 };
 
 function scrVoucher(type){
@@ -14669,7 +14684,7 @@ function scrVoucher(type){
       <div><label>Head / Category</label><select id="v_head" style="width:100%;padding:9px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:13.5px;background:var(--panel);color:var(--text);font-family:inherit">
         <option value="">-- Select Head / Category --</option>
         ${HEADS[type].map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('')}
-      </select></div>
+      </select>${isE ? '' : `<div class="muted" style="font-size:11.5px;margin-top:4px">Zomato / Swiggy payout? Record it in <a href="#" onclick="go('settlement');return false">Zomato/Swiggy Settlement (Y)</a> so it is matched to the orders.</div>`}</div>
       <div><label>Details / Remark</label><input id="v_desc" placeholder="e.g. Gas refill 2 cylinder"></div>
       <div><label>${isE ? 'Paid To' : 'Received From'}</label><input id="v_party" placeholder="Name"></div>
       <div><label>Amount (₹)</label><input id="v_amt" type="number" step="any"></div>
@@ -15609,9 +15624,19 @@ function prevClosing(d){
 function cashRec(d){ return D.cash[d] || {opening: prevClosing(d), den: {}}; }
 function countTotal(c){ return sum(DEN, v => v * (+c.den?.[v] || 0)); }
 
+// Cash Counter & Shifts: the day's note count and the cashier shift register are one module (two tabs)
+function cashTabs(on){
+  return `<div class="cats cash-tabs" style="margin-bottom:10px">
+    <button class="cat ${on === 'day' ? 'on' : ''}" onclick="go('cash')">Day Cash Count</button>
+    <button class="cat ${on === 'shifts' ? 'on' : ''}" onclick="go('sessions')">Cashier Shifts</button></div>`;
+}
 function scrCash(){
   const d = ccDate, c = cashRec(d), s = summary(d);
+  const shifts = (D.sessions || []).filter(x => String(x.openedAt || '').slice(0, 10) === d || (x.status === 'open' && d === today()));
+  const shiftDiff = shifts.filter(x => x.status === 'closed').reduce((a, x) => a + (+x.variance || 0), 0);
   main.innerHTML = `
+  ${cashTabs('day')}
+  ${shifts.length ? `<div class="card" style="padding:8px 12px;margin-bottom:10px;font-size:12.5px">Cashier shifts on this day: <b>${shifts.length}</b>${shifts.some(x => x.status === 'open') ? ' (one still open)' : ''} · shift difference <b>${money(shiftDiff)}</b> · <a href="#" onclick="go('sessions');return false">open Cashier Shifts</a></div>` : ''}
   <div class="title">
     <span>Cash Counter — Note Count</span>
     <span class="r">Date: <input type="date" value="${d}" onchange="ccDate=this.value;scrCash()"></span>
@@ -18613,7 +18638,7 @@ function periodRows(bs, keyFn, labelFn, label){
     total: keys.length ? ['TOTAL', t('n'), money(t('disc')), money(t('taxable')), money(t('tax')), money(t('total'))] : null};
 }
 
-const RPT_TABS = [['summary','Summary'],['daily','Day-wise'],['monthly','Month-wise'],['bills','Bill-wise'],['items','Item-wise'],['category','Category-wise'],['hourly','Hourly'],['payment','Payment Mode'],['channel','Channel'],['gst','GST Summary'],['discount','Discounts'],['cancelled','Cancelled'],['expenses','Expenses'],['customers','Top Customers'],['whatsapp','WhatsApp Reports']];
+const RPT_TABS = [['summary','Summary'],['daily','Day-wise'],['monthly','Month-wise'],['bills','Bill-wise'],['items','Item-wise'],['category','Category-wise'],['hourly','Hourly'],['payment','Payment Mode'],['channel','Channel'],['gst','GST Summary'],['discount','Discounts'],['cancelled','Cancelled'],['expenses','Expenses'],['customers','Top Customers']];
 
 function scrReports(){
   if(rptTab === 'whatsapp'){ scrWaReports(); return; }
@@ -18628,8 +18653,9 @@ function scrReports(){
     </div>
   ` : '';
   main.innerHTML = `
+  <div class="btns" style="margin:0 0 8px"><button class="btn g sm" onclick="go('analytics')">‹ Reports &amp; Analytics</button></div>
   <div class="title">
-    <span>Reports</span>
+    <span>Reports · Excel / PDF / Tally Export</span>
     <span class="r">
       From <input type="date" value="${rptFrom}" onchange="rptFrom=this.value;scrReports()">
       To <input type="date" value="${rptTo}" onchange="rptTo=this.value;scrReports()">
@@ -19284,6 +19310,7 @@ function scrWaReports(){
   const isAllTime = (!waFrom && !waTo);
 
   main.innerHTML = `
+  <div class="btns" style="margin:0 0 8px"><button class="btn g sm" onclick="go('analytics')">‹ Reports &amp; Analytics</button></div>
   <!-- Enterprise Header Block -->
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)">
     <div style="display:flex;align-items:center;gap:12px">
@@ -21971,7 +21998,12 @@ function scrAnalytics(){
     main.innerHTML = `<style>.an-tile{display:block;text-align:left;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;cursor:pointer;width:100%}
       .an-tile:hover{border-color:var(--primary)}.an-tile small{display:block;color:var(--text-muted);font-size:12px;margin-top:2px}.an-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}</style>
     <div class="title">Reports &amp; Analytics</div>
-    <div class="card"><p style="margin:0">Reports from your real bills, purchases, expenses, stock and staff records. Nothing is changed; reports only read data. Reports (F) and the Monthly CA Report (J) are unchanged.</p></div>
+    <div class="card"><p style="margin:0">Reports from your real bills, purchases, expenses, stock and staff records. Nothing is changed; reports only read data.</p></div>
+    <div class="card"><h3 style="margin-top:0">Export &amp; WhatsApp</h3><div class="an-grid">
+      <button class="an-tile" onclick="go('reports')"><b>Period Reports · Excel / PDF / Tally XML</b><small>Any date range: summary, day / month / bill / item-wise, GST; print, PDF, Excel and Tally XML export.</small></button>
+      ${screenOn('wa-reports') ? `<button class="an-tile" onclick="go('wa-reports')"><b>WhatsApp Reports &amp; Tracking</b><small>Bills and reports sent on WhatsApp: delivered, read, failed, retry.</small></button>` : ''}
+      <button class="an-tile" onclick="go('monthly')"><b>Monthly Report → CA / Lawyer</b><small>The month's files for your CA, sent on WhatsApp.</small></button>
+    </div></div>
     ${AN_CATS.map(([c, l]) => { const rs1 = AN_REPORTS.filter(r => r.cat === c), pend = AN_PENDING.filter(p => p[1] === c);
       return rs1.length || pend.length ? `<div class="card"><h3 style="margin-top:0">${l}</h3><div class="an-grid">
         ${rs1.map(r => `<button class="an-tile" onclick="anOpen('${r.id}')"><b>${esc(r.title)}</b>${r.mgr ? ' <span class="muted" style="font-size:11px">(Manager)</span>' : ''}<small>${esc(r.desc)}</small></button>`).join('')}
@@ -22316,7 +22348,7 @@ function scrLists(){
       }).join('')}
 
       <!-- Dining Tables Master Card -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
+      <div class="card" id="ls-tables-card" style="scroll-margin-top:12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <label style="font-weight:750;font-size:13px;color:#0f172a;margin:0">Restaurant Dining Tables & Parcel</label>
           <span class="ls-count" data-unit=" tables" style="font-size:11px;background:#f1f5f9;color:#334155;padding:2px 8px;border-radius:6px;font-weight:750">${settingTables.length} tables</span>
@@ -22356,75 +22388,6 @@ async function resetListsDefaults(){
   scrLists();
 }
 
-function scrMasters(){
-  main.innerHTML = `
-    <div class="title" style="display:flex;justify-content:space-between;align-items:center;background:var(--panel,#fff);color:var(--text,#0f172a);padding:16px 22px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 8px rgba(15,23,42,0.1)">
-      <div>
-        <div style="font-size:11px;color:var(--muted,#64748b);font-weight:750;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px">HoReCa One ERP</div>
-        <div style="font-size:19px;font-weight:800;color:var(--text,#0f172a)">Masters Management</div>
-        <div style="font-size:12.5px;color:var(--muted,#64748b);margin-top:2px">Configure and manage all core data masters: Menu, Stock, Suppliers, Categories, Tables, Customers and Staff.</div>
-      </div>
-    </div>
-
-    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:16px">
-      <!-- 1. Menu Master -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">🍽️</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Menu Items Master</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Create and edit food items, dishes, selling prices, tax rates, and menu categories.</p>
-        <button class="btn sm" onclick="go('menu')" style="background:#1e293b;color:#fff;font-weight:700">Open Menu Items →</button>
-      </div>
-
-      <!-- 2. Categories & Dropdown Lists -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">🏷️</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Categories & Dropdown Lists</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Create custom expense heads, stock groups, locations, gas cylinder sizes, and transaction reasons.</p>
-        <button class="btn sm" onclick="go('lists')" style="background:#1e293b;color:#fff;font-weight:700">Open Categories Master →</button>
-      </div>
-
-      <!-- 3. Stock Items Master -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">📦</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Stock & Inventory Items</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Manage raw materials, kitchen ingredients, purchase units, and low-stock alert thresholds.</p>
-        <button class="btn sm" onclick="go('stock')" style="background:#1e293b;color:#fff;font-weight:700">Open Stock Master →</button>
-      </div>
-
-      <!-- 4. Suppliers Master -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">🚚</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Suppliers & Vendors Master</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Manage vendor profiles, phone numbers, GSTIN, credit payables, and purchase ledgers.</p>
-        <button class="btn sm" onclick="go('suppliers')" style="background:#1e293b;color:#fff;font-weight:700">Open Suppliers Master →</button>
-      </div>
-
-      <!-- 5. Dining Tables Master -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">🪑</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Dining Tables & Areas</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Configure dine-in table numbers, parcel tokens, AC/Non-AC floor layouts.</p>
-        <button class="btn sm" onclick="go('lists')" style="background:#1e293b;color:#fff;font-weight:700">Manage Tables →</button>
-      </div>
-
-      <!-- 6. Customers Master -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">👥</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Customers & Loyalty Master</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Manage regular customer profiles, contact numbers, credit limits, and loyalty reward points.</p>
-        <button class="btn sm" onclick="go('customers')" style="background:#1e293b;color:#fff;font-weight:700">Open Customers Master →</button>
-      </div>
-
-      <!-- 7. Staff Master -->
-      <div class="card" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
-        <div style="font-size:24px;margin-bottom:6px">🧑‍🍳</div>
-        <h3 style="margin:0 0 6px;font-size:16px;color:#0f172a;font-weight:750">Staff & Payroll Master</h3>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px;line-height:1.5">Manage employee records, roles (Manager, Cashier, Captain), monthly salaries, and security PINs.</p>
-        <button class="btn sm" onclick="go('staff')" style="background:#1e293b;color:#fff;font-weight:700">Open Staff Master →</button>
-      </div>
-    </div>
-  `;
-}
 
 function listsCard(){
   return `<div class="card" id="lists-card" style="border:1px solid #cbd5e1;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.03)">
@@ -25214,7 +25177,7 @@ const HO_HELP = {
  gateway:["Dashboard","Open Dashboard and review active sales, tables and kitchen work.","Select a metric to inspect relevant source records.","Check the correct business date before making decisions."],
  bill:["Billing Desk / POS","Select Dine-In, Takeaway or an available delivery order channel.","Choose a table, add menu items, then verify prices, quantities and discounts.","Save or send KOT, finalize an authorized payment and check Bill History."],
  bills:["Bill List / History","Open Bill History and choose a date.","Find the invoice and verify channel and amount.","Reprint or use the audited cancel-and-remake process when permitted."],
- sessions:["Cashier Shifts","Open POS Sessions & Cashier Shifts.","Review cashier, opening balance and shift transactions.","Reconcile counted cash before closing the shift."],
+ sessions:["Cashier Shifts","Open Cash Counter & Shifts (C) → Cashier Shifts.","Review cashier, opening balance and shift transactions.","Reconcile counted cash before closing the shift."],
  online:["Zomato & Swiggy","Open the order inbox and inspect integration status.","Review new incoming or manually entered channel orders.","Confirm the correct order in POS and kitchen; never assume a live connection."],
  qr:["QR Table Orders","Open QR Menu & Table Orders and configure the supported menu URL.","Generate and assign the QR to the correct table.","Test the QR ordering route and inspect the resulting KOT."],
  captain:["Captain App","Open Captain App with an authorized account.","Select the table and add items with quantities.","Submit the order and check Kitchen Display."],
@@ -25230,9 +25193,9 @@ const HO_HELP = {
  daybook:["Day Book & Ledger","Choose reporting period.","Review sales, purchases, income and expenses.","Verify totals against underlying records before export."],
  gst:["GST Returns & Credit Notes","Choose the tax reporting period.","Verify taxable sales, credit notes, cancellations and GST amounts.","Export for accountant review before filing."],
  report:["Day Report to WhatsApp","Choose the business date and review the summary.","Check the authorized recipient.","Send once and inspect the delivery report afterward."],
- "wa-reports":["WhatsApp Reports & Tracking","Filter messages by date and status.","Review Queued, Sent, Delivered, Read and Failed separately.","Inspect failure reason before an authorized retry."],
+ "wa-reports":["WhatsApp Reports & Tracking","Open Reports & Analytics (5) → WhatsApp Reports & Tracking, then filter by date and status.","Review Queued, Sent, Delivered, Read and Failed separately.","Inspect failure reason before an authorized retry."],
  analytics:["Reports & Analytics","Open the required analytical report.","Set date and channel filters.","Verify figures and export if supported."],
- reports:["Reports & Tally Export","Choose period and export format.","Check accounting labels and totals.","Export and verify before importing into accounting software."],
+ reports:["Reports & Tally Export","Open Reports & Analytics (5) → Period Reports · Excel / PDF / Tally XML, then choose period and export format.","Check accounting labels and totals.","Export and verify before importing into accounting software."],
  monthly:["Monthly CA Report","Select the required month.","Inspect sales, expenses and tax data.","Export and obtain accountant review."],
  audit:["Audit Log","Access Audit Log as an authorized manager.","Filter employee and date to inspect activity.","Review cancellations, overrides and unusual operations."],
  outlets:["Multi-Outlet Dashboard","Choose authorized outlets.","Review per-outlet and consolidated metrics.","Verify records remain within the permitted hotel account."],
