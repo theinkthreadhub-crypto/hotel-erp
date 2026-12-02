@@ -4740,6 +4740,571 @@ html[data-theme] #main .modes button.split.on,
 #main .items{align-content:start!important;grid-auto-rows:max-content!important}
 @media (prefers-reduced-motion:reduce){#cloud-pill.conn-syncing .ic-sync{animation:none}}
 </style>
+
+<!-- SSDS_PHASE1_BEGIN: visual-only stylesheet; keep original JavaScript and APIs unchanged -->
+<style id="setu-saas-design-system">
+/* HoReCa One UI Lab skin — applies the approved Lab design (ui-lab/index.html) to every
+   original ERP screen. Visual layer only: no business logic, routes or calculations change. */
+html[data-theme="horeca_light"]{
+  --primary:#ad4712!important;--primary-dark:#8f3a0e!important;--primary-light:#f7e6dc!important;--accent:#ad4712!important;
+  --bg:#f3f5f7!important;--panel:#ffffff!important;--surface:#f3f5f7!important;--border:#dce1e6!important;--border-focus:#ad4712!important;
+  --text:#20262e!important;--text-muted:#697481!important;--muted:#697481!important;--text-primary:#20262e!important;--text-body:#20262e!important;
+  --ok:#21834c!important;--ok-light:#e5f3e9!important;--bad:#b84242!important;--bad-light:#fae8e8!important;--warn:#c58a28!important;--warn-light:#fbf0d9!important;
+  --topbar:#20262e!important;--side-bg:#20262e!important;--side-text:#e7e9ec!important;--side-muted:#9aa3ad!important;--side-border:#2d343d!important;
+  --side-active-bg:rgba(255,255,255,.09)!important;--side-active-text:#ffffff!important;
+  --card-shadow:none!important;--card-shadow-hover:0 2px 8px rgba(32,38,46,.08)!important;
+  --radius:5px!important;--ent-radius:5px!important;--border-subtle:#e7ebef!important;--border-clean:#dce1e6!important;
+  --font-family:"Segoe UI",Arial,sans-serif!important;
+}
+html[data-theme="horeca_light"] body{background:var(--bg)!important;color:var(--text);font-family:"Segoe UI",Arial,sans-serif!important;font-size:14px;line-height:1.45}
+
+/* ---------- Sidebar ---------- */
+html[data-theme="horeca_light"] #side{background:#20262e!important;color:#e7e9ec!important;border-right:0!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand{border-bottom:1px solid #2d343d!important;padding:20px 16px 16px!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand img{box-shadow:none!important;border:0!important;border-radius:6px!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand b{font-size:20px!important;letter-spacing:-.8px!important;color:#fff!important;font-weight:750!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand b span{color:#ff9858!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand small{letter-spacing:2px!important;opacity:.65;color:#e7e9ec!important}
+html[data-theme="horeca_light"] #side .side-search-box{background:#ffffff10!important;border:1px solid #ffffff1c!important;border-radius:5px!important;color:#e7e9ec!important}
+html[data-theme="horeca_light"] #side .side-section-header{font-size:10px!important;letter-spacing:1.6px!important;color:#e7e9ec!important;opacity:.55;font-weight:600!important;border:0!important;background:none!important}
+html[data-theme="horeca_light"] #side .nav-item{background:transparent!important;color:#e7e9ec!important;border:0!important;border-left:3px solid transparent!important;border-radius:0!important;box-shadow:none!important;font-weight:500!important;margin:1px 0!important}
+html[data-theme="horeca_light"] #side .nav-item:hover{background:#ffffff13!important}
+html[data-theme="horeca_light"] #side .nav-item.active{background:#ffffff18!important;border-left-color:#ff9858!important;color:#fff!important;font-weight:600!important}
+html[data-theme="horeca_light"] #side .nav-item .nav-icon,html[data-theme="horeca_light"] #side .nav-item svg{color:#c9ced4!important;stroke:currentColor}
+html[data-theme="horeca_light"] #side .nav-item.active .nav-icon,html[data-theme="horeca_light"] #side .nav-item.active svg{color:#ff9858!important}
+html[data-theme="horeca_light"] #side .nav-kbd{background:#ffffff14!important;border:0!important;color:#c9ced4!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #side::-webkit-scrollbar-thumb{background:#ffffff26}
+
+/* ---------- Top bar & footer ---------- */
+html[data-theme="horeca_light"] #top{background:#ffffff!important;color:var(--text)!important;border-bottom:1px solid var(--border)!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #top *{text-shadow:none!important}
+html[data-theme="horeca_light"] #top button,html[data-theme="horeca_light"] #top .ho-guide-header{border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #app-footer{background:#20262e!important;color:#c9ced4!important;border-top:0!important;font-size:11px!important}
+html[data-theme="horeca_light"] #app-footer strong{color:#fff}
+
+/* ---------- Surfaces ---------- */
+html[data-theme="horeca_light"] #main{background:var(--bg)!important}
+html[data-theme="horeca_light"] .card,html[data-theme="horeca_light"] [class*="ho-v3-card"],html[data-theme="horeca_light"] .kpi{background:#fff!important;border:1px solid var(--border)!important;border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] .card:hover{box-shadow:none!important;transform:none!important}
+html[data-theme="horeca_light"] .kpi b,html[data-theme="horeca_light"] .kpi strong{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+
+/* ---------- Buttons ---------- */
+html[data-theme="horeca_light"] .btn{background:var(--accent)!important;color:#fff!important;border:1px solid var(--accent)!important;border-radius:5px!important;box-shadow:none!important;font-weight:600!important;transform:none!important;background-image:none!important}
+html[data-theme="horeca_light"] .btn:hover{background:#8f3a0e!important;border-color:#8f3a0e!important}
+html[data-theme="horeca_light"] .btn.g{background:#fff!important;color:var(--text)!important;border:1px solid var(--border)!important}
+html[data-theme="horeca_light"] .btn.g:hover{border-color:var(--accent)!important;background:#fff!important}
+html[data-theme="horeca_light"] .btn.ok{background:#21834c!important;border-color:#21834c!important}
+html[data-theme="horeca_light"] .btn.ok:hover{background:#1a6a3d!important}
+html[data-theme="horeca_light"] .btn.bad{background:#b84242!important;border-color:#b84242!important}
+html[data-theme="horeca_light"] .btn.bad:hover{background:#9e2525!important}
+html[data-theme="horeca_light"] .btn.wa{background:#1f7a4d!important;border-color:#1f7a4d!important}
+html[data-theme="horeca_light"] .btn.zomato{background:#b0303f!important;border-color:#b0303f!important}
+html[data-theme="horeca_light"] .btn.swiggy{background:#c8611a!important;border-color:#c8611a!important}
+html[data-theme="horeca_light"] .btn:focus-visible,html[data-theme="horeca_light"] button:focus-visible,html[data-theme="horeca_light"] input:focus-visible,html[data-theme="horeca_light"] select:focus-visible,html[data-theme="horeca_light"] textarea:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+
+/* ---------- Forms ---------- */
+html[data-theme="horeca_light"] #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-theme="horeca_light"] #main select,html[data-theme="horeca_light"] #main textarea,
+html[data-theme="horeca_light"] #mbox input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-theme="horeca_light"] #mbox select,html[data-theme="horeca_light"] #mbox textarea{background:#fff!important;border:1px solid var(--border)!important;border-radius:5px!important;box-shadow:none!important;color:var(--text)!important}
+html[data-theme="horeca_light"] #main input:focus,html[data-theme="horeca_light"] #main select:focus,html[data-theme="horeca_light"] #main textarea:focus,
+html[data-theme="horeca_light"] #mbox input:focus,html[data-theme="horeca_light"] #mbox select:focus,html[data-theme="horeca_light"] #mbox textarea:focus{border-color:var(--accent)!important}
+html[data-theme="horeca_light"] input[type=checkbox],html[data-theme="horeca_light"] input[type=radio],html[data-theme="horeca_light"] input[type=range]{accent-color:var(--accent)}
+
+/* ---------- Tables ---------- */
+html[data-theme="horeca_light"] #main table,html[data-theme="horeca_light"] #mbox table{border-collapse:collapse}
+html[data-theme="horeca_light"] #main th,html[data-theme="horeca_light"] #mbox th{background:var(--bg)!important;color:var(--text-muted)!important;font-size:11px!important;font-weight:600!important;border-bottom:1px solid var(--border)!important;text-transform:none}
+html[data-theme="horeca_light"] #main td,html[data-theme="horeca_light"] #mbox td{border-bottom:1px solid var(--border)!important}
+html[data-theme="horeca_light"] #main td,html[data-theme="horeca_light"] #main th{font-variant-numeric:tabular-nums}
+
+/* ---------- Modal & toast ---------- */
+html[data-theme="horeca_light"] #modal{background:#14182080!important;backdrop-filter:none!important}
+html[data-theme="horeca_light"] #mbox{border:1px solid var(--border)!important;border-radius:7px!important;box-shadow:0 14px 40px #20262e26!important}
+html[data-theme="horeca_light"] #toast{background:#20262e!important;color:#fff!important;border-radius:5px!important;box-shadow:none!important}
+
+
+/* Retain every original control and event handler, including the table strip. */
+html[data-theme="horeca_light"] #main .card,
+html[data-theme="horeca_light"] #main .horeca-pos-catalog,
+html[data-theme="horeca_light"] #main .horeca-pos-checkout {border-radius:6px!important;box-shadow:none!important;border-color:#dce1e6!important;background:#fff!important}
+html[data-theme="horeca_light"] #main .horeca-pos-total{background:#f3f5f7!important;border:1px solid #dce1e6!important;border-radius:6px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .tot .big{background:#20262e!important;color:#fff!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .tot .big span{color:#fff!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .modes button{border-radius:5px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .modes button.on{background:#ad4712!important;border-color:#ad4712!important;color:#fff!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout #btn-finalize-bill{background:#ad4712!important;border-color:#ad4712!important;color:#fff!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout #btn-finalize-bill:hover{background:#8f3a0e!important}
+html[data-theme="horeca_light"] #main .cats .cat{border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #main .cats .cat.on{background:#ad4712!important;border-color:#ad4712!important;color:#fff!important}
+html[data-theme="horeca_light"] #main .tbl-chip{border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #main .split-box{background:#f3f5f7!important;border:1px solid #dce1e6!important;border-radius:6px!important}
+html[data-theme="horeca_light"] #mbox{border-radius:8px!important}
+html[data-theme="horeca_light"] #mbox>h3{color:#fff!important}
+@media(min-width:1060px){html[data-theme="horeca_light"] body.side-expanded #side{width:232px!important;min-width:232px!important}}
+@media(max-width:760px){html[data-theme="horeca_light"] #main{padding:12px!important}}
+
+</style>
+<!-- SSDS_PHASE1_END -->
+
+<!-- SSDS_PHASE2_CSS_BEGIN -->
+<style id="ssds-phase2">
+html[data-theme="horeca_light"] .lab-tp-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+html[data-theme="horeca_light"] .lab-tp-bar h1{font-size:25px;letter-spacing:-.7px;margin:0}
+html[data-theme="horeca_light"] .lab-tp-bar p{margin:4px 0 0;color:var(--text-muted)}
+html[data-theme="horeca_light"] .lab-tp-actions{display:flex;gap:8px;flex-wrap:wrap}
+html[data-theme="horeca_light"] .lab-tp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--border);border-radius:5px;margin-bottom:16px}
+html[data-theme="horeca_light"] .lab-tp-metrics>div{padding:14px 17px;border-right:1px solid var(--border)}
+html[data-theme="horeca_light"] .lab-tp-metrics>div:last-child{border-right:0}
+html[data-theme="horeca_light"] .lab-tp-metrics small{display:block;color:var(--text-muted)}
+html[data-theme="horeca_light"] .lab-tp-metrics b{display:block;font-size:24px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-split{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:16px;align-items:start}
+html[data-theme="horeca_light"] #mbox .lab-tp-panel{padding:0!important}
+html[data-theme="horeca_light"] .lab-tp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 15px;border-bottom:1px solid var(--border)}
+html[data-theme="horeca_light"] .lab-tp-head h2{font-size:15px;margin:0}
+html[data-theme="horeca_light"] .lab-tp-legend{display:flex;gap:10px;font-size:11px;font-weight:600;color:var(--text-muted);align-items:center}
+html[data-theme="horeca_light"] .lab-tp-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:-5px}
+html[data-theme="horeca_light"] .lab-tp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:14px}
+html[data-theme="horeca_light"] .lab-tp-tile{min-height:84px;text-align:left;display:flex;flex-direction:column;gap:3px;justify-content:center;padding:10px;background:#fff;border:1px solid var(--border);border-left:4px solid #21834c;border-radius:5px;cursor:pointer;color:var(--text)}
+html[data-theme="horeca_light"] .lab-tp-tile:hover{border-color:var(--accent)}
+html[data-theme="horeca_light"] .lab-tp-tile b{font-size:17px}
+html[data-theme="horeca_light"] .lab-tp-tile small{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-tile.running{border-left-color:#2872c6}
+html[data-theme="horeca_light"] .lab-tp-tile.qr{border-left-color:#8058b1}
+html[data-theme="horeca_light"] .lab-tp-tile.sel{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-theme="horeca_light"] .lab-tp-st{font-size:11px;font-weight:600;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px}
+html[data-theme="horeca_light"] .lab-tp-st:before,html[data-theme="horeca_light"] .lab-tp-legend i{content:"";width:7px;height:7px;border-radius:50%;background:#21834c}
+html[data-theme="horeca_light"] .lab-tp-st.running:before,html[data-theme="horeca_light"] .lab-tp-legend i.running{background:#2872c6}
+html[data-theme="horeca_light"] .lab-tp-st.qr:before,html[data-theme="horeca_light"] .lab-tp-legend i.qr{background:#8058b1}
+html[data-theme="horeca_light"] .lab-tp-sel{padding:14px;display:grid;gap:8px}
+html[data-theme="horeca_light"] .lab-tp-sel h1{margin:0;font-size:25px}
+html[data-theme="horeca_light"] .lab-tp-line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-total{font-weight:700;font-size:16px;border-bottom:0}
+@media(max-width:950px){html[data-theme="horeca_light"] .lab-tp-split{grid-template-columns:1fr}}
+@media(max-width:620px){html[data-theme="horeca_light"] .lab-tp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-theme="horeca_light"] .lab-tp-metrics>div{border-bottom:1px solid var(--border)}html[data-theme="horeca_light"] .lab-tp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Preserve existing dashboard actions, chart data, POS controls and original table strip. */
+html[data-theme="horeca_light"] #main .ho-v3-dashboard{max-width:1800px;margin:auto}
+html[data-theme="horeca_light"] #main .ho-v3-page-header{gap:12px;flex-wrap:wrap}
+html[data-theme="horeca_light"] #main .ho-v3-page-header h1{font-size:26px;letter-spacing:-.8px;line-height:1.2}
+html[data-theme="horeca_light"] #main .ho-v3-panel,html[data-theme="horeca_light"] #main .ho-v3-stat{border:1px solid #dce1e6!important;border-radius:6px!important;box-shadow:none!important;background:#fff!important}
+html[data-theme="horeca_light"] #main .ho-v3-stat{padding:14px!important}
+html[data-theme="horeca_light"] #main .ho-v3-stat b{font-size:25px!important;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] #main .ho-v3-button-main{background:#ad4712!important;color:#fff!important;border-color:#ad4712!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #main .ho-v3-actions button{background:#fff!important;color:#20262e!important;border:1px solid #dce1e6!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #main .ho-v3-progress i{background:#ad4712!important}
+html[data-theme="horeca_light"] #main .ho-v3-kpi-grid{gap:12px!important}
+html[data-theme="horeca_light"] #main .ho-v3-dashboard-primary{gap:15px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item{border-radius:5px!important;box-shadow:none!important;border:1px solid #dce1e6!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item:hover{border-color:#ad4712!important}
+html[data-theme="horeca_light"] #main .ho-v3-add-chip{border-radius:5px!important;background:#f7e6dc!important;color:#ad4712!important}
+html[data-theme="horeca_light"] #mbox:has(#ssds-table-plan){width:min(1050px,96vw)!important;max-width:96vw!important;max-height:92vh!important}
+html[data-theme="horeca_light"] #mbox:has(#ssds-table-plan)>.in{padding:16px!important;overflow:auto;max-height:80vh}
+html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tile{min-height:84px}
+html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tile:focus-visible{outline:2px solid #ad4712;outline-offset:2px}
+@media(max-width:760px){html[data-theme="horeca_light"] #main .ho-v3-page-header h1{font-size:23px}html[data-theme="horeca_light"] #mbox:has(#ssds-table-plan)>.in{padding:10px!important}html[data-theme="horeca_light"] #ssds-table-plan .lab-tp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+</style>
+<!-- SSDS_PHASE2_CSS_END -->
+
+<style id="ssds-qr-phase3a">
+#ssds-qr-alert{position:fixed;right:18px;top:76px;z-index:8900;width:min(365px,calc(100vw - 36px));background:#20262e;color:#fff;border-left:5px solid #ff9858;border-radius:6px;padding:16px;box-shadow:0 8px 24px #0003;font:14px/1.45 "Segoe UI",Arial,sans-serif}
+#ssds-qr-alert h3{color:#ff9858;font-size:17px;margin:0 0 8px}#ssds-qr-alert p{margin:5px 0;overflow-wrap:anywhere}#ssds-qr-alert button{background:#fff;color:#20262e;border:1px solid #dce1e6;border-radius:5px;padding:9px 12px;margin:10px 6px 0 0;font-weight:600;cursor:pointer}#ssds-qr-alert button:first-of-type{background:#ad4712;color:#fff;border-color:#ad4712}
+#main .ssds-qr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#697481;padding:0 0 8px}#main .ssds-qr-legend span{display:inline-flex;align-items:center;gap:5px}#main .ssds-qr-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+#qr-direct .ssds-qr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}#qr-direct .ssds-qr-metrics>div{border:1px solid #dce1e6;background:#f3f5f7;border-radius:5px;padding:12px}#qr-direct .ssds-qr-metrics b{display:block;font-size:20px}#qr-direct .ssds-qr-metrics small{color:#697481}#qr-direct .ssds-qr-table{overflow:auto}#qr-direct .ssds-qr-table td:last-child{white-space:normal!important}
+@media(max-width:760px){#ssds-qr-alert{right:10px;top:65px;width:calc(100vw - 20px)}#qr-direct .ssds-qr-metrics{gap:6px}#qr-direct .ssds-qr-metrics>div{padding:8px}}
+</style>
+
+<!-- SSDS_MOBILE_BEGIN -->
+<style id="ssds-mobile">
+@media(max-width:960px){
+  html[data-theme="horeca_light"] body:not(.side-open) #side{display:none!important}
+  html[data-theme="horeca_light"] body.side-open #side{display:flex!important;position:fixed!important;left:auto;right:0;top:0;bottom:0;width:min(280px,85vw)!important;min-width:0!important;max-width:85vw!important;z-index:9000;overflow:auto;box-shadow:-8px 0 24px #20262e44!important}
+  html[data-theme="horeca_light"] body.side-open #side .nav-label{display:inline!important}
+  html[data-theme="horeca_light"] body.side-open #side .nav-item{justify-content:flex-start!important}
+  html[data-theme="horeca_light"] body.side-open #side .side-section-header span{display:inline!important}
+  html[data-theme="horeca_light"] body.side-open #side .horeca-side-brand>div:last-child{display:block!important}
+  html[data-theme="horeca_light"] body.side-open #side .side-search-label{display:inline!important}
+  html[data-theme="horeca_light"] #main{width:100%;min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #top{flex-wrap:wrap!important;gap:6px!important;padding:8px 10px!important}
+  html[data-theme="horeca_light"] #top>button{flex-shrink:0}
+  html[data-theme="horeca_light"] #top #sidebtn{display:block!important;min-width:40px;min-height:38px}
+  html[data-theme="horeca_light"] #app-footer{flex-wrap:wrap;gap:6px}
+  html[data-theme="horeca_light"] #app-footer>div{flex-wrap:wrap;min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #main .title,html[data-theme="horeca_light"] #main .title>div{flex-wrap:wrap;min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #main .bill{grid-template-columns:minmax(0,1fr)!important}
+  html[data-theme="horeca_light"] #main .bill>*{min-width:0}
+  html[data-theme="horeca_light"] #main .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important}
+  html[data-theme="horeca_light"] #main .kpi-header{flex-wrap:wrap;gap:4px}
+  html[data-theme="horeca_light"] #main .kds-kpi-bar{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+  html[data-theme="horeca_light"] #main .tok-wrap{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+  html[data-theme="horeca_light"] #main .horeca-pos-title>div{flex-wrap:wrap}
+  html[data-theme="horeca_light"] #main .horeca-pos-title{height:auto!important;min-height:38px}
+  html[data-theme="horeca_light"] #main .m-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-theme="horeca_light"] #main :is(.card,.grid,.btns,.cats,.row){min-width:0;max-width:100%}
+  html[data-theme="horeca_light"] #main :is(.btns,.cats){flex-wrap:wrap}
+  html[data-theme="horeca_light"] #login-screen{overflow-y:auto;align-items:flex-start}
+  html[data-theme="horeca_light"] #login-screen .login-split-wrapper{max-width:100%;min-width:0}
+}
+</style>
+<!-- SSDS_MOBILE_END -->
+
+<!-- SSDS_REFERENCE_BEGIN -->
+<style id="ssds-reference">
+/* HoReCa One UI Lab skin — applies the approved Lab design (ui-lab/index.html) to every
+   original ERP screen. Visual layer only: no business logic, routes or calculations change. */
+html[data-theme="horeca_light"]{
+  --primary:#ad4712!important;--primary-dark:#8f3a0e!important;--primary-light:#f7e6dc!important;--accent:#ad4712!important;
+  --bg:#f3f5f7!important;--panel:#ffffff!important;--surface:#f3f5f7!important;--border:#dce1e6!important;--border-focus:#ad4712!important;
+  --text:#20262e!important;--text-muted:#66717d!important;--muted:#66717d!important;--text-primary:#20262e!important;--text-body:#20262e!important;
+  --ok:#21834c!important;--ok-light:#e3f1e9!important;--bad:#ba4040!important;--bad-light:#f6e3e3!important;--warn:#c58a28!important;--warn-light:#f8eedb!important;
+  --topbar:#20262e!important;--side-bg:#20262e!important;--side-text:#e7e9ec!important;--side-muted:#9aa3ad!important;--side-border:#2d343d!important;
+  --side-active-bg:rgba(255,255,255,.09)!important;--side-active-text:#ffffff!important;
+  --card-shadow:none!important;--card-shadow-hover:0 2px 8px rgba(32,38,46,.08)!important;
+  --radius:5px!important;--ent-radius:5px!important;--border-subtle:#e7ebef!important;--border-clean:#dce1e6!important;
+  --font-family:"Segoe UI",Arial,sans-serif!important;
+}
+html[data-theme="horeca_light"] body{background:var(--bg)!important;color:var(--text);font-family:"Segoe UI",Arial,sans-serif!important;font-size:14px;line-height:1.45}
+html[data-theme="horeca_light"] body *{font-family:inherit}
+html[data-theme="horeca_light"] h1,html[data-theme="horeca_light"] h2,html[data-theme="horeca_light"] h3{letter-spacing:-.4px;color:var(--text)}
+
+/* ---------- Sidebar ---------- */
+html[data-theme="horeca_light"] #side{background:#20262e!important;color:#e7e9ec!important;border-right:0!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand{border-bottom:1px solid #2d343d!important;padding:20px 16px 16px!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand img{box-shadow:none!important;border:0!important;border-radius:6px!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand b{font-size:20px!important;letter-spacing:-.8px!important;color:#fff!important;font-weight:750!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand b span{color:#ff9858!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand small{letter-spacing:2px!important;opacity:.65;color:#e7e9ec!important}
+html[data-theme="horeca_light"] #side .side-search-box{background:#ffffff10!important;border:1px solid #ffffff1c!important;border-radius:5px!important;color:#e7e9ec!important}
+html[data-theme="horeca_light"] #side .side-section-header{font-size:10px!important;letter-spacing:1.6px!important;color:#e7e9ec!important;opacity:.55;font-weight:600!important;border:0!important;background:none!important}
+html[data-theme="horeca_light"] #side .nav-item{background:transparent!important;color:#e7e9ec!important;border:0!important;border-left:3px solid transparent!important;border-radius:0!important;box-shadow:none!important;font-weight:500!important;margin:1px 0!important}
+html[data-theme="horeca_light"] #side .nav-item:hover{background:#ffffff13!important}
+html[data-theme="horeca_light"] #side .nav-item.active{background:#ffffff18!important;border-left-color:#ff9858!important;color:#fff!important;font-weight:600!important}
+html[data-theme="horeca_light"] #side .nav-item .nav-icon,html[data-theme="horeca_light"] #side .nav-item svg{color:#c9ced4!important;stroke:currentColor}
+html[data-theme="horeca_light"] #side .nav-item.active .nav-icon,html[data-theme="horeca_light"] #side .nav-item.active svg{color:#ff9858!important}
+html[data-theme="horeca_light"] #side .nav-kbd{background:#ffffff14!important;border:0!important;color:#c9ced4!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #side::-webkit-scrollbar-thumb{background:#ffffff26}
+
+/* ---------- Top bar & footer ---------- */
+html[data-theme="horeca_light"] #top{background:#ffffff!important;color:var(--text)!important;border-bottom:1px solid var(--border)!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #top *{text-shadow:none!important}
+html[data-theme="horeca_light"] #top button,html[data-theme="horeca_light"] #top .ho-guide-header{border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #app-footer{background:#20262e!important;color:#c9ced4!important;border-top:0!important;font-size:11px!important}
+html[data-theme="horeca_light"] #app-footer strong{color:#fff}
+
+/* ---------- Surfaces ---------- */
+html[data-theme="horeca_light"] #main{background:var(--bg)!important}
+html[data-theme="horeca_light"] .card,html[data-theme="horeca_light"] [class*="ho-v3-card"],html[data-theme="horeca_light"] .kpi{background:#fff!important;border:1px solid var(--border)!important;border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] .card:hover{box-shadow:none!important;transform:none!important}
+html[data-theme="horeca_light"] .kpi b,html[data-theme="horeca_light"] .kpi strong{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+
+/* ---------- Buttons ---------- */
+html[data-theme="horeca_light"] .btn{background:var(--accent)!important;color:#fff!important;border:1px solid var(--accent)!important;border-radius:5px!important;box-shadow:none!important;font-weight:600!important;transform:none!important;background-image:none!important}
+html[data-theme="horeca_light"] .btn:hover{background:#8f3a0e!important;border-color:#8f3a0e!important}
+html[data-theme="horeca_light"] .btn.g{background:#fff!important;color:var(--text)!important;border:1px solid var(--border)!important}
+html[data-theme="horeca_light"] .btn.g:hover{border-color:var(--accent)!important;background:#fff!important}
+html[data-theme="horeca_light"] .btn.ok{background:#21834c!important;border-color:#21834c!important}
+html[data-theme="horeca_light"] .btn.ok:hover{background:#1a6a3d!important}
+html[data-theme="horeca_light"] .btn.bad{background:#ba4040!important;border-color:#ba4040!important}
+html[data-theme="horeca_light"] .btn.bad:hover{background:#9e2525!important}
+html[data-theme="horeca_light"] .btn.wa{background:#1f7a4d!important;border-color:#1f7a4d!important}
+html[data-theme="horeca_light"] .btn.zomato{background:#b0303f!important;border-color:#b0303f!important}
+html[data-theme="horeca_light"] .btn.swiggy{background:#c8611a!important;border-color:#c8611a!important}
+html[data-theme="horeca_light"] .btn:focus-visible,html[data-theme="horeca_light"] button:focus-visible,html[data-theme="horeca_light"] input:focus-visible,html[data-theme="horeca_light"] select:focus-visible,html[data-theme="horeca_light"] textarea:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+
+/* ---------- Forms ---------- */
+html[data-theme="horeca_light"] #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-theme="horeca_light"] #main select,html[data-theme="horeca_light"] #main textarea,
+html[data-theme="horeca_light"] #mbox input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-theme="horeca_light"] #mbox select,html[data-theme="horeca_light"] #mbox textarea{background:#fff!important;border:1px solid var(--border)!important;border-radius:5px!important;box-shadow:none!important;color:var(--text)!important}
+html[data-theme="horeca_light"] #main input:focus,html[data-theme="horeca_light"] #main select:focus,html[data-theme="horeca_light"] #main textarea:focus,
+html[data-theme="horeca_light"] #mbox input:focus,html[data-theme="horeca_light"] #mbox select:focus,html[data-theme="horeca_light"] #mbox textarea:focus{border-color:var(--accent)!important}
+html[data-theme="horeca_light"] input[type=checkbox],html[data-theme="horeca_light"] input[type=radio],html[data-theme="horeca_light"] input[type=range]{accent-color:var(--accent)}
+
+/* ---------- Tables ---------- */
+html[data-theme="horeca_light"] #main table,html[data-theme="horeca_light"] #mbox table{border-collapse:collapse}
+html[data-theme="horeca_light"] #main th,html[data-theme="horeca_light"] #mbox th{background:var(--bg)!important;color:var(--text-muted)!important;font-size:11px!important;font-weight:600!important;border-bottom:1px solid var(--border)!important;text-transform:none}
+html[data-theme="horeca_light"] #main td,html[data-theme="horeca_light"] #mbox td{border-bottom:1px solid var(--border)!important}
+html[data-theme="horeca_light"] #main td,html[data-theme="horeca_light"] #main th{font-variant-numeric:tabular-nums}
+
+/* ---------- Modal & toast ---------- */
+html[data-theme="horeca_light"] #modal{background:#14182080!important;backdrop-filter:none!important}
+html[data-theme="horeca_light"] #mbox{border:1px solid var(--border)!important;border-radius:7px!important;box-shadow:0 14px 40px #20262e26!important}
+html[data-theme="horeca_light"] #toast{background:#20262e!important;color:#fff!important;border-radius:5px!important;box-shadow:none!important}
+
+/* ---------- Mobile: sidebar becomes a horizontal strip like the Lab ---------- */
+@media(max-width:620px){
+  html[data-theme="horeca_light"] #main{padding:12px!important}
+  html[data-theme="horeca_light"] .card{padding:14px!important}
+}
+
+/* ---------- Active nav: flat Lab marker instead of gradient pill ---------- */
+html[data-theme="horeca_light"] #side .nav-item.active{background:#ffffff18!important;border:0!important;border-left:3px solid #ff9858!important;box-shadow:none!important;border-radius:0!important}
+html[data-theme="horeca_light"] #side .nav-item.active::before{display:none!important}
+html[data-theme="horeca_light"] #side .nav-item.active .nav-label{color:#fff!important}
+html[data-theme="horeca_light"] #side .side-footer-toggle{background:#ffffff10!important;border:1px solid #ffffff1c!important;border-radius:5px!important}
+
+/* ---------- Screen-level V3 overrides (higher specificity) ---------- */
+html[data-theme="horeca_light"] #main .card,html[data-theme="horeca_light"] #main .kpi,html[data-theme="horeca_light"] #main [class*="-card"]:not(button){border-radius:5px!important;box-shadow:none!important;border-color:var(--border)!important}
+html[data-theme="horeca_light"] #main .btn{border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #main .tbl-chip{border-radius:5px!important}
+html[data-theme="horeca_light"] #top .ho-guide-header,html[data-theme="horeca_light"] #top button{border-radius:5px!important}
+
+/* ---------- Simple mode: hide repeated / non-essential chrome (features stay reachable from the sidebar) ---------- */
+/* Top bar keeps: menu button, hotel name, Back, signed-in user, Staff Logout */
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools) :is(#scrname,#top-wa-container,#licbadge,#cloud-pill,#clock,button[onclick^="triggerPWAInstall"],.horeca-sub-badge){display:none!important}
+html[data-theme="horeca_light"] body:not(.ssds-show-footer) #app-footer{display:none!important}
+html[data-theme="horeca_light"] #top{flex-wrap:nowrap!important;min-height:56px!important;align-items:center!important}
+html[data-theme="horeca_light"] #top .user-chip{margin-left:auto!important;background:none!important;border:0!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #top .role-badge{background:var(--bg)!important;color:var(--text-muted)!important;border:1px solid var(--border)!important}
+/* Dashboard quick actions: one neutral style instead of coloured tiles */
+html[data-theme="horeca_light"] #main .ho-v3-actions button,html[data-theme="horeca_light"] #main .ho-v3-actions a{background:#fff!important;color:var(--text)!important;border:1px solid var(--border)!important;border-radius:5px!important;font-weight:600!important}
+html[data-theme="horeca_light"] #main .ho-v3-actions button:hover,html[data-theme="horeca_light"] #main .ho-v3-actions a:hover{border-color:var(--accent)!important;color:var(--accent)!important}
+
+/* ---------- Table Plan (separate screen) + Billing Desk without the table strip ---------- */
+html[data-theme="horeca_light"] #main:not(.ssds-quick-tables) :is(.pos-tables-single-line,.ssds-qr-legend){display:none!important}
+html[data-theme="horeca_light"] #lab-back-tables{margin-right:4px}
+html[data-theme="horeca_light"] .lab-tp-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+html[data-theme="horeca_light"] .lab-tp-bar h1{font-size:25px;letter-spacing:-.7px;margin:0}
+html[data-theme="horeca_light"] .lab-tp-bar p{margin:4px 0 0;color:var(--text-muted)}
+html[data-theme="horeca_light"] .lab-tp-actions{display:flex;gap:8px;flex-wrap:wrap}
+html[data-theme="horeca_light"] .lab-tp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--border);border-radius:5px;margin-bottom:16px}
+html[data-theme="horeca_light"] .lab-tp-metrics>div{padding:14px 17px;border-right:1px solid var(--border)}
+html[data-theme="horeca_light"] .lab-tp-metrics>div:last-child{border-right:0}
+html[data-theme="horeca_light"] .lab-tp-metrics small{display:block;color:var(--text-muted)}
+html[data-theme="horeca_light"] .lab-tp-metrics b{display:block;font-size:24px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-split{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:16px;align-items:start}
+html[data-theme="horeca_light"] #main .lab-tp-panel{padding:0!important}
+html[data-theme="horeca_light"] .lab-tp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 15px;border-bottom:1px solid var(--border)}
+html[data-theme="horeca_light"] .lab-tp-head h2{font-size:15px;margin:0}
+html[data-theme="horeca_light"] .lab-tp-legend{display:flex;gap:10px;font-size:11px;font-weight:600;color:var(--text-muted);align-items:center}
+html[data-theme="horeca_light"] .lab-tp-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:-5px}
+html[data-theme="horeca_light"] .lab-tp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:14px}
+html[data-theme="horeca_light"] .lab-tp-tile{min-height:84px;text-align:left;display:flex;flex-direction:column;gap:3px;justify-content:center;padding:10px;background:#fff;border:1px solid var(--border);border-left:4px solid #21834c;border-radius:5px;cursor:pointer;color:var(--text)}
+html[data-theme="horeca_light"] .lab-tp-tile:hover{border-color:var(--accent)}
+html[data-theme="horeca_light"] .lab-tp-tile b{font-size:17px}
+html[data-theme="horeca_light"] .lab-tp-tile small{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-tile.running{border-left-color:#2872c6}
+html[data-theme="horeca_light"] .lab-tp-tile.qr{border-left-color:#8058b1}
+html[data-theme="horeca_light"] .lab-tp-tile.sel{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-theme="horeca_light"] .lab-tp-st{font-size:11px;font-weight:600;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px}
+html[data-theme="horeca_light"] .lab-tp-st:before,html[data-theme="horeca_light"] .lab-tp-legend i{content:"";width:7px;height:7px;border-radius:50%;background:#21834c}
+html[data-theme="horeca_light"] .lab-tp-st.running:before,html[data-theme="horeca_light"] .lab-tp-legend i.running{background:#2872c6}
+html[data-theme="horeca_light"] .lab-tp-st.qr:before,html[data-theme="horeca_light"] .lab-tp-legend i.qr{background:#8058b1}
+html[data-theme="horeca_light"] .lab-tp-sel{padding:14px;display:grid;gap:8px}
+html[data-theme="horeca_light"] .lab-tp-sel h1{margin:0;font-size:25px}
+html[data-theme="horeca_light"] .lab-tp-line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+html[data-theme="horeca_light"] .lab-tp-total{font-weight:700;font-size:16px;border-bottom:0}
+@media(max-width:950px){html[data-theme="horeca_light"] .lab-tp-split{grid-template-columns:1fr}}
+@media(max-width:620px){html[data-theme="horeca_light"] .lab-tp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-theme="horeca_light"] .lab-tp-metrics>div{border-bottom:1px solid var(--border)}html[data-theme="horeca_light"] .lab-tp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Popup title bar: keep text readable on the dark header */
+html[data-theme="horeca_light"] #mbox>h3{color:#fff!important}
+html[data-theme="horeca_light"] #main .ho-v3-add-chip{border-radius:5px!important}
+
+/* Sidebar brand: plain "HoReCa One" text like the Lab (logo stays in the top bar only) */
+html[data-theme="horeca_light"] #side .horeca-side-brand img,
+html[data-theme="horeca_light"] #side .horeca-side-brand small{display:none!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand{padding:18px 16px 12px!important;border-bottom:0!important}
+
+
+/* Lab V0.8 compact operational layout; keep original actions and actual uploaded food photos. */
+html[data-theme="horeca_light"] #top{padding:10px 22px!important;min-height:59px!important;flex-wrap:wrap!important;gap:10px!important}
+html[data-theme="horeca_light"] #top .brand-wrap{display:flex!important;min-width:0;max-width:min(320px,65vw)!important}
+html[data-theme="horeca_light"] #top #top-hotel-logo{width:32px!important;height:32px!important;box-shadow:none!important;border:0!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #top #hname{font-size:14px!important;font-weight:650!important;max-width:240px!important}
+html[data-theme="horeca_light"] #top #hsub{font-weight:500!important}
+html[data-theme="horeca_light"] #ssds-tools,html[data-theme="horeca_light"] #ssds-quick-tables{display:inline-flex!important}
+#ssds-tools,#ssds-quick-tables{display:none}
+html[data-theme="horeca_light"] #main{padding:24px!important}
+html[data-theme="horeca_light"] #side{overflow-x:hidden!important}
+html[data-theme="horeca_light"] body.side-expanded #side{width:232px!important;min-width:232px!important;max-width:232px!important}
+html[data-theme="horeca_light"] body.side-expanded #side .nav-item{padding:9px 10px!important;align-items:center!important}
+html[data-theme="horeca_light"] body.side-expanded #side .nav-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:left!important}
+html[data-theme="horeca_light"] body.side-expanded #side .nav-kbd{display:none!important}
+html[data-theme="horeca_light"] body.side-compact #side .horeca-side-brand img{display:block!important;width:32px!important;height:32px!important}
+html[data-theme="horeca_light"] #side .nav-item.active{outline:0!important}
+html[data-theme="horeca_light"] #side .nav-item.active::after{display:none!important}
+html[data-theme="horeca_light"] #main .ho-v3-stat{padding:16px!important}
+html[data-theme="horeca_light"] #main .ho-v3-page-header h1{font-size:26px!important;font-weight:700!important}
+html[data-theme="horeca_light"] #main .ho-v3-chart-inner svg rect[fill="#69a1ff"]{fill:#bd6b40}
+html[data-theme="horeca_light"] #main .horeca-pos-title{padding:0!important;border:0!important;background:transparent!important}
+html[data-theme="horeca_light"] #main .horeca-pos-title .status-pill{background:#f7e6dc!important;color:#8f3a0e!important;font-size:13px!important;border:1px solid #e9d3c5!important;border-radius:4px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items{grid-template-columns:repeat(auto-fill,minmax(min(145px,100%),1fr))!important;gap:10px!important;max-height:unset!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item.pic:has(.horeca-item-placeholder){min-height:100px!important;height:auto!important;padding:12px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:8px!important;align-items:stretch!important;background:#fff!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .horeca-item-placeholder{background:none!important;border:0!important;min-height:0!important;height:auto!important;padding:0!important;display:block!important;text-align:left!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .horeca-item-placeholder>span{display:none!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .horeca-item-placeholder small{color:#66717d!important;font-size:10px!important;text-transform:uppercase;letter-spacing:.7px}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item.pic .tx{padding:0!important;width:100%!important;flex:1;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:6px}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item.pic b{font-size:14px!important;font-weight:650!important;color:#20262e!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .item.pic .ho-v3-item-footer small{font-size:15px!important;color:#ad4712!important;font-weight:750!important}
+html[data-theme="horeca_light"] #main .ho-v3-add-chip{color:#ad4712!important;border-color:#dce1e6!important;background:white!important}
+html[data-theme="horeca_light"] #main .horeca-pos-channels .channel-btn.active:not(.zomato):not(.swiggy){background:#ad4712!important;border-color:#ad4712!important;color:#fff!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .tot .big{background:#f3f5f7!important;color:#20262e!important;border:0!important;font-size:20px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .tot .big span{color:#20262e!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout .tot .big span:first-child{font-size:13px!important;font-weight:650!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog #q{background:white!important}
+html[data-theme="horeca_light"] #main .horeca-pos-checkout{max-height:none!important;overflow:visible!important;position:static!important}
+/* Real login form: approved flat experiment shell, not a demo authentication replacement. */
+#login-screen{background:#f3f5f7!important;align-items:center;justify-content:center;padding:20px!important;overflow:auto!important}
+#login-screen .login-split-wrapper{max-width:870px!important;min-height:0!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #dce1e6!important;border-radius:8px!important;box-shadow:0 14px 40px #20262e12!important}
+#login-screen .login-split-hero{background:#20262e!important;padding:36px!important;justify-content:center!important}
+#login-screen .login-split-hero::before{display:none!important}
+#login-screen .login-hero-header{margin-bottom:18px!important}
+#login-screen .login-hero-header img{box-shadow:none!important;border:0!important;border-radius:5px!important}
+#login-screen .login-hero-main{margin:14px 0!important;gap:12px!important}
+#login-screen .login-hero-main h2{color:white!important;font-size:25px!important}
+#login-screen .login-hero-footer{padding-top:12px!important}
+#login-screen .login-split-form-panel{padding:30px!important;min-width:0!important}
+#login-screen .login-split-form-panel input{border:1px solid #dce1e6!important;border-radius:5px!important;box-shadow:none!important}
+#login-screen .login-split-form-panel button{border-radius:5px!important;box-shadow:none!important}
+#login-screen input:focus-visible,#login-screen button:focus-visible{outline:2px solid #ad4712!important;outline-offset:2px!important}
+@media(max-width:960px){
+html[data-theme="horeca_light"] body.side-open #side{width:min(290px,86vw)!important;min-width:0!important;max-width:86vw!important}
+html[data-theme="horeca_light"] #main{padding:16px!important}
+html[data-theme="horeca_light"] #top{padding:8px 10px!important}
+#login-screen .login-split-wrapper{grid-template-columns:minmax(0,1fr);max-width:480px!important}
+#login-screen .login-split-form-panel{padding:24px!important}
+}
+@media(max-width:480px){html[data-theme="horeca_light"] #main{padding:12px!important}html[data-theme="horeca_light"] #top #hname{max-width:140px!important}html[data-theme="horeca_light"] #top #hsub{display:none!important}}
+
+
+/* Screenshot correction: actual item bounds and legible navigation, not just route rendering. */
+html[data-theme="horeca_light"] #side,
+html[data-theme="horeca_light"] #top,
+html[data-theme="horeca_light"] #side .nav-item,
+html[data-theme="horeca_light"] #side .nav-label,
+html[data-theme="horeca_light"] #side .side-section-header,
+html[data-theme="horeca_light"] #top button{font-family:"Segoe UI",Arial,sans-serif!important;letter-spacing:0!important;text-transform:none}
+html[data-theme="horeca_light"] #side .horeca-side-brand b{font-size:23px!important;font-weight:750!important;letter-spacing:-.7px!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand b span{color:#ff9858!important}
+html[data-theme="horeca_light"] #side .side-section-header{font-size:11px!important;font-weight:650!important;letter-spacing:1px!important;text-transform:uppercase!important;opacity:1!important;color:#aeb8c5!important;padding:13px 13px 6px!important}
+html[data-theme="horeca_light"] #side .nav-item{min-height:42px!important;gap:10px!important;border-radius:0!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #side .nav-item .nav-label{font-size:14px!important;font-weight:550!important;line-height:1.4!important;color:#e4e9ef!important;white-space:normal!important;overflow-wrap:anywhere}
+html[data-theme="horeca_light"] #side .nav-item.active .nav-label{color:#fff!important;font-weight:650!important}
+html[data-theme="horeca_light"] #side .nav-item .nav-icon svg{width:18px!important;height:18px!important}
+html[data-theme="horeca_light"] #side .side-search-box .nav-label{font-size:13px!important;color:#dce3ec!important;font-weight:500!important}
+html[data-theme="horeca_light"] #top #hname{font-size:15px!important;font-weight:650!important}
+html[data-theme="horeca_light"] #top button{font-size:13px!important;font-weight:600!important}
+html[data-theme="horeca_light"] #top .role-badge{font-size:11px!important;border-radius:4px!important;padding:3px 6px!important}
+html[data-theme="horeca_light"] body.side-compact #side .nav-item{width:100%!important;min-height:46px!important;gap:4px!important;padding:6px 2px!important}
+html[data-theme="horeca_light"] body.side-compact #side .nav-item .nav-label{font-size:10px!important;line-height:1.25!important;font-weight:550!important;text-align:center!important;overflow-wrap:normal!important}
+html[data-theme="horeca_light"] body.side-compact #side .nav-icon svg{width:20px!important;height:20px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items{align-content:start!important;align-items:start!important;grid-auto-rows:max-content!important;min-height:0!important;height:auto!important;max-height:clamp(210px,calc(100vh - 320px),680px)!important;overflow-y:auto!important;padding:2px 4px 10px 1px!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic:has(.horeca-item-placeholder){height:112px!important;min-height:112px!important;max-height:112px!important;border-radius:5px!important;padding:12px!important;gap:5px!important;justify-content:space-between!important;overflow:hidden!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic:has(.horeca-item-placeholder) .horeca-item-placeholder{margin:0!important;width:100%!important;min-height:0!important;flex:0 0 auto!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic .horeca-item-placeholder small{font-size:10px!important;color:#66717d!important;font-weight:600!important;letter-spacing:.7px!important;line-height:1.2!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic:has(.horeca-item-placeholder) .tx{flex:1 1 auto!important;min-height:0!important;gap:4px!important;margin:0!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic:has(.horeca-item-placeholder) .tx b{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;line-height:1.25!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic .ho-v3-item-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;margin-top:auto!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items .item.pic .ho-v3-item-footer small{color:#ad4712!important;font-size:15px!important;font-weight:700!important}
+@media(max-width:960px){html[data-theme="horeca_light"] body.side-open #side .nav-item .nav-label{font-size:14px!important;line-height:1.4!important;text-align:left!important}html[data-theme="horeca_light"] #main .horeca-pos-catalog .items{max-height:420px!important}}
+
+/* Final navigation: expanded or fully hidden. No compact rail. */
+html[data-theme="horeca_light"] body.side-hidden:not(.side-open) #side{display:none!important;width:0!important;min-width:0!important}
+html[data-theme="horeca_light"] #side .side-footer-toggle{background:transparent!important;color:#e4e9ef!important;border:0!important;font:500 13px/1.4 "Segoe UI",Arial,sans-serif!important;display:flex;gap:10px;align-items:center;width:100%;padding:12px!important;cursor:pointer}
+@media(max-width:960px){
+  html[data-theme="horeca_light"] body.side-hidden.side-open #side,html[data-theme="horeca_light"] body.side-expanded.side-open #side{display:flex!important;width:min(290px,86vw)!important;min-width:0!important;max-width:86vw!important}
+}
+#login-screen .login-split-hero,#login-screen .login-split-hero h2,#login-screen .login-split-hero .login-hero-brand b{color:#fff!important}
+#login-screen .login-split-hero p,#login-screen .login-split-hero .login-feature-item div{color:#e0e6ed!important}
+#login-screen .login-split-hero .login-hero-brand span,#login-screen .login-split-hero .login-hero-footer span{color:#c5cdd7!important}
+#login-screen .login-split-hero .login-hero-brand b span{color:#ff9858!important}
+#login-screen .login-split-hero .login-feature-item b{color:#fff!important}
+</style>
+<!-- SSDS_REFERENCE_END -->
+<style id="original-lab-dashboard-style">
+#original-dashboard{--ink:#20262e;--muted:#697481;--line:#dce1e6;--paper:#fff;--bg:#f3f5f7;--accent:#ad4712;--orange:#ff9858;--green:#21834c;--red:#b84242;--blue:#2872c6;--gold:#c58a28;color:var(--ink);font:14px/1.45 'Segoe UI',system-ui,Arial,sans-serif}
+#original-dashboard .muted{color:var(--muted)}
+#original-dashboard .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+#original-dashboard .eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+#original-dashboard .head p{margin-top:6px;color:var(--muted)}
+#original-dashboard .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#original-dashboard .card{border:1px solid var(--line);border-radius:6px;background:white;min-width:0}
+#original-dashboard .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#original-dashboard .body{padding:16px}
+#original-dashboard .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#original-dashboard .metric{background:#fff;border:1px solid var(--line);border-radius:5px;padding:16px}
+#original-dashboard .metric small{display:block;font-size:12px}
+#original-dashboard .metric strong{display:block;font-size:25px;letter-spacing:-.7px;margin:6px 0;font-variant-numeric:tabular-nums}
+#original-dashboard .metric .sub{font-size:11px;color:var(--muted)}
+#original-dashboard .split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(270px,1fr);gap:15px;align-items:start}
+#original-dashboard .stack{display:grid;gap:15px}
+#original-dashboard .pill{display:inline-flex;align-items:center;gap:6px;border-radius:4px;font-size:11px;padding:4px 7px;background:#eef1f4;color:#58636f;white-space:nowrap}
+#original-dashboard .pill:before{content:'';width:6px;height:6px;border-radius:100%;background:currentColor}
+#original-dashboard .good{background:#e5f3e9;color:#21834c}
+#original-dashboard .warn{background:#fbf0d9;color:#956614}
+#original-dashboard .bad{background:#fae8e8;color:#b84242}
+#original-dashboard .blue{background:#e7f0fa;color:#2872c6}
+#original-dashboard .tablewrap{overflow:auto}
+#original-dashboard .empty{text-align:center;color:var(--muted);padding:30px}
+#original-dashboard .line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #e9edf0}
+#original-dashboard .line:last-child{border:0}
+#original-dashboard .bargraph{display:flex;align-items:end;gap:12px;height:170px;border-bottom:1px solid var(--line);padding:10px 4px 0}
+#original-dashboard .bargraph div{flex:1;background:#bd6b40;border-radius:4px 4px 0 0;position:relative;min-height:3px}
+#original-dashboard .bargraph small{position:absolute;bottom:-22px;left:0;font-size:10px}
+#original-dashboard .quick{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+#original-dashboard .quick button{text-align:left;padding:14px}
+#original-dashboard .money{font-variant-numeric:tabular-nums}
+#original-dashboard .right{text-align:right}
+#original-dashboard h1,#original-dashboard h2,#original-dashboard h3,#original-dashboard p{margin:0}
+#original-dashboard h1{font-size:26px;letter-spacing:-.8px;line-height:1.2}
+#original-dashboard h2{font-size:16px}
+#original-dashboard h3{font-size:14px}
+#original-dashboard small{color:var(--muted)}
+#original-dashboard button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:9px 13px;font:600 14px/1.45 'Segoe UI',system-ui,Arial,sans-serif}
+#original-dashboard button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+#original-dashboard button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#original-dashboard table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
+#original-dashboard td,#original-dashboard th{padding:12px 14px;border-bottom:1px solid #e9edf0}
+#original-dashboard th{background:#f6f7f9;color:var(--muted);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.3px}
+@media(max-width:1050px){#original-dashboard .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#original-dashboard .split{grid-template-columns:1fr}#original-dashboard .metric{padding:12px}#original-dashboard .metric strong{font-size:20px}#original-dashboard .head{margin-bottom:15px}#original-dashboard h1{font-size:23px}}
+</style>
+<style id="approved-v08-workspace">
+#login-screen .login-split-wrapper{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:870px!important;background:#fff!important;border:1px solid #dce1e6!important;border-radius:8px!important;box-shadow:none!important}
+#login-screen .original-loginintro{background:#20262e!important;color:#fff!important;padding:44px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:18px!important}
+#login-screen .original-loginintro h1{font:750 40px/1.2 'Segoe UI',system-ui,Arial,sans-serif!important;letter-spacing:-.8px;margin:0!important;color:#fff!important}
+#login-screen .original-loginintro h1 span{color:#ff9858!important}
+#login-screen .original-loginintro p{font:14px/1.45 'Segoe UI',system-ui,Arial,sans-serif;margin:0!important}
+#login-screen .original-login-tag{font:600 10px/1.45 'Segoe UI',system-ui,Arial,sans-serif;letter-spacing:1.5px;color:#ff9858}
+#login-screen .original-brand-logo{width:44px;height:44px;object-fit:contain}
+#login-screen .login-split-form-panel{padding:35px!important;background:#fff!important}
+#login-screen .login-card{box-shadow:none!important;border:0!important;background:#fff!important;padding:0!important}
+#login-screen .original-login-eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:700;color:#ad4712;text-transform:uppercase;margin-bottom:6px}
+#login-screen .original-login-title{font-size:23px!important;letter-spacing:-.5px;font-weight:700;color:#20262e!important}
+#login-screen .login-field label{font-size:12px!important;font-weight:600!important;color:#20262e!important}
+#login-screen .login-field input,#login-screen .login-field select{background:#fff!important;border:1px solid #dce1e6!important;border-radius:5px!important;color:#20262e!important;min-width:0;box-shadow:none!important;font:14px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important;padding:10px!important}
+#login-screen form button[type=submit]{background:#ad4712!important;color:#fff!important;border:1px solid #ad4712!important;border-radius:5px!important;box-shadow:none!important;font:600 14px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important}
+html[data-theme="horeca_light"] #top{background:#fff!important;border-bottom:1px solid #dce1e6!important;padding:12px 24px!important;gap:12px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #top #sidebtn{border:1px solid #dce1e6!important;border-radius:5px!important;background:#fff!important;color:#20262e!important}
+html[data-theme="horeca_light"] #top .brand-wrap{gap:10px!important}
+html[data-theme="horeca_light"] #top #top-hotel-logo{box-shadow:none!important;border:0!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #top #hname{font:700 14px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important;color:#20262e!important}
+html[data-theme="horeca_light"] #top #hsub{font:400 12px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important;color:#697481!important}
+#top .original-workspace-control{display:flex;align-items:center;gap:8px;flex:none}
+#top .original-workspace-control label{font-size:11px;color:#697481}
+#top #original-workspace{width:auto;padding:7px 9px;border:1px solid #dce1e6;border-radius:5px;background:#fff;color:#20262e;font:600 13px/1.45 'Segoe UI',system-ui,Arial,sans-serif;opacity:1}
+html[data-theme="horeca_light"] #side{background:#20262e!important;box-shadow:none!important;border:0!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand{padding:24px 19px 20px!important;border-bottom:1px solid #353c44!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand img{box-shadow:none!important;border:0!important;border-radius:5px!important}
+html[data-theme="horeca_light"] #side .horeca-side-brand b{font-size:24px!important;font-weight:750!important;letter-spacing:-1px!important;color:#fff!important}
+html[data-theme="horeca_light"] #side .nav-item{background:transparent!important;border:0!important;border-left:3px solid transparent!important;border-radius:0!important;box-shadow:none!important;padding:9px 10px!important;min-height:38px!important;gap:10px!important}
+html[data-theme="horeca_light"] #side .nav-item.active{background:#ffffff14!important;border-left-color:#ff9858!important;color:#fff!important}
+html[data-theme="horeca_light"] #side .nav-item:hover{background:#ffffff0c!important}
+html[data-theme="horeca_light"] #side .nav-item .nav-label{font:500 13px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important;color:#d9dfe5!important}
+html[data-theme="horeca_light"] #side .side-section-header{font:650 10px/1.45 'Segoe UI',system-ui,Arial,sans-serif!important;letter-spacing:1.4px!important;text-transform:uppercase!important;color:#9ca7b4!important}
+html[data-theme="horeca_light"] #main{background:#f3f5f7!important;padding:24px!important;font-family:'Segoe UI',system-ui,Arial,sans-serif!important}
+html[data-theme="horeca_light"] #main .card{border:1px solid #dce1e6!important;border-radius:6px!important;background:#fff!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #main .title{font-size:26px!important;font-weight:750!important;letter-spacing:-.8px!important;color:#20262e!important}
+html[data-theme="horeca_light"] #main .btn{border-radius:5px!important;box-shadow:none!important}
+html[data-theme="horeca_light"] #main .btn.ok{background:#ad4712!important;border-color:#ad4712!important;color:#fff!important}
+@media(max-width:1050px){html[data-theme="horeca_light"] #main{padding:16px!important}}
+@media(max-width:760px){#login-screen .login-split-wrapper{grid-template-columns:1fr!important}#login-screen .original-loginintro,#login-screen .login-split-form-panel{padding:24px!important}#login-screen .original-loginintro h1{font-size:31px!important}html[data-theme="horeca_light"] #top{padding:10px 12px!important;gap:6px!important}#top .original-workspace-control label{display:none}#top #original-workspace{max-width:115px;font-size:12px;padding:6px}html[data-theme="horeca_light"] #main{padding:12px!important}}
+@media print{#top .original-workspace-control{display:none!important}}
+</style>
 </head>
 <body>
 
@@ -4747,46 +5312,7 @@ html[data-theme] #main .modes button.split.on,
 <!-- Login & Sign-Up Overlay Screen -->
 <div id="login-screen">
   <div class="login-split-wrapper">
-    <!-- LEFT SIDE: Strong Branded Hero Panel -->
-    <div class="login-split-hero">
-      <div>
-        <div class="login-hero-header">
-          <img src="horeca-icon-dark.png" alt="HoReCa One" style="width:54px;height:54px;border-radius:14px;box-shadow:0 6px 18px rgba(255,151,7,0.3);border:1px solid rgba(255,151,7,0.35);flex-shrink:0">
-          <div class="login-hero-brand">
-            <div style="font-size:24px;font-weight:900;letter-spacing:-0.5px;color:#fff;line-height:1.1">HoReCa <span style="color:#FF9707">One</span></div>
-            <div style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#b8b9be;text-transform:uppercase;margin-top:3px">HOTEL • RESTAURANT • CAFE — ERP SOFTWARE</div>
-          </div>
-        </div>
-        <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;background:rgba(255,151,7,0.12);border:1px solid rgba(255,151,7,0.3);color:#FF9707;font-size:10px;font-weight:800;letter-spacing:0.08em;margin-top:10px">ONE PLATFORM. EVERY HOSPITALITY OPERATION.</div>
-        <div class="login-hero-main">
-          <h2>Enterprise Restaurant POS & Management</h2>
-          <p>Calm, fast & reliable operations engineered for high-turnover dining, bars, cafés and luxury hospitality.</p>
-          <div class="login-feature-list">
-            <div class="login-feature-item">
-              <span class="login-feature-icon">⚡</span>
-              <div><b>High-Speed POS Counter</b> — Split-second KOT routing & offline LAN resilience</div>
-            </div>
-            <div class="login-feature-item">
-              <span class="login-feature-icon">📱</span>
-              <div><b>Permanent Table QR Ordering</b> — Contactless digital menu with 100% private tenant isolation</div>
-            </div>
-            <div class="login-feature-item">
-              <span class="login-feature-icon">📊</span>
-              <div><b>CA-Ready Day Book</b> — Segregated Cash, Bank & Credit ledgers with live GST reconciliation</div>
-            </div>
-            <div class="login-feature-item">
-              <span class="login-feature-icon">🔔</span>
-              <div><b>4-Stage Kitchen Display</b> — Live operational tickets with real-time audio chimes</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="login-hero-footer">
-        <span>🛡️ Powered by Setu Pro</span>
-        <span>256-Bit Cryptographic Security</span>
-      </div>
-    </div>
-
+    <div class="login-split-hero original-loginintro"><div class="original-login-tag">HOSPITALITY ERP</div><h1>HoReCa <span>One</span></h1><p>One workspace. Every operation.</p><p style="color:#b7c0ca">Hotel · Restaurant · Café</p><img class="original-brand-logo" src="horeca-icon-dark.png" alt="HoReCa One"></div>
     <!-- RIGHT SIDE: Clean Authentication Form Panel -->
     <div class="login-split-form-panel">
       <!-- VIEW A: First Time Install - Sign Up / Registration -->
@@ -4807,7 +5333,7 @@ html[data-theme] #main .modes button.split.on,
     <!-- OPTION B: EXISTING HOTEL LOGIN -->
     <div id="mode-onboard-existing">
       <div style="text-align:left;margin-bottom:16px">
-        <h2 style="font-size:22px;font-weight:800;color:#0f172a;margin:0 0 4px">Login to HoReCa One</h2>
+        <div class="original-login-eyebrow">Welcome back</div><h2 class="original-login-title">Sign in to your workspace</h2>
         <p style="font-size:13px;color:#64748b;margin:0" id="exist_sub">Enter the Hotel ID and password from your HoReCa One provider</p>
       </div>
 
@@ -4983,7 +5509,7 @@ html[data-theme] #main .modes button.split.on,
   <div class="login-card" id="login-view-gate1" style="display:none;max-width:440px">
     <img src="horeca-icon-dark.png" alt="HoReCa One" style="width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgba(255,151,7,0.35);margin:0 auto 10px;display:block;border:1px solid rgba(255,151,7,0.4)">
     <div style="font-size:20px;font-weight:900;color:#08080E;letter-spacing:-0.4px">HoReCa <span style="color:#FF9707">One</span></div>
-    <div style="font-size:11px;font-weight:800;color:#ea7e00;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px">GATE 1 · HOTEL MASTER ACCESS</div>
+    <div style="font-size:11px;font-weight:800;color:#ea7e00;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px">PROPERTY ACCESS</div>
     <p class="subtitle" style="margin-bottom:18px">Enter Hotel ID and Master Password to open this property</p>
 
     <div id="gate1-sub-box" style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
@@ -5026,8 +5552,9 @@ html[data-theme] #main .modes button.split.on,
         <span class="status-pill" style="font-size:10px;padding:2px 8px;background:rgba(255,151,7,0.15);color:#ea7e00;border:1px solid rgba(255,151,7,0.35);font-weight:800;border-radius:6px">Hotel ID: <b id="gate2-hotel-id">SETU001</b></span>
       </div>
     </div>
-    <div style="font-size:11px;font-weight:800;color:#ea7e00;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">SIGN IN</div>
-    <p class="subtitle" style="margin-bottom:14px">Owner password, Manager PIN or Staff PIN</p>
+    <div style="font-size:11px;font-weight:800;color:#ea7e00;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">WELCOME BACK</div>
+    <h3 class="og-title" style="margin:0 0 4px;font-size:24px;line-height:1.15;font-weight:800;letter-spacing:-.01em;color:#08080E">Sign in to your workspace</h3>
+    <p class="subtitle" style="margin-bottom:14px">Hotel ID once, then the owner password, Manager PIN or Staff PIN</p>
 
     <!-- License Status Banner -->
     <div id="login-sub-box" style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between">
@@ -5120,7 +5647,7 @@ html[data-theme] #main .modes button.split.on,
 
 <!-- Header -->
 <header id="top">
-  <button id="sidebtn" onclick="toggleHoReCaSidebar()" title="Toggle Sidebar (Expanded / Compact / Full Screen)">☰</button>
+  <button id="sidebtn" onclick="toggleHoReCaSidebar()" title="Open / close navigation">☰</button>
   <div class="brand-wrap" onclick="go('gateway')" title="Open Hotel Dashboard" style="max-width:none!important;cursor:pointer">
     <img id="top-hotel-logo" src="horeca-icon-dark.png" alt="Hotel Logo" style="width:38px;height:38px;border-radius:10px;box-shadow:0 3px 10px rgba(255,151,7,0.25);flex-shrink:0;border:1px solid rgba(255,151,7,0.3);object-fit:cover">
     <div style="display:flex;flex-direction:column;line-height:1.2">
@@ -5129,7 +5656,7 @@ html[data-theme] #main .modes button.split.on,
         <span class="horeca-sub-badge" style="font-size:9px;font-weight:800;background:rgba(255,151,7,0.18);color:#ea7e00;border:1px solid rgba(255,151,7,0.4);padding:1px 5px;border-radius:4px;text-transform:uppercase;letter-spacing:0.5px">ERP</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:var(--text-muted)">
-        <span id="hsub">Hotel • Restaurant • Café</span>
+        <span id="hsub">Hospitality ERP</span>
       </div>
     </div>
   </div>
@@ -5141,6 +5668,7 @@ html[data-theme] #main .modes button.split.on,
 
   <div style="flex:1"></div>
 
+  <div class="original-workspace-control"><label for="original-workspace">Workspace</label><select id="original-workspace" aria-label="Business workspace" title="Your assigned business type" disabled><option value="">Hospitality</option></select></div>
   <!-- RIGHT ALIGNED AREA -->
   <!-- WhatsApp Status (Icon Only) & Message Balance Chip -->
   <div class="top-wa-container" id="top-wa-container" style="display:inline-flex;align-items:center">
@@ -5154,6 +5682,7 @@ html[data-theme] #main .modes button.split.on,
     </button>
   </div>
 
+  <!-- SSDS_TOOLS_BEGIN --><button type="button" id="ssds-tools" class="ho-guide-header" onclick="const open=document.getElementById('top').classList.toggle('ssds-show-tools');document.body.classList.toggle('ssds-show-footer',open);this.setAttribute('aria-expanded',String(open))" aria-expanded="false">More tools</button><!-- SSDS_TOOLS_END -->
   <span id="licbadge" class="lic-chip-wrap" onclick="openSubscriptionModal()" title="License Details">
     <span class="lic-chip ok" id="lictext">License: Active</span>
   </span>
@@ -5189,7 +5718,7 @@ html[data-theme] #main .modes button.split.on,
     <span class="footer-sep">|</span>
     <span>Hotel • Restaurant • Café</span>
     <span class="footer-sep">|</span>
-    <span>Powered by <strong>Setu Pro</strong> & Aghanya Devanya</span>
+    <span>Powered by <strong>HoReCa One</strong> & Aghanya Devanya</span>
     <span class="footer-sep">|</span>
     <span class="app-ver"></span>
     <span id="footer-hotel" style="display:none"></span>
@@ -7129,7 +7658,7 @@ function getGate1Session(){
       const hid = (D.settings && D.settings.hotelId) || (D.auth && D.auth.hotelId) || 'SETU001';
       const auto = {
         hotelId: hid,
-        hotelName: (D.settings && D.settings.name) || (D.auth && D.auth.ownerName) || 'Setu Pro Hotel ERP',
+        hotelName: (D.settings && D.settings.name) || (D.auth && D.auth.ownerName) || 'HoReCa One',
         logo: (D.settings && D.settings.logo) || '',
         activeAt: Date.now()
       };
@@ -7186,7 +7715,7 @@ function showLoginView(view){
     const err = $('#gate2_err');
     if(err) err.style.display = 'none';
     const gate1 = getGate1Session();
-    const hName = (gate1 && gate1.hotelName) || (D.settings && D.settings.name) || 'Setu Pro Hotel ERP';
+    const hName = (gate1 && gate1.hotelName) || (D.settings && D.settings.name) || 'HoReCa One';
     const hId = (gate1 && gate1.hotelId) || (D.settings && D.settings.hotelId) || 'SETU001';
     // Wi-Fi device before sign-in: this page does not know the hotel yet (the Main Counter does)
     const lanWait = lanDevice() && !SRV.ready;
@@ -7508,7 +8037,7 @@ async function handleExistingPullSubmit(e){
     // Set Gate 1 session
     const gate1Data = {
       hotelId: hotel,
-      hotelName: hotelName || (D.settings && D.settings.name) || 'Setu Pro Hotel ERP',
+      hotelName: hotelName || (D.settings && D.settings.name) || 'HoReCa One',
       logo: (D.settings && D.settings.logo) || '',
       activeAt: Date.now()
     };
@@ -7979,6 +8508,7 @@ function finishLogin(){
 
 async function logoutStaff(){
   if(!await uiConfirm('Log out current staff member? (Hotel session remains active)')) return;
+  ssdsClearQrAlert();ssdsQrConfig=null;QR_SEEN.clear();
   audit('Staff Logout', activeUser ? activeUser.name : '');
   activeUser = null;
   SRV.token = '';
@@ -7995,6 +8525,7 @@ function logoutHotel(){ logoutStaff(); }
 
 async function switchHotel(){
   if(!await uiConfirm('Switch or reconfigure hotel? This will log out current hotel.')) return;
+  ssdsClearQrAlert();ssdsQrConfig=null;QR_SEEN.clear();
   audit('Switch Hotel', activeUser ? activeUser.name : '');
   activeUser = null;
   SRV.token = '';
@@ -8010,7 +8541,14 @@ function logout(){
   logoutStaff();
 }
 
+function refreshOriginalWorkspace(){
+  const el=document.getElementById('original-workspace'); if(!el)return;
+  const labels={hotel:'Hotel',restaurant:'Restaurant',cafe:'Café',cloudkitchen:'Cloud Kitchen'};
+  const type=String((D.saas||{}).businessType||'').toLowerCase(),label=labels[type]||'Hospitality';
+  el.replaceChildren(new Option(label,type));el.title='Assigned business workspace: '+label;el.disabled=true;
+}
 function updateUserUI(){
+  refreshOriginalWorkspace();
   if(!activeUser) return;
   const nameEl = $('#top_user_name') || $('#uname');
   if(nameEl) nameEl.textContent = activeUser.name;
@@ -9386,11 +9924,11 @@ const MENU = [
   ['G','Settings & Backup','settings','Utilities'],
   ['7','Import & Delete Data','data','Utilities'],
   ['4','Printer Health (Queue)','printers','Utilities'],
-  ['6','Setu Doctor (Health Check)','doctor','Utilities'],
-  ['3','Setu AI (Gemini)','ai','Utilities'],
+  ['6','HoReCa One Doctor (Health Check)','doctor','Utilities'],
+  ['3','HoReCa One AI (Gemini)','ai','Utilities'],
   ['2','Error Log','errors','Utilities'],
   ['9','User Guide & Training','guide','Utilities'],
-  ['1','Help & Support (Setu Pro)','support','Utilities'],
+  ['1','Help & Support (HoReCa One)','support','Utilities'],
   ['K','Aghanya Devanya License','license','Utilities'],
 ];
 // Masters also lists the stock items and suppliers (same screens as in Purchase & Stock)
@@ -9573,7 +10111,7 @@ function go(s, approved, isBack){
   closeModal();
   const m = MENU.find(x => x[2] === s);
   main.dataset.horecaSection = m ? m[3] : 'Overview';
-  $('#scrname').innerHTML = `<span class="dot"></span>${m ? m[1] : 'Gateway of Restaurant'}`;
+  $('#scrname').innerHTML = `<span class="dot"></span>${m ? m[1] : 'Business overview'}`;
   $('#hname').textContent = D.settings.name;
   const bBtn = $('#top-back-btn');
   if(bBtn){
@@ -9598,11 +10136,11 @@ function go(s, approved, isBack){
 }
 
 // Sidebar: groups that open / close (remembered on this device); the group of the open screen is always open
-const sideClosed = () => { try{ return JSON.parse(localStorage.getItem('setu_side_closed') || '[]'); }catch(e){ return []; } };
+const sideClosed = () => { try{ return JSON.parse(localStorage.getItem(document.documentElement.dataset.theme==='horeca_light'?'ssds_side_closed':'setu_side_closed') || (document.documentElement.dataset.theme==='horeca_light'?JSON.stringify(MENU_GROUPS):'[]')); }catch(e){ return []; } };
 function sideToggle(g){
   const c = sideClosed(), i = c.indexOf(g);
   if(i >= 0) c.splice(i, 1); else c.push(g);
-  try{ localStorage.setItem('setu_side_closed', JSON.stringify(c)); }catch(e){}
+  try{ localStorage.setItem(document.documentElement.dataset.theme==='horeca_light'?'ssds_side_closed':'setu_side_closed', JSON.stringify(c)); }catch(e){}
   drawSide();
 }
 
@@ -9645,6 +10183,7 @@ const MENU_ICONS = {
 };
 
 function drawSide(){
+  refreshOriginalWorkspace();
   const allowed = userPerms(), closed = sideClosed();
   const can = m => screenOn(m[2]) && (m[2] === 'guide' || !allowed.length || isManager() || allowed.includes(m[2]));
   let html = `
@@ -9660,7 +10199,7 @@ function drawSide(){
     </div>
     <button class="nav-item ${cur==='gateway'?'active':''}" onclick="go('gateway')" title="Gateway Command Center (Esc)">
       <span class="nav-icon">${MENU_ICONS.gateway}</span>
-      <span class="nav-label">Gateway Dashboard</span>
+      <span class="nav-label">Dashboard</span>
       <span class="nav-right"><kbd class="nav-kbd">Esc</kbd></span>
     </button>
   `;
@@ -9702,14 +10241,14 @@ function drawSide(){
       </button>`;
     });
   });
-  const sideMode = (typeof getHoReCaSidebarMode === 'function') ? getHoReCaSidebarMode() : 'expanded';
-  const isCompact = sideMode === 'compact';
+  /* SSDS_BINARY_FOOTER_BEGIN */
   html += `
-    <div class="side-footer-toggle" onclick="cycleHoReCaSidebar()" title="${isCompact ? 'Expand Sidebar' : 'Collapse to Compact Rail'}">
-      <span class="nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="${isCompact ? 'M13 5l7 7-7 7M5 5l7 7-7 7' : 'M11 19l-7-7 7-7m8 14l-7-7 7-7'}"/></svg></span>
-      <span class="nav-label toggle-label">${isCompact ? 'Expand Rail' : 'Collapse Rail'}</span>
-    </div>
+    <button type="button" class="side-footer-toggle" onclick="cycleHoReCaSidebar()" title="Close navigation">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 19l-7-7 7-7M4 12h16"/></svg></span>
+      <span class="nav-label toggle-label">Close navigation</span>
+    </button>
   `;
+  /* SSDS_BINARY_FOOTER_END */
   $('#side').innerHTML = html;
 }
 
@@ -10199,32 +10738,7 @@ function setTheme(t, dash){
   applyTheme();
   return;
 }
-function setTheme(t, dash){
-  if(t){
-    D.settings.theme = t;
-    if(t !== 'classic') D.settings.dashStyle = 'modern';
-  }
-  if(dash) D.settings.dashStyle = dash;
-  save();
-  applyTheme();
-  toast('Theme updated: ' + ((THEMES[t] && THEMES[t].name) || 'Classic'));
-  drawLookCard();
-  if(typeof cur !== 'undefined' && cur === 'gateway') scrGateway();
-  else if(typeof cur !== 'undefined' && cur === 'settings') scrSettings();
-}
-
-function previewThemeLive(t){
-  if(!THEMES[t]) return;
-  if(t === 'classic') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', t);
-  toast('Live Preview: ' + THEMES[t].name + ' (Click Apply to save)');
-  if(typeof cur !== 'undefined' && cur === 'gateway'){
-    const prevT = D.settings.theme;
-    D.settings.theme = t;
-    scrGateway();
-    D.settings.theme = prevT;
-  }
-}
+function previewThemeLive(t){applyTheme();toast('HoReCa One uses the approved workspace design.');}
 
 function setBtnEffect(fx){
   if(FX_STYLES[fx]){
@@ -10625,7 +11139,7 @@ function dzHoReCaOne(d){
       <div class="ho-v3-page-actions">
         <span class="ho-v3-date">${shortDay}</span>
         <button type="button" class="ho-v3-button" onclick="go('reports')">View Reports</button>
-        <button type="button" class="ho-v3-button ho-v3-button-main" onclick="go('bill')">+ New Bill</button>
+        <button type="button" class="ho-v3-button" onclick="ssdsDashboardTablePlan()">Table Plan</button><button type="button" class="ho-v3-button ho-v3-button-main" onclick="go('bill')">+ New Bill</button>
       </div>
     </header>
     <section class="ho-v3-kpi-grid" aria-label="Overview metrics">
@@ -10686,45 +11200,32 @@ function dzHoReCaOne(d){
     </div>
   </div>`;
 }
+/* SSDS_BINARY_NAV_BEGIN */
 function setHoReCaSidebarMode(mode){
-  if(!['expanded', 'compact', 'hidden'].includes(mode)) mode = 'expanded';
-  if(typeof document !== 'undefined' && document.body && document.body.classList){
-    document.body.classList.remove('side-expanded', 'side-compact', 'side-hidden');
-    document.body.classList.add('side-' + mode);
-  }
-  try { if(typeof localStorage !== 'undefined') localStorage.setItem('horeca_sidebar_mode', mode); } catch(e){}
-  const btn = (typeof document !== 'undefined') ? (document.getElementById('sidebtn') || document.getElementById('btn-side-toggle')) : null;
-  if(btn){
-    btn.setAttribute('title', mode === 'hidden' ? 'Show Sidebar (Currently Hidden)' : (mode === 'compact' ? 'Expand Sidebar' : 'Collapse Sidebar'));
-  }
+  mode=mode==='expanded'?'expanded':'hidden';
+  document.body.classList.remove('side-expanded','side-compact','side-hidden');
+  document.body.classList.add('side-'+mode);
+  try{localStorage.setItem('ssds_sidebar_mode_v2',mode)}catch(e){}
+  const btn=document.getElementById('sidebtn')||document.getElementById('btn-side-toggle');
+  if(btn){btn.title=mode==='hidden'?'Open navigation':'Close navigation';btn.setAttribute('aria-expanded',String(mode==='expanded'))}
 }
-
-function getHoReCaSidebarMode(){
-  if(typeof document === 'undefined' || !document.body || !document.body.classList) return 'expanded';
-  if(document.body.classList.contains('side-compact')) return 'compact';
-  if(document.body.classList.contains('side-hidden')) return 'hidden';
-  return 'expanded';
-}
-
-function cycleHoReCaSidebar(){
-  const cur = getHoReCaSidebarMode();
-  if(cur === 'expanded') setHoReCaSidebarMode('compact');
-  else if(cur === 'compact') setHoReCaSidebarMode('expanded');
-  else setHoReCaSidebarMode('expanded');
-}
-
+function getHoReCaSidebarMode(){return document.body.classList.contains('side-expanded')?'expanded':'hidden'}
+function cycleHoReCaSidebar(){toggleHoReCaSidebar()}
 function toggleHoReCaSidebar(){
-  const cur = getHoReCaSidebarMode();
-  if(cur === 'hidden') setHoReCaSidebarMode('expanded');
-  else if(cur === 'expanded') setHoReCaSidebarMode('compact');
-  else setHoReCaSidebarMode('hidden');
+  if(window.matchMedia('(max-width:960px)').matches){
+    const open=document.body.classList.toggle('side-open');
+    const btn=document.getElementById('sidebtn');
+    if(btn){btn.setAttribute('aria-expanded',String(open));btn.title=open?'Close navigation':'Open navigation'}
+    return;
+  }
+  document.body.classList.remove('side-open');
+  setHoReCaSidebarMode(getHoReCaSidebarMode()==='expanded'?'hidden':'expanded');
 }
-
 function initHoReCaSidebar(){
-  let saved = 'expanded';
-  try { if(typeof localStorage !== 'undefined') saved = localStorage.getItem('horeca_sidebar_mode') || 'expanded'; } catch(e){}
+  let saved='expanded';try{saved=localStorage.getItem('ssds_sidebar_mode_v2')||'expanded'}catch(e){}
   setHoReCaSidebarMode(saved);
 }
+/* SSDS_BINARY_NAV_END */
 
 function dzMintOS(d){
   const tok = [
@@ -11814,8 +12315,26 @@ function scrGateway(){
   if(SRV.cloud && activeUser && ['admin', 'manager', 'owner'].includes(activeUser.role) && !window.cloudSyncStatus){
     checkCloudSyncStatus().catch(()=>{});
   }
-  main.innerHTML = dashModern();
+  main.innerHTML = originalDashboardView();
 }
+// Original V0.8 lab dashboard structure; production read helpers and existing actions only.
+function originalDashboardView(){
+  const s=summary(today()), running=Object.keys(D.kaccha||{}).length;
+  const permitted=id=>screenOn(id) && (isManager() || (!CASHIER_BLOCK.includes(id) && (!userPerms().length || userPerms().includes(id)))) && (activeUser.access!=='captain'||CAPTAIN_ALLOW.includes(id));
+  const button=(label,route,primary=false)=>permitted(route)?'<button type="button" class="'+(primary?'primary':'')+'" onclick="go(\''+route+'\')">'+esc(label)+'</button>':'';
+  const card=(title,body,wrap=true)=>'<section class="card"><div class="cardhead"><h2>'+esc(title)+'</h2></div>'+(wrap?'<div class="body">'+body+'</div>':body)+'</section>';
+  const rows=[['Today’s sales',money(s.sales),'Current business date'],['Completed bills',String(s.bills.length),'Today'],['Menu items',String((D.menu||[]).length),'Product catalogue'],['Running orders',String(running),'Awaiting settlement']];
+  const days=Array.from({length:7},(_,i)=>{const date=addDays(today(),i-6);return {date,amount:Math.max(0,+summary(date).sales||0)}});
+  const max=Math.max(1,...days.map(x=>x.amount));
+  const chart='<div class="bargraph">'+days.map(x=>'<div title="'+esc(x.date+' · '+money(x.amount))+'" style="height:'+Math.max(3,x.amount/max*100)+'%"><small>'+esc(new Date(x.date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'}))+'</small></div>').join('')+'</div><div style="height:24px"></div><small>Recorded sales · last seven days</small>';
+  const bills=s.bills.slice(-6).reverse();
+  const recent='<div class="tablewrap"><table><thead><tr><th>Bill</th><th>Channel</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+bills.map(b=>'<tr><td>'+esc(String(b.no))+'</td><td>'+esc(b.channel||'')+'</td><td>'+esc(money(b.total))+'</td><td><span class="pill '+(b.cancelled?'bad':'good')+'">'+(b.cancelled?'Cancelled':'Recorded')+'</span></td></tr>').join('')+(!bills.length?'<tr><td colspan="4" class="empty">No bills today</td></tr>':'')+'</tbody></table></div>';
+  const quick=[['Table plan','bill'],['Billing desk','bill'],['Purchase stock','purchase'],['Reports','analytics'],['Cash counter','cash'],['Bill history','bills']].filter(x=>permitted(x[1])).map(x=>x[0]==='Table plan'?'<button type="button" onclick="ssdsDashboardTablePlan()">Table plan</button>':button(x[0],x[1])).join('');
+  const activity='<div class="quick">'+button('Audit log','audit')+button('Running orders','bill')+button('Kitchen display','kitchen')+'</div>';
+  const warning=SRV.cloud&&window.cloudSyncStatus&&window.cloudSyncStatus.warning?'<p style="padding:12px;border:1px solid #b84242;color:#b84242">'+esc(window.cloudSyncStatus.warning)+'</p>':'';
+  return '<div id="original-dashboard">'+warning+'<div class="head"><div><div class="eyebrow">Overview</div><h1>Business overview</h1><p>Your operations, revenue and daily priorities in one workspace.</p></div><div class="actions">'+button('New bill','bill',true)+'<button type="button" onclick="main.innerHTML=dashModern()">Detailed dashboard</button></div></div><div class="metrics">'+rows.map(x=>'<div class="metric"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span class="sub">'+esc(x[2])+'</span></div>').join('')+'</div><div class="split"><div class="stack">'+card('Sales activity',chart)+card('Recent bills',recent,false)+'</div><div class="stack">'+card('Quick actions','<div class="quick">'+quick+'</div>')+card('Recent activity',activity)+'</div></div></div>';
+}
+
 
 /* ================= DASHBOARD SETUP (owner chooses what the Gateway shows) ================= */
 // Saved per hotel in settings.dashHide (hidden sections) and settings.dashTiles (launchpad tiles;
@@ -12336,6 +12855,46 @@ function tableQrOrder(tbl){
   return null;
 }
 
+/* SSDS_PHASE2_JS_BEGIN: display-only table chooser; existing bill route and functions */
+let ssdsSelectedTable='';
+function ssdsTablePlanAllowed(){
+  return cur==='bill' && !!activeUser && activeUser.access!=='captain' && screenOn('bill') && !checkExpiryLock();
+}
+function ssdsTableRows(){
+  const native=(typeof qrNativeMode==='function'&&qrNativeMode()&&typeof QR_NATIVE_ROWS!=='undefined')?QR_NATIVE_ROWS:((typeof QRS!=='undefined'&&QRS&&QRS.orders)||[]);
+  const pending=new Set(native.filter(o=>o.status==='pending').map(o=>String(o.tbl)));
+  const tables=[...new Set([...(D.settings.tables||['T-1','T-2','T-3','T-4']),...Object.keys(D.kaccha||{}),...pending].map(String))].filter(t=>t&&!/^(parcel|takeaway|zomato|swiggy)$/i.test(t));
+  return tables.map(t=>{const k=(D.kaccha||{})[t],qr=tableQrOrder(t);return {t,k,pending:pending.has(t)||qr?.status==='pending',total:k?calc(k.cart,k.disc,gstRate()).total:0}});
+}
+function ssdsOpenTablePlan(pick){
+  if(!ssdsTablePlanAllowed())return;
+  const rows=ssdsTableRows();
+  if(pick&&rows.some(r=>r.t===pick))ssdsSelectedTable=pick;
+  const row=rows.find(r=>r.t===ssdsSelectedTable)||rows.find(r=>r.k||r.pending)||rows[0];
+  if(row)ssdsSelectedTable=row.t;
+  const running=rows.filter(r=>r.k),available=rows.filter(r=>!r.k&&!r.pending).length,waiting=rows.filter(r=>r.pending).length;
+  const state=r=>r.pending?'QR pending':r.k?'Running':'Available';
+  const cls=r=>r.pending?'qr':r.k?'running':'free';
+  const tiles=rows.map(r=>'<button type="button" class="lab-tp-tile '+cls(r)+(r===row?' sel':'')+'" data-t="'+esc(r.t)+'" onclick="ssdsOpenTablePlan(this.dataset.t)" aria-pressed="'+(r===row)+'"><b>'+esc(r.t)+'</b><small>'+(r.k?money(r.total):'—')+'</small><span class="lab-tp-st '+cls(r)+'">'+state(r)+'</span></button>').join('');
+  const lines=row?.k?row.k.cart.map(i=>'<div class="lab-tp-line"><span>'+esc(String(i.qty))+' × '+esc(i.name)+'</span><span>'+money(i.qty*i.price)+'</span></div>').join(''):'<p class="muted">No saved running order.</p>';
+  const detail=row?'<div class="lab-tp-sel"><h1>'+esc(row.t)+'</h1><span class="lab-tp-st '+cls(row)+'">'+state(row)+'</span>'+lines+(row.k?'<div class="lab-tp-line lab-tp-total"><span>Running total</span><span>'+money(row.total)+'</span></div>':'')+'<button type="button" class="btn" data-t="'+esc(row.t)+'" onclick="ssdsChooseTable(this.dataset.t)">'+(row.pending?'Review QR order':row.k?'Open bill':'Start new bill')+'</button></div>':'<p class="muted">Configure dining tables in the original table master.</p>';
+  modal('Table Plan', '<section id="ssds-table-plan"><div class="lab-tp-bar"><div><h1>Dining area</h1><p>Select a table, then open its original billing workflow.</p></div><div class="lab-tp-actions"><button class="btn g" onclick="ssdsOpenTablePlan()">Refresh</button><button class="btn g" onclick="closeModal()">Back to billing</button></div></div><div class="lab-tp-metrics"><div><small>Tables</small><b>'+rows.length+'</b></div><div><small>Running</small><b>'+running.length+'</b></div><div><small>Available</small><b>'+available+'</b></div><div><small>QR pending</small><b>'+waiting+'</b></div></div><div class="lab-tp-split"><section class="card lab-tp-panel"><div class="lab-tp-head"><h2>Tables</h2><span class="lab-tp-legend"><i></i>Available <i class="running"></i>Running <i class="qr"></i>QR</span></div><div class="lab-tp-tiles">'+(tiles||'<p>No tables configured.</p>')+'</div></section><section class="card lab-tp-panel"><div class="lab-tp-head"><h2>Selected table</h2></div>'+detail+'</section></div></section>');
+}
+function ssdsChooseTable(t){
+  if(!ssdsTablePlanAllowed())return;
+  const r=ssdsTableRows().find(x=>x.t===t);if(!r)return toast('Table no longer available. Refresh Table Plan.');
+  // Do not replace a nonempty cart, including an edited running order. Preserve existing save workflow.
+  if(B.cart.length && (B.table!==t||B.channel!=='Dine-In')){
+    const existing=D.kaccha?.[B.table];
+    const same=existing&&JSON.stringify(existing.cart)===JSON.stringify(B.cart)&&Number(existing.disc||0)===Number(B.disc||0)&&existing.mode===B.mode&&String(existing.note||'')===String(B.note||'')&&String(existing.cust||'')===String(B.cust||'')&&String(existing.phone||'')===String(B.phone||'')&&String(existing.gstin||'')===String(B.gstin||'')&&JSON.stringify(existing.pays||[])===JSON.stringify(B.pays||[])&&JSON.stringify(existing.extra||{})===JSON.stringify(B.extra||{})&&Number(existing.redeem||0)===Number(B.redeem||0)&&!!existing.waReceiptConsent===!!B.waReceiptConsent&&JSON.stringify(existing.sent||{})===JSON.stringify(B.sent||{});
+    if(!same){toast('Save or finalize the current order before switching tables.');return;}
+  }
+  if(r.pending){closeModal();qrPanel();return;}
+  if(B.table===t&&B.channel==='Dine-In'&&B.cart.length){closeModal();return;}
+  closeModal();switchTable(t);
+}
+function ssdsDashboardTablePlan(){go('bill');if(cur==='bill')ssdsOpenTablePlan();}
+/* SSDS_PHASE2_JS_END */
 function scrBill(){
   const showCust = !!(B.showCust || B.cust || B.phone || B.gstin || billFields().some(f => f.required) || +saasRules().phoneAbove);
   const cats = ['All', ...new Set(D.menu.map(m => m.cat))];
@@ -12351,7 +12910,7 @@ function scrBill(){
   main.innerHTML = `
   <div class="title horeca-pos-title" style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;min-height:38px;margin-bottom:6px">
     <div style="display:flex;align-items:center;gap:10px">
-      <span>Billing Desk <small class="horeca-pos-kicker">POS / RESTAURANT OPERATIONS</small></span>
+      <span>Billing Desk <small class="horeca-pos-kicker">POS / RESTAURANT OPERATIONS</small></span><button type="button" class="btn g sm" id="ssds-table-plan-button" onclick="ssdsOpenTablePlan()">Table Plan</button><!-- SSDS_QUICK_BEGIN --><button type="button" class="btn g sm" id="ssds-quick-tables" onclick="const open=main.classList.toggle('ssds-quick-tables');this.setAttribute('aria-expanded',String(open))" aria-expanded="false">Quick tables</button><!-- SSDS_QUICK_END -->
       <span class="status-pill" style="font-size:11px">
         ${B.channel === 'Dine-In' ? (isCurrentTableKaccha ? 'Running: ' + esc(B.table) : 'Dine-In: ' + esc(B.table)) :
           B.channel === 'Takeaway' ? '🥡 Parcel' :
@@ -12371,7 +12930,9 @@ function scrBill(){
         const isOccupied = !!D.kaccha[tbl];
         const isSelected = B.table === tbl;
         const qrInfo = tableQrOrder(tbl);
-        const isQr = qrInfo && (qrInfo.status === 'pending' || qrInfo.status === 'active' || qrInfo.status === 'accepted');
+        const isQrPending = !!(qrInfo && qrInfo.status === 'pending');
+        const isQrActive = !!(qrInfo && (qrInfo.status === 'active' || qrInfo.status === 'accepted'));
+        const isQr = isQrPending || isQrActive;
         const kt = isOccupied ? calc(D.kaccha[tbl].cart, D.kaccha[tbl].disc, gstRate()) : null;
 
         let bg = '#ffffff';
@@ -12397,14 +12958,15 @@ function scrBill(){
         }
 
         return `
-          <button type="button" class="tbl-chip ${isSelected ? 'active' : ''}" style="background:${bg};color:${color};border:${bdr};padding:5px 12px;font-size:12px;font-weight:750;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;transition:all .15s" onclick="switchTable('${esc(tbl)}')">
+          <button type="button" class="tbl-chip ${isSelected ? 'active' : ''} ${isQrPending ? 'qr-pending' : isQrActive ? 'qr-active' : ''}" data-table="${esc(tbl)}" data-qr-status="${isQrPending ? 'pending' : isQrActive ? 'active' : 'none'}" style="background:${bg};color:${color};border:${bdr};padding:5px 12px;font-size:12px;font-weight:750;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;transition:all .15s" onclick="switchTable(this.dataset.table)">
             <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;flex-shrink:0"></span>
-            <span>${esc(tbl)}</span>
+            <span>${esc(tbl)}</span>${isQrPending ? '<span>QR New</span>' : isQrActive ? '<span>QR</span>' : ''}
             ${isOccupied ? `<span style="font-size:10.5px;font-weight:800;color:${isSelected ? '#fde68a' : '#b45309'};margin-left:2px">${money(kt.total)}</span>` : ''}
           </button>
         `;
       }).join('')}
     </div>
+    <div class="ssds-qr-legend" aria-label="Table status legend"><span><i style="background:#10b981"></i>Free</span><span><i style="background:#f59e0b"></i>Running</span><span><i style="background:#8b5cf6"></i>QR Order</span><span><i style="background:#38bdf8"></i>Selected</span></div>
   ` : ''}
 
   <div class="bill horeca-pos-workspace">
@@ -13482,7 +14044,7 @@ async function directKot(k){
 async function testPrint(which){
   const p = which === 'kot' ? D.settings.kotPrinter : D.settings.billPrinter;
   const e = newPos();
-  e.center('SETU TEST PRINT', true).hr().line('Printer: ' + p).line(`Paper: ${D.settings.width || 80} mm · ${e instanceof RasterPos ? 'Graphic' : 'Text'} mode`).line('1234567890'.repeat(5).slice(0, e.cols)).lr('Hindi: दाल फ्राई', e.cur + '70.00').hr().center('If this prints clearly, the setup is correct');
+  e.center('HORECA ONE TEST PRINT', true).hr().line('Printer: ' + p).line(`Paper: ${D.settings.width || 80} mm · ${e instanceof RasterPos ? 'Graphic' : 'Text'} mode`).line('1234567890'.repeat(5).slice(0, e.cols)).lr('Hindi: दाल फ्राई', e.cur + '70.00').hr().center('If this prints clearly, the setup is correct');
   if(await sendToPrinter(p, e.cut().bytes())) toast('Test print sent to ' + p);
 }
 
@@ -16242,13 +16804,13 @@ async function foodPhotoManager(tab, filter){
     `;
   }
 
-  modal('📸 Foodpiolet 500 Real Food Photos & Mapping', content);
+  modal('📸 HoReCa One Smart Food Library', content);
   mediaHydrate($('#modal'));
 }
 
 async function autoMapFoodpioletPhotos(){
   await loadFoodpioletManifest();
-  if(!FP_MANIFEST) return toast('Could not load Foodpiolet photo manifest');
+  if(!FP_MANIFEST) return toast('Could not load food photo library');
   let matched = 0;
   D.menu.forEach(m => {
     const key = m.name.toLowerCase().trim();
@@ -20126,8 +20688,32 @@ function qrPace(fast){
   const age = Date.now() - Math.max(QR_ACT, typeof SRV === 'object' && SRV.lastSave || 0);
   return age < 900000 ? fast : age < 3600000 ? 10000 : 30000;
 }
+// SSDS QR presentation: the existing durable order queue remains authoritative.
+let ssdsQrAlertTimer=null, ssdsQrAlertOwner=null, ssdsQrConfig=null;
+function ssdsClearQrAlert(){
+  clearTimeout(ssdsQrAlertTimer);
+  if(typeof document!=='undefined' && document.getElementById){const el=document.getElementById('ssds-qr-alert');if(el&&el.remove)el.remove();}
+  ssdsQrAlertOwner=null;
+}
+function ssdsQrNotify(orders){
+  if(!activeUser||!orders.length||typeof document==='undefined'||!document.createElement||!document.body)return false;
+  // Respect the original authentication, license and screen permissions.
+  if(typeof screenOn==='function'&&!screenOn('qr'))return false;
+  if(typeof userPerms==='function'&&typeof isManager==='function'&&!isManager()&&userPerms().length&&!userPerms().includes('qr'))return false;
+  if(activeUser.access==='captain')return false;
+  ssdsClearQrAlert();
+  const owner=activeUser;ssdsQrAlertOwner=owner;
+  const el=document.createElement('aside');el.id='ssds-qr-alert';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+  const heading=document.createElement('h3');heading.textContent='New QR order'+(orders.length>1?' · '+orders.length:'');el.appendChild(heading);
+  orders.slice(0,3).forEach(o=>{const p=document.createElement('p');p.textContent='Table '+o.tbl+(o.name?' · '+o.name:'')+' — '+(o.items||[]).slice(0,4).map(i=>i.qty+' × '+i.name).join(', ');el.appendChild(p)});
+  if(orders.length>3){const p=document.createElement('p');p.textContent='+'+(orders.length-3)+' more orders';el.appendChild(p)}
+  const open=document.createElement('button');open.type='button';open.textContent='View orders';open.onclick=()=>{if(activeUser!==owner||!qrReady()){ssdsClearQrAlert();return}if(typeof isModal==='function'&&isModal()&&!$('#qr-panel')){toast('Finish the current dialog, then open QR orders.');return}ssdsClearQrAlert();qrPanel()};
+  const close=document.createElement('button');close.type='button';close.textContent='Dismiss';close.onclick=ssdsClearQrAlert;
+  el.appendChild(open);el.appendChild(close);document.body.appendChild(el);ssdsQrAlertTimer=setTimeout(ssdsClearQrAlert,15000);return true;
+}
 async function qrPoll(){
   clearTimeout(qrPoll.t);
+  if(ssdsQrAlertOwner && ssdsQrAlertOwner!==activeUser)ssdsClearQrAlert();
   let next = 120000;
   try{
     if(qrReady() && qrNativeMode()){
@@ -20154,8 +20740,7 @@ async function qrPoll(){
       if(fresh.length){
         QR_ACT = Date.now();
         playOrderChime();
-        toast('New QR order: Table ' + fresh[0].tbl);
-        if(!isModal() || $('#qr-panel')) qrPanel();
+        if(!ssdsQrNotify(fresh)){toast('New QR order: Table ' + fresh[0].tbl);if(!isModal() || $('#qr-panel')) qrPanel();}
       }
       // Guest service calls still come from cloud. This is non-blocking:
       // an internet outage must never prevent viewing the local QR inbox.
@@ -20182,7 +20767,7 @@ async function qrPoll(){
           playOrderChime();
           toast(`New QR order: ${[...new Set(fresh.map(o => 'Table ' + o.tbl))].join(', ')}`);
           if(fresh.length && (!QRS.auto || !qrAutoDevice())){
-            if(!isModal() || $('#qr-panel')) qrPanel();
+            if(!ssdsQrNotify(fresh)&&(!isModal() || $('#qr-panel'))) qrPanel();
           }
           if(typeof scrData !== 'undefined' && scrData.scr === 'bill') scrBill();
         }
@@ -20343,45 +20928,56 @@ async function drawQrDirect(){
   const el = $('#qr-direct');
   if(!el) return;
   if(!qrReady()){ el.innerHTML = '<h3 style="margin-top:0">Direct QR ordering</h3><p class="muted">Needs the Setu PC app connected to Hotel Setu Cloud (or Setu on the cloud).</p>'; return; }
-  try{ QRS = await qrApi('state'); }catch(e){ el.innerHTML = `<h3 style="margin-top:0">Direct QR ordering</h3><p class="red">${esc(e.message)}</p>`; return; }
-  const mgr = !!QRS.tables, T = QRS.tables || {};
-  el.innerHTML = `<h3 style="margin-top:0">Direct QR ordering <span class="tag ${QRS.on ? 'ok' : ''}">${QRS.on ? 'ON' : 'OFF'}</span></h3>
+  let config;const owner=activeUser;
+  try{ config=await qrApi('state');if(owner!==activeUser||!el.isConnected)return;ssdsQrConfig=config;if(!qrNativeMode())QRS=config; }catch(e){ ssdsQrConfig=null;el.innerHTML = `<h3 style="margin-top:0">Direct QR ordering</h3><p class="red">${esc(e.message)}</p>`; return; }
+  if(!el.isConnected)return;
+  const mgr = !!config.tables, T = config.tables || {};
+  const active=qrTables().filter(t=>T[t]&&T[t].on!==false).length;
+  el.innerHTML = `<h3 style="margin-top:0">QR Control Center <span class="tag ${config.on ? 'ok' : ''}">${config.on ? 'ON' : 'OFF'}</span></h3>
     <p style="font-size:13px">Guests scan the table's QR, order from their phone, and the order comes here (QR button at the top). Accept it and the KOT goes to the kitchen like a waiter's order. Needs internet on this PC.</p>
-    ${mgr ? `<div class="btns"><button class="btn ${QRS.on ? 'g' : 'ok'}" onclick="qrSet({on:${!QRS.on}})">${QRS.on ? 'Switch off' : 'Switch on'}</button>
-${qrNativeMode() ? '<span class="muted" style="font-size:12px">Manual approval is required for safe cloud-to-counter QR sync.</span>' : `<label style="display:flex;align-items:center;gap:6px;font-size:13px;width:auto;margin:0"><input type="checkbox" style="width:auto;margin:0" ${QRS.auto ? 'checked' : ''} onchange="qrSet({auto:this.checked})"> Accept orders automatically</label>`}
+    ${mgr ? `<div class="ssds-qr-metrics"><div><small>Ordering</small><b>${config.on?'ON':'OFF'}</b></div><div><small>Enabled table codes</small><b>${active}</b></div><div><small>Configured tables</small><b>${qrTables().length}</b></div></div><div class="btns"><button class="btn ${config.on ? 'g' : 'ok'}" onclick="qrSet({on:${!config.on}})">${config.on ? 'Switch off' : 'Switch on'}</button>
+${qrNativeMode() ? '<span class="muted" style="font-size:12px">Manual approval is required for safe cloud-to-counter QR sync.</span>' : `<label style="display:flex;align-items:center;gap:6px;font-size:13px;width:auto;margin:0"><input type="checkbox" style="width:auto;margin:0" ${config.auto ? 'checked' : ''} onchange="qrSet({auto:this.checked})"> Accept orders automatically</label>`}
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;width:auto;margin:0"><input type="checkbox" style="width:auto;margin:0" ${D.settings.qrHideOut ? 'checked' : ''} onchange="D.settings.qrHideOut=this.checked;save();toast('Saved')"> Hide dishes whose ingredient stock is finished</label></div>
-    <table style="margin-top:8px"><tr><th>Table</th><th>QR</th><th></th></tr>${qrTables().map(t => { const x = T[t]; return `<tr><td><b>${esc(t)}</b></td>
+    <div class="ssds-qr-table"><table style="margin-top:8px"><tr><th>Table</th><th>QR</th><th></th></tr>${qrTables().map(t => { const x = T[t]; return `<tr><td><b>${esc(t)}</b></td>
       <td>${x ? (x.on === false ? '<span class="tag">Off</span>' : '<span class="tag ok">Active</span>') : '<span class="muted">No code yet</span>'}</td>
-      <td style="white-space:nowrap">${x ? `<button class="btn g sm" onclick="qrPrint(['${esc(t)}'])">Print</button><button class="btn g sm" onclick="qrTable('${esc(t)}','${x.on === false ? 'on' : 'off'}')">${x.on === false ? 'Switch on' : 'Switch off'}</button><button class="btn g sm" onclick="qrTable('${esc(t)}','new',true)">New code</button>` : `<button class="btn sm" onclick="qrTable('${esc(t)}','new')">Make QR</button>`}</td></tr>`; }).join('')}</table>
-    <div class="btns"><button class="btn" onclick="qrMakeAll()">Make QR for all tables</button><button class="btn g" onclick="qrPrint(qrTables().filter(t => T_ON(t)))">Print all table QRs (A4)</button></div>
+      <td style="white-space:nowrap">${x ? `<button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrPrint([this.dataset.qrTable])">Print</button><button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrTable(this.dataset.qrTable,'${x.on === false ? 'on' : 'off'}')">${x.on === false ? 'Switch on' : 'Switch off'}</button><button class="btn g sm" data-qr-table="${esc(t)}" onclick="qrTable(this.dataset.qrTable,'new',true)">New code</button>` : `<button class="btn sm" data-qr-table="${esc(t)}" onclick="qrTable(this.dataset.qrTable,'new')">Make QR</button>`}</td></tr>`; }).join('')}</table></div>
+    <div class="btns"><button class="btn" onclick="qrMakeAll()">Make QR for all tables</button><button class="btn g" onclick="qrPrint(qrTables().filter(t => T_ON(t)))">Print all table QRs (A4)</button><button class="btn g" onclick="drawQrDirect()">Refresh QR settings</button></div>
     <p class="muted" style="font-size:12px">"New code" makes the old printed QR stop working (use it if a QR was copied or misused).</p>` : '<p class="muted">The owner / manager sets this up.</p>'}`;
 }
-const T_ON = t => QRS && QRS.tables && QRS.tables[t] && QRS.tables[t].on !== false;
-const qrSet = async v => { try{ await qrApi('settings', v); toast('Saved'); }catch(e){ toast(e.message); } drawQrDirect(); qrPoll(); };
+const T_ON = t => {const c=ssdsQrConfig;return !!(c&&c.tables&&c.tables[t]&&c.tables[t].on!==false);};
+const qrSet = async v => { try{ await qrApi('settings', v); ssdsQrConfig=null;toast('Saved'); }catch(e){ toast(e.message); } drawQrDirect(); qrPoll(); };
 async function qrTable(t, action, ask){
   if(ask && !await uiConfirm(`Make a new QR for table ${t}? The old printed QR stops working.`)) return;
   try{
     await qrApi('table', {table: t, action});
-    if((action === 'new' || action === 'on') && (!QRS || !QRS.on)){
+    if((action === 'new' || action === 'on') && (!ssdsQrConfig || !ssdsQrConfig.on)){
       try{ await qrApi('settings', {on: true}); }catch(e){}
     }
-    toast(`Table ${t} QR is active`);
+    toast(`Table ${t} QR ${action==='off'?'switched off':'updated'}`);
   }catch(e){ toast(e.message); }
   drawQrDirect();
 }
 async function qrMakeAll(){
-  for(const t of qrTables()) if(!(QRS.tables || {})[t]) { try{ await qrApi('table', {table: t, action: 'new'}); }catch(e){ toast(e.message); break; } }
-  if(!QRS || !QRS.on){ try{ await qrApi('settings', {on: true}); }catch(e){} }
-  toast('All table QR codes are active and turned on');
-  drawQrDirect();
+  const c=ssdsQrConfig;if(!c||!c.tables)return toast('Refresh QR settings first');
+  if(!confirm('Generate missing codes and enable QR ordering? Existing printed codes will not change.'))return;
+  try{
+    for(const t of qrTables())if(!c.tables[t])await qrApi('table',{table:t,action:'new'});
+    await qrApi('settings',{on:true});
+    toast('Missing QR codes generated; existing disabled tables stay disabled.');
+  }catch(e){toast('QR setup incomplete: '+e.message)}
+  drawQrDirect();qrPoll();
 }
 function qrPrint(ts){
-  if(!QRS || !QRS.tables || !ts.length){ toast('Make the table QR codes first'); return; }
-  const st = D.settings;
+  const c=ssdsQrConfig;
+  if(!qrReady()||!c||!c.tables||!c.on)return toast('Enable QR ordering before printing active table codes');
+  const chosen=[...new Set(ts)].filter(t=>c.tables[t]&&c.tables[t].on!==false);
+  if(!chosen.length)return toast('No active table QR codes selected');
+  const st=D.settings;
+  const cards=chosen.map(t=>({t,svg:qrSvg(c.base+c.tables[t].token)}));
+  if(cards.some(x=>!x.svg))return toast('QR rendering failed. No print job sent.');
   $('#print').style.removeProperty('--pw');
-  $('#print').innerHTML = `<div class="qrsheet">${ts.filter(T_ON).map(t => `<div class="t"><div>${esc(st.name)}</div>${qrSvg(QRS.base + QRS.tables[t].token)}
-    <b>TABLE ${esc(t)}</b><div>Scan · Order from your phone</div></div>`).join('')}</div>`;
-  setTimeout(() => appPrint(), 80);
+  $('#print').innerHTML='<div class="qrsheet">'+cards.map(x=>'<div class="t"><div>'+esc(st.name)+'</div>'+x.svg+'<b>TABLE '+esc(x.t)+'</b><div>Scan · Order from your phone</div></div>').join('')+'</div>';
+  setTimeout(()=>appPrint(),80);
 }
 
 /* ================= WEBSITE BILLING FOR A COUNTER-PC HOTEL ================= */
@@ -21882,8 +22478,8 @@ async function copyErrorForAi(idx){
     }
   }
   const report = [
-    '=== FOODPIOLET SYSTEM ERROR DIAGNOSTIC REPORT (FOR AI SOLVER) ===',
-    'Application: Foodpiolet Setu Hotel ERP',
+    '=== HORECA ONE SYSTEM ERROR DIAGNOSTIC REPORT (FOR AI SOLVER) ===',
+    'Application: HoReCa One',
     'Timestamp: ' + new Date(x.at).toLocaleString('en-IN'),
     'Error Message: ' + x.kya,
     'Calling Function: ' + func,
@@ -21907,7 +22503,7 @@ function copyAllErrorsForAi(){
   const list = errList();
   if(!list.length) return toast('No errors recorded in log.');
   const fullReport = [
-    '=== FOODPIOLET COMPLETE ERROR LOG DUMP (FOR AI SOLVER) ===',
+    '=== HORECA ONE COMPLETE ERROR LOG DUMP (FOR AI SOLVER) ===',
     'Total Errors: ' + list.length,
     'Generated At: ' + new Date().toLocaleString('en-IN'),
     'Hotel: ' + ((typeof D !== 'undefined' && D.settings && D.settings.name) || ''),
@@ -21997,7 +22593,7 @@ async function scrErrors(){
 /* ================= HELP & SUPPORT (tickets to Setu Pro) ================= */
 let SUP = [];
 async function scrSupport(){
-  main.innerHTML = `<div class="title">Help &amp; Support (Setu Pro)</div><div class="card" style="margin-bottom:12px"><b>HoReCa One Helpline:</b> ${helpLinks()}</div><div class="card" id="sup-card"><p class="muted">Loading...</p></div>`;
+  main.innerHTML = `<div class="title">Help &amp; Support (HoReCa One)</div><div class="card" style="margin-bottom:12px"><b>HoReCa One Helpline:</b> ${helpLinks()}</div><div class="card" id="sup-card"><p class="muted">Loading...</p></div>`;
   const el = $('#sup-card');
   if(!SRV.on){ el.innerHTML = '<p>Help &amp; Support <b>Setu Desktop App (EXE)</b> and the PC must be connected to Hotel Setu Cloud.</p>'; return; }
   let j = {};
@@ -23762,7 +24358,7 @@ async function testGupshupDirect(){
         appName,
         source,
         phone: testNum,
-        text: `*Aghanya Devanya / Foodpiolet POS*\n\n✅ Gupshup WhatsApp Integration Test Successful!\nTime: ${new Date().toLocaleTimeString()}\nHotel: ${D.settings.name || 'Setu Restaurant'}`
+        text: `*Aghanya Devanya / HoReCa One POS*\n\n✅ Gupshup WhatsApp Integration Test Successful!\nTime: ${new Date().toLocaleTimeString()}\nHotel: ${D.settings.name || 'Setu Restaurant'}`
       })
     });
     const j = await res.json().catch(() => ({}));
