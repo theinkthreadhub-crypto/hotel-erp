@@ -1,7 +1,7 @@
 name: Original UI review (isolated)
 on:
   push:
-    branches: [integration/horeca-unified-ui-release]
+    branches: [integration/horeca-unified-ui-release, release/v083-approved-ui]
     paths: ['hotel_erp.html','cloud/static/admin.html','tests/unified-ui*','.github/workflows/unified-ui-review.yml']
   pull_request:
     branches: [ccr-89eaafa4-mxbfj2]
@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   browser-review:
-    if: github.head_ref == 'integration/horeca-unified-ui-release' || github.ref == 'refs/heads/integration/horeca-unified-ui-release'
+    if: github.head_ref == 'integration/horeca-unified-ui-release' || github.ref == 'refs/heads/integration/horeca-unified-ui-release' || github.ref == 'refs/heads/release/v083-approved-ui'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
