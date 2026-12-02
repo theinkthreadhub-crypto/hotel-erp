@@ -1,5 +1,8 @@
 name: Original UI review (isolated)
 on:
+  push:
+    branches: [integration/horeca-unified-ui-release]
+    paths: ['hotel_erp.html','cloud/static/admin.html','tests/unified-ui*','.github/workflows/unified-ui-review.yml']
   pull_request:
     branches: [ccr-89eaafa4-mxbfj2]
     paths: ['hotel_erp.html','cloud/static/admin.html','sw.js','tests/unified-ui*','.github/workflows/unified-ui-review.yml']
@@ -33,7 +36,10 @@ jobs:
         if: always()
         with:
           name: original-ui-review-evidence
-          path: ui-review-artifacts/*.png
+          path: |
+            ui-review-artifacts/*-390.png
+            ui-review-artifacts/*-768.png
+            ui-review-artifacts/*-1440.png
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
