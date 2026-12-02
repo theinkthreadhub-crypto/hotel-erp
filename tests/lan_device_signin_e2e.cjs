@@ -86,7 +86,7 @@ async function runEngine(browser, engine, ip){
     check(first.gate2 && !first.welcome && !first.user && !first.ready && !first.dirty, `${tag} [L1] first screen is the staff PIN step`, first);
 
     // L2: sign in through the form
-    await page.click('#tab-login-cashier');
+    // One sign-in screen (CHG-0062): no role tabs, the PIN says who it is (the check below still needs "cashier")
     await page.fill('#gate2_pin', '3579');
     await page.click('#login-view-gate2 button[type="submit"]');
     await page.waitForFunction(() => activeUser && SRV.ready && cur === 'gateway' && getComputedStyle(document.getElementById('login-screen')).display === 'none', null, { timeout: 20000 });

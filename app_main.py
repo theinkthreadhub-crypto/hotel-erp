@@ -1645,6 +1645,13 @@ class SqliteSetuStore(SetuStore):
         d = self._ws or {}
         return str((d.get('settings') or {}).get('hotelId') or (d.get('auth') or {}).get('hotelId') or 'default').strip()
 
+    def _env_hotel(self, doc):
+        # The hotel this PC is linked to (cloud link), else the one in its settings: never "UNKNOWN" once known (BUG-0047)
+        d = getattr(self, 'dispatcher', None)
+        h = str(getattr(d, 'hotel', '') or '').strip().upper() if d else ''
+        st = (doc or {}).get('settings') or {}
+        return h or str(st.get('hotelId') or st.get('hotelCode') or '').strip().upper() or 'UNKNOWN'
+
     def check_pin(self, pin):
         return SEC.check_pin(self._ws or {}, pin)
 
@@ -1831,7 +1838,7 @@ class SqliteSetuStore(SetuStore):
             if not touched:
                 return
             self.sdb.set_version(c, version, saved_at)
-            hotel_id = self.sdb.meta('hotel_id') or (self._ws.get('settings') or {}).get('hotelCode') or 'UNKNOWN'
+            hotel_id = self.sdb.meta('hotel_id') or self._env_hotel(self._ws)
             changed_values = {k: data_obj[k] for k in touched}
             envelope = SQ.make_sync_envelope(
                 op_id=outbox[1] or f"srv_{version}_{secrets.token_hex(6)}",
@@ -1910,7 +1917,7 @@ class SqliteSetuStore(SetuStore):
             c.execute("DELETE FROM meta WHERE k IN ('doc_keys', 'doc_kinds')")
             self.sdb.commit_document(c, {}, doc, version, saved_at)
             self.sdb.log_change(c, version, '*', '')
-            hotel_id = self.sdb.meta('hotel_id') or (doc.get('settings') or {}).get('hotelCode') or 'UNKNOWN'
+            hotel_id = self.sdb.meta('hotel_id') or self._env_hotel(doc)
             envelope = SQ.make_sync_envelope(
                 op_id=f"restore_{version}_{secrets.token_hex(6)}",
                 hotel_id=hotel_id,
@@ -2317,7 +2324,7 @@ class SqliteSetuStore(SetuStore):
                 self.sdb.log_change(c, version, k, '')
             self.sdb.set_version(c, version, now)
             summary = {'keys': sorted(set(writes_rec) | set(writes_map) | set(writes_whole)), 'records': sum(len(u) + len(r) for _, u, r in writes_rec.values()), 'op': opid}
-            hotel_id = self.sdb.meta('hotel_id') or (self._ws.get('settings') or {}).get('hotelCode') or 'UNKNOWN'
+            hotel_id = self.sdb.meta('hotel_id') or self._env_hotel(self._ws)
             dev_id = body.get('deviceId') or body.get('device') or ('counter_' + str(role))
             op_id_val = opid or f"op_{version}_{secrets.token_hex(6)}"
             envelope = SQ.make_sync_envelope(

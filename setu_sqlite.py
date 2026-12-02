@@ -1046,7 +1046,8 @@ class SqliteDoc:
                 env_cs = str(p.get('integrity', {}).get('checksum') or '').strip().lower()
                 norm_req_cs = req_cs.replace('sha256:', '')
                 norm_env_cs = env_cs.replace('sha256:', '')
-                if env_hid == req_hid and norm_env_cs == norm_req_cs and norm_req_cs != '':
+                # Queued before the hotel was known: sent (and acknowledged) for the linked hotel (BUG-0047)
+                if (env_hid == req_hid or env_hid in UNLINKED_HOTEL_IDS) and norm_env_cs == norm_req_cs and norm_req_cs != '':
                     matched.append(seq)
 
         if matched:
@@ -1421,6 +1422,8 @@ def _normalize_numbers(obj):
 # envelope only leaves out local keys, so a bill and its stock / seq changes still reach the cloud atomically.
 # A key in neither table is kept locally, left out of the envelope and recorded in sync_unclassified.
 # Worker rejections that can never succeed on retry (SYNC-004): held for review, never resent in a loop
+# Hotel ids an envelope gets before this PC knows its hotel (fresh install / offline setup / joined later)
+UNLINKED_HOTEL_IDS = frozenset({'', 'UNKNOWN', 'DEFAULT', 'SETU001'})
 PERMANENT_SYNC_REJECTIONS = frozenset({
     'CONFLICT_OP_ID_PAYLOAD_MISMATCH', 'CONFLICT_STALE_RECORD', 'SAME_VERSION_MUTATION_CONFLICT', 'UNSUPPORTED_BUSINESS_MODULE',
     'INVALID_CREDIT_NOTE', 'CREDIT_NOTE_IMMUTABLE', 'CREDIT_NOTE_EXCEEDS_BILL',
@@ -1947,6 +1950,11 @@ class OutboxSyncDispatcher:
                     continue
                 # Attach exact outbox row metadata for precise quarantine indexing
                 p_with_meta = dict(p)
+                # A bill made before this PC knew its hotel (new install, offline setup, joined later) was queued as
+                # "UNKNOWN" and the cloud refused it for ever (HOTEL_TENANT_MISMATCH). It belongs to the hotel this PC
+                # is now linked to; the checksum covers only the payload (BUG-0047)
+                if str(p.get('hotel_id') or '').strip().upper() in UNLINKED_HOTEL_IDS:
+                    p_with_meta['hotel_id'] = self.hotel
                 p_with_meta['_outbox_seq'] = item['seq']
                 p_with_meta['_outbox_ref'] = item.get('ref') or p.get('op_id')
                 envelopes.append(p_with_meta)

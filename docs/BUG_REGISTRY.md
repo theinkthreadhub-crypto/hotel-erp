@@ -50,6 +50,7 @@
 | **BUG-0044** | Table QR: One Failed Check Paused Orders for 2 Minutes; Auto-Accept Cooked a Table's First Order; Weak Fake-Order Limits | **P1 (High)** | RESOLVED | CHG-0059 | `tests/web_qr_daybook_e2e.cjs` [Q1–Q7] |
 | **BUG-0045** | Counter and Cloud Saved Back and Forth Without Pause (13,000–14,000 Requests a Minute): Super Admin Hotel With a Counter; SQLite Counter With a Module Off | **P0 (Critical, cost)** | RESOLVED | CHG-0060 | `tests/smart_qr_pace_e2e.cjs` |
 | **BUG-0046** | Owner Sign-In on a Counter Replaced the PC's Data With the Cloud Copy and Made a New Sync Key | **P0 (Critical, data)** | RESOLVED | CHG-0062 | `tests/one_gate_e2e.cjs` |
+| **BUG-0047** | SQLite Counter That Learned Its Hotel After Install: Bills Queued as "UNKNOWN" Were Refused by the Cloud for Ever | **P0 (Critical, data)** | RESOLVED | CHG-0062 | `tests/one_gate_e2e.cjs` [sqlite] |
 
 ---
 
@@ -426,4 +427,8 @@
 ### BUG-0046: Owner Sign-In on a Counter Replaced the PC's Data With the Cloud Copy
 - **Evidence (code review while building the one sign-in; `tests/one_gate_e2e.cjs`):** every owner sign-in through the hotel login on a Main Counter with internet linked the cloud **and ran a restore**: the cloud copy replaced the PC's data (an older cloud copy, e.g. a hotel whose sync had stopped, lost the newest bills on the screen) and the cloud made a new sync key (any other PC with the old key stopped syncing). A PC holding hotel A could also be signed in to hotel B and take B's data over A's.
 - **Fix:** a PC that already holds data only links (no restore, same key); only an empty PC takes the hotel's data from the cloud; a PC holding another hotel's bills / menu refuses ("This PC holds the data of Hotel ID …").
+
+### BUG-0047: SQLite Bills Queued as "UNKNOWN" Never Reached the Cloud
+- **Evidence (`tests/one_gate_e2e.cjs`, SQLite, offline setup then online):** the cloud envelope's hotel came from the database's import-time hotel or `settings.hotelCode`; a SQLite PC that learned its hotel later (a new install — new installs are SQLite since v1.0.147 —, an offline setup, a hotel joined after the first bills) queued every bill as `UNKNOWN`. The cloud refused each one (`HOTEL_TENANT_MISMATCH`), the counter resent them for ever (131 sent, 0 acknowledged in the test) and the bills never reached the cloud, website or owner app.
+- **Fix:** new envelopes carry the linked hotel (else `settings.hotelId`); envelopes already queued as `UNKNOWN` / blank are sent and acknowledged for the hotel the PC is linked to (the checksum covers only the payload, so nothing else changes).
 
