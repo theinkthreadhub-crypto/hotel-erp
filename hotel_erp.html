@@ -13249,7 +13249,24 @@ const getBill = id => D.bills.find(b => b.id === id);
 /* ================= DIRECT PRINTING (thermal ESC/POS, no print dialog) ================= */
 // Desktop App only: receipts are built as ESC/POS bytes and sent to /api/print, which
 // writes them to the Windows printer as a RAW job. Browser mode keeps the print dialog.
-const directPrint = () => SRV.on && !SRV.cloud && D.settings.printMode === 'direct';
+// Website print agent is paired per browser session; desktop transport stays unchanged.
+let webPrintKey = '', webPrintReady = false;
+async function webPrintRequest(path, options = {}){
+  const response = await fetch('http://127.0.0.1:18765'+path, {...options, headers:{'Authorization':'Bearer '+webPrintKey, ...(options.body?{'Content-Type':'application/json'}:{})}, signal:AbortSignal.timeout(20000),cache:'no-store'});
+  return response;
+}
+async function pairWebPrinter(){
+  const key = prompt('Enter the pairing key displayed by HoReCa One Print Agent');
+  if(!key) return;
+  webPrintKey=key.trim();
+  try{
+    const r=await webPrintRequest('/printers');
+    if(!r.ok) throw Error('Pairing rejected');
+    webPrintReady=true;
+    await drawPrintCard();
+  }catch(e){webPrintKey='';webPrintReady=false;toast('Print Agent not connected. Start agent and allow local network access.');}
+}
+const directPrint = () => SRV.on && (!SRV.cloud || webPrintReady) && D.settings.printMode === 'direct';
 const printCols = () => (+D.settings.width === 58 ? 32 : 48);
 const asciiSafe = t => String(t ?? '').replace(/₹/g, 'Rs.').replace(/[×✕]/g, 'x').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\n]/g, '?');
 
@@ -13507,7 +13524,7 @@ async function sendToPrinter(printer, bytes){
   printStatus('busy', `Printing on ${printer}…`);
   let err = '';
   try{
-    const r = await srvFetch('/api/print', {method: 'POST', body: JSON.stringify({printer, data: btoa(bin)})});
+    const r = SRV.cloud ? await webPrintRequest('/print',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),printer,data:btoa(bin)})}) : await srvFetch('/api/print', {method: 'POST', body: JSON.stringify({printer, data: btoa(bin)})});
     if(!r.ok){ const j = await r.json().catch(() => ({})); err = 'Print failed: ' + (j.error || r.status); }
   }catch(e){ err = 'Print failed: no connection to the Main Counter'; }
   printJobs--;
@@ -22418,8 +22435,8 @@ async function drawPrintCard(){
   const el = $('#print-card');
   if(!el) return;
   const st = D.settings, headT = '<h3 style="margin-top:0">Printer Setup (Direct Print, no popup)</h3>';
-  if(SRV.cloud){
-    el.innerHTML = headT + '<p class="muted" style="margin:0">When opened from the cloud, every print uses the print dialog. Direct thermal printing works on the Main Counter PC only.</p>';
+  if(SRV.cloud && !webPrintReady){
+    el.innerHTML = headT + '<p class="muted">Start HoReCa One Print Agent on this Windows PC, then pair to detect printers. Browser printing remains available until paired.</p><button class="btn g" onclick="pairWebPrinter()">Pair Print Agent</button>';
     return;
   }
   if(!SRV.on){
@@ -22427,7 +22444,7 @@ async function drawPrintCard(){
     return;
   }
   let printers = [], def = '';
-  try{ const j = await (await srvFetch('/api/printers')).json(); printers = j.printers || []; def = j.default || ''; }catch(e){}
+  try{ const response = SRV.cloud ? await webPrintRequest('/printers') : await srvFetch('/api/printers'); if(!response.ok) throw Error('Printer detection failed'); const j = await response.json(); printers = j.printers || []; def = j.default || ''; }catch(e){}
   const opt = sel => '<option value="">— Choose —</option>' + printers.map(p => `<option ${p === sel ? 'selected' : ''}>${esc(p)}</option>`).join('');
   const cats = [...new Set(D.menu.map(m => m.cat))];
   el.innerHTML = headT + `
