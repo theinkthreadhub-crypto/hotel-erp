@@ -625,3 +625,12 @@
 - **Files:** `hotel_erp.html` (login card, `oneGateHotel`, `oneGateHotelSignIn`, `handleGate2Submit`, `showLoginView`, `logoutHotel`, Cloud card message), `app_main.py` (`/api/hotel/offline-setup`, `/api/hotel/login` without restore for a PC with data, other-hotel guard, `_auto_link` pending), new `tests/one_gate_e2e.cjs`, CI.
 - **Tests:** `one_gate_e2e` (JSON, SQLite): one screen, new PC online sign-in joins the Hotel ID, log out = same screen with the Hotel ID remembered, cashier by PIN, owner sign-in again keeps bills and the sync key, another Hotel ID refused, offline setup → bill → internet → joins the same Hotel ID and the offline bill reaches the cloud.
 - **Also (BUG-0047):** `setu_sqlite.py` (`UNLINKED_HOTEL_IDS`, re-stamp on send, ack match), `app_main.py` (`_env_hotel`).
+
+### CHG-0063: Real ERP in the V0.8.3 Design (owner approved); Text-Only "HoReCa One"; QR Auto-Accept Fix
+- **Date:** 2026-12-02 · **Asked by:** owner ("asli ERP ko isi design mein bana do … setting ke feature wahi rahe … logo hata do, only text")
+- **Merged:** `integration/horeca-unified-ui-release` (V0.8 login, workspace shell, dashboard, Super Admin branding) with the one sign-in screen (CHG-0062); the login card keeps one gate, V0.8 look ("Welcome back · Sign in to your workspace").
+- **Phone / tablet:** one-row header (menu, hotel name, sync, More tools, Logout); Billing menu items no longer squeezed to one line on screens ≤ 960 px; the sync chip always shows (it was hidden behind More tools).
+- **Logo:** no HoReCa logo picture inside the app; "HoReCa One" in text. A hotel's own uploaded logo still shows; the Windows app icon is unchanged. Font unchanged ("Segoe UI", the V0.8 font).
+- **Fix:** QR auto-accept and the smart-QR "table running" check read `kaccha[t].items`; running tables keep their order in `cart`, so auto-accept never accepted anything. Now `cart` (test `web_qr_daybook_e2e` [Q3b]).
+- **Unchanged:** every feature, Settings section, billing, storage, sync and security path.
+

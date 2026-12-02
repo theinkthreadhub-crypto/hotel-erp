@@ -4736,6 +4736,10 @@ html[data-theme] #main .modes button.split.on,
 #cloud-pill.conn-lan{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
 #cloud-pill.conn-standalone{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
 @keyframes connSpin{to{transform:rotate(360deg)}}
+/* Owner request 02-12-2026: no HoReCa logo picture inside the app, the name "HoReCa One" in text only.
+   A hotel's own uploaded logo (any other picture) still shows. The Windows / taskbar app icon is unchanged. */
+img[src="horeca-icon-dark.png"],img[src="horeca-icon-trans.png"],img[src="horeca-logo-dark.png"],img[src="horeca-logo-full.png"],img[src$="/horeca-icon-dark.png"]{display:none!important}
+#gate2-hotel-name:empty::before{content:"HoReCa One"}
 /* Menu cards keep their own height: with few items (one row) the grid used to stretch each card to the whole box */
 #main .items{align-content:start!important;grid-auto-rows:max-content!important}
 @media (prefers-reduced-motion:reduce){#cloud-pill.conn-syncing .ic-sync{animation:none}}
@@ -5054,7 +5058,33 @@ html[data-theme="horeca_light"] #top .ho-guide-header,html[data-theme="horeca_li
 
 /* ---------- Simple mode: hide repeated / non-essential chrome (features stay reachable from the sidebar) ---------- */
 /* Top bar keeps: menu button, hotel name, Back, signed-in user, Staff Logout */
-html[data-theme="horeca_light"] #top:not(.ssds-show-tools) :is(#scrname,#top-wa-container,#licbadge,#cloud-pill,#clock,button[onclick^="triggerPWAInstall"],.horeca-sub-badge){display:none!important}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools) :is(#scrname,#top-wa-container,#licbadge,#clock,button[onclick^="triggerPWAInstall"],.horeca-sub-badge){display:none!important}
+/* The sync chip (Online / Syncing / Offline / LAN / Standalone) always shows: the owner asked to see syncing at a glance */
+/* Phone (V0.8.3): one clean row — menu, hotel name, sync dot, More tools, Logout; the rest opens with More tools */
+@media(max-width:640px){
+html[data-theme="horeca_light"] #top{gap:6px!important;padding:6px 10px!important;min-height:52px!important}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools) :is(#top-back-btn,.original-workspace-control,#uchip){display:none!important}
+html[data-theme="horeca_light"] #top .brand-wrap{flex:1 1 auto!important;min-width:0!important}
+html[data-theme="horeca_light"] #top .brand-wrap img{width:30px!important;height:30px!important}
+html[data-theme="horeca_light"] #top #hname{max-width:30vw!important;font-size:15px!important}
+html[data-theme="horeca_light"] #top #hsub{display:none!important}
+html[data-theme="horeca_light"] #top #cloud-pill{padding:0 8px!important;height:28px!important}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools) #cloud-pill :is(.cloud-t,.cloud-sub){display:none!important}
+html[data-theme="horeca_light"] #top #ssds-tools{padding:5px 8px!important;font-size:12px!important;white-space:nowrap}
+html[data-theme="horeca_light"] #top.ssds-show-tools{flex-wrap:wrap!important}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools)>div[style*="flex:1"]{display:none!important}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools){flex-wrap:nowrap!important;overflow:hidden}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools)>*{flex-shrink:0}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools)>.brand-wrap{flex:1 1 0!important;overflow:hidden}
+html[data-theme="horeca_light"] #top:not(.ssds-show-tools) #hname{max-width:100%!important}
+html[data-theme="horeca_light"] #top button[onclick="logout()"]{font-size:0!important;padding:5px 8px!important;margin-left:0!important;white-space:nowrap}
+html[data-theme="horeca_light"] #top button[onclick="logout()"]::after{content:"Logout";font-size:12px}
+}
+/* Phone / tablet billing: the menu shows in full above the order (it was squeezed to one line, items unreachable) */
+@media(max-width:960px){
+html[data-theme="horeca_light"] #main .horeca-pos-catalog{height:auto!important;max-height:none!important;overflow:visible!important}
+html[data-theme="horeca_light"] #main .horeca-pos-catalog .items{flex:none!important;max-height:none!important;overflow:visible!important}
+}
 html[data-theme="horeca_light"] body:not(.ssds-show-footer) #app-footer{display:none!important}
 html[data-theme="horeca_light"] #top{flex-wrap:nowrap!important;min-height:56px!important;align-items:center!important}
 html[data-theme="horeca_light"] #top .user-chip{margin-left:auto!important;background:none!important;border:0!important;box-shadow:none!important}
@@ -20678,7 +20708,7 @@ const qrStuck = () => qrNativeMode() ? [] : (QRS && QRS.orders || []).filter(o =
 let QR_ACT = Date.now();
 function qrBusy(){
   try{
-    if(Object.values(D.kaccha || {}).some(k => k && Array.isArray(k.items) && k.items.length)) return true;
+    if(Object.values(D.kaccha || {}).some(k => k && ((Array.isArray(k.cart) && k.cart.length) || (Array.isArray(k.items) && k.items.length)))) return true;
     if(typeof QRS === 'object' && QRS && ((QRS.orders || []).some(o => o.status === 'pending') || (QRS.calls || []).length)) return true;
   }catch(e){}
   return false;
@@ -20789,7 +20819,8 @@ async function qrPoll(){
 function qrTableRunning(tbl){
   try{
     const k = (D.kaccha || {})[tbl];
-    return !!(k && Array.isArray(k.items) && k.items.length);
+    // A running table keeps its order in "cart" (the KOTs already sent)
+    return !!(k && ((Array.isArray(k.cart) && k.cart.length) || (Array.isArray(k.items) && k.items.length)));
   }catch(e){ return false; }
 }
 setTimeout(qrPoll, 6000);

@@ -132,6 +132,13 @@ async function runEngine(browser, WB, engine){
   const st1 = await (await fetch(`${WB}/api/qr/state`, { headers: SYNC })).json();
   const o1 = (st1.orders || []).find(o => o.id === 'g' + oid);
   check(o1 && o1.status === 'pending', `[${engine}] [Q3] a table's first QR order is not accepted by itself (staff decides)`, o1 && o1.status);
+  // A table that already has a running order (KOT sent from the counter): auto-accept takes its new QR orders
+  await page.evaluate(() => { D.kaccha = D.kaccha || {}; D.kaccha['T-1'] = { table: 'T-1', cart: [{ mid: 'm1', name: 'Special Thali', price: 120, qty: 1 }], disc: 0, cust: '', phone: '', note: '' }; save(); });
+  const oid2 = 'order2' + Date.now().toString(36);
+  [s, j] = await post(WB, '/api/guest/order', { t: t1, id: oid2, items: [{ mid: 'm3', qty: 1 }] }, G);
+  let o2 = null;
+  for(let i = 0; i < 40; i++){ await sleep(1000); const stq = await (await fetch(`${WB}/api/qr/state`, { headers: SYNC })).json(); o2 = (stq.orders || []).find(o => o.id === 'g' + oid2); if(o2 && o2.status !== 'pending') break; }
+  if(engine === 'json') check(o2 && ['accepted', 'done'].includes(o2.status), `[${engine}] [Q3b] auto-accept takes a new QR order at a running table`, o2 && o2.status);
   // Guards
   [s, j] = await post(WB, '/api/guest/order', { t: t2, id: 'big' + Date.now().toString(36), items: [{ mid: 'm4', qty: 20 }, { mid: 'm1', qty: 20 }] }, G);
   check(s === 400 && /ask the staff/.test(j.error || ''), `[${engine}] [Q4] an order above the value limit is refused`, [s, j.error]);
