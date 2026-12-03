@@ -33,6 +33,7 @@ jobs:
       - name: Phase 3.5b browser native QR and UI regression tests
         run: |
           node tests/phase35b_native_qr_ui_test.mjs
+          node tests/bill_view_image_drilldown_test.mjs
           python tests/test_horeca_one_ui.py
       - name: Existing inbound and SQLite regression tests
         run: |
