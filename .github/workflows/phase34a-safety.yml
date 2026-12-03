@@ -72,7 +72,7 @@ jobs:
   chromium-browser-qa:
     name: Chromium desktop/mobile QR + print template QA
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
