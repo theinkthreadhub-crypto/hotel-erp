@@ -130,6 +130,8 @@ jobs:
         run: node tests/module_audit_e2e.cjs
       - name: Billing Desk side layout, table chips and Shift table, Credit Dues, Settings cleanup, salary working days, WhatsApp without a balance (both engines + local Worker)
         run: SETU_REQUIRE_WRANGLER=1 node tests/billing_credit_salary_e2e.cjs
+      - name: Small screens (Finalize always on screen at 1366x768 / 1280x720 / 1024x600) and Final Bill options popup (both engines)
+        run: node tests/final_bill_popup_fit_e2e.cjs
 
   windows-counter-smoke:
     name: Windows EXE isolated counter smoke

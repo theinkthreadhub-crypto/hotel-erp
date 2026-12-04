@@ -671,3 +671,12 @@
   5. **After Final Bill (`billDone()`):** Restored `Print Customer Bill Only` as the primary autofocus action and always displays customer WhatsApp send (`waSendButtonHTML` or `waSendCustomerPrompt()` if mobile was left blank, unless `waReceiptMode === 'off'`).
 - **Files:** `hotel_erp.html`, `sw.js` (`setu-pos-v120`), new `tests/bill_view_image_drilldown_test.mjs`, `.github/workflows/phase34a-safety.yml`.
 - **Tests:** `test_horeca_one_ui.py` (11/11 PASS), `bill_view_image_drilldown_test.mjs` (PASS), `phase35d_escpos_test.mjs` (16/16 PASS), `run_accounting_p0_suite.cjs` (33/33 PASS), `phase35b_native_qr_ui_test.mjs` (7/7 PASS).
+
+### CHG-0068: Small PC Screens Fit, Final Bill Options Popup
+- **Date:** 2026-12-04 · **Asked by:** owner ("chhoti screen me neeche kat jata hai"; old Final Bill options back, with WhatsApp)
+- **Fixed / Added:**
+  1. **Billing Desk fits the screen:** the old fixed height `calc(100vh - 42px)` (top bar is taller) cut the bottom on 1366×768 / 1024×600. Now the desk is exactly the screen height; the menu and the order panel scroll inside; "Save Order" / "Finalize Bill" stay pinned at the bottom of the order panel. Screens shorter than 480 px scroll the page instead. Wide tables in cards scroll sideways inside the card.
+  2. **After "Finalize Bill" (`billDone()`):** 2-column popup: Print Customer Bill Only (default), Print Bill + KOT, Print KOT Only, View Bill Image, Send to Owner (WhatsApp), Send to Customer WhatsApp, Print Bill + WhatsApp, New Bill (Esc). Customer WhatsApp asks for the number when none was typed (kept on the bill). Customer WhatsApp buttons hidden when the Super Admin WhatsApp switch is off. Shown when Settings → Printer → "After a bill" is "Show print options".
+  3. `waSendCustomerPrompt()` passed its options as the box's value (box showed "[object Object]"): fixed.
+- **Files:** `hotel_erp.html`, new `tests/final_bill_popup_fit_e2e.cjs`, `.github/workflows/phase34a-safety.yml`.
+- **Tests:** `final_bill_popup_fit_e2e.cjs` (50/50 PASS, JSON + SQLite).
