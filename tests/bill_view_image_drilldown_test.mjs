@@ -22,10 +22,12 @@ assert(html.includes('<button class="btn sm" onclick="viewBillModal(\'${b.id}\')
 assert(html.includes('onclick="viewKotModal(\'${k.id}\')"'), 'scrKitchen should include View KOT button');
 assert(html.includes('onclick="rptRowClick(\'${rptTab}\',${ri})"'), 'scrReports rows should invoke rptRowClick');
 assert(html.includes('onclick="anChannelBills('), 'scrAnalytics channel rows should invoke anChannelBills');
-assert(html.includes('> .horeca-pos-checkout{position:static!important;max-height:none!important;height:auto!important;overflow:visible!important;'), 'Checkout panel & Running Orders must not be clipped by fixed max-height');
+// CHG-0068: the order panel is the screen's height and scrolls inside (never clipped); Finalize stays pinned at its bottom
+assert(html.includes('> .horeca-pos-checkout{position:static!important;height:auto!important;max-height:100%!important;min-height:0!important;overflow-y:auto!important;'), 'Checkout panel & Running Orders must not be clipped (scrolls inside)');
+assert(html.includes('.horeca-pos-checkout .pos-actions{position:sticky!important;'), 'Save Order / Finalize must stay on screen');
 assert(html.includes('onclick="dashSetup()" title="Customize Quick Actions"'), 'Quick Actions card should expose Customize button');
 assert(html.includes('<button class="btn ok" autofocus onclick="printBill(\'${bill.id}\',\'bill\')">Print Customer Bill Only</button>'), 'billDone primary button should be Print Customer Bill Only');
-assert(html.includes('onclick="waSendCustomerPrompt(\'${bill.id}\')"'), 'billDone should include Customer WhatsApp prompt when mobile not yet entered');
+assert(html.includes('onclick="billDoneWa(\'${bill.id}\',false)"') && /async function billDoneWa\([^)]*\)\{[^}]*return waSendCustomerPrompt\(id\);/.test(html), 'billDone should include Customer WhatsApp prompt when mobile not yet entered');
 assert(html.indexOf('pos-kaccha-orders-tray') < html.indexOf('<!-- Checkout workspace -->'), 'Running Tables tray should appear inside left catalog panel (visible without scrolling checkout)');
 assert(html.includes('ordered (KOT sent)'), 'drawCart should distinguish already-ordered KOT items from newly added items');
 
