@@ -12524,17 +12524,25 @@ function originalDashboardView(){
   const s=summary(today()), running=Object.keys(D.kaccha||{}).length;
   const permitted=id=>screenOn(id) && (isManager() || (!CASHIER_BLOCK.includes(id) && (!userPerms().length || userPerms().includes(id)))) && (activeUser.access!=='captain'||CAPTAIN_ALLOW.includes(id));
   const button=(label,route,primary=false)=>permitted(route)?'<button type="button" class="'+(primary?'primary':'')+'" onclick="go(\''+route+'\')">'+esc(label)+'</button>':'';
-  const card=(title,body,wrap=true)=>'<section class="card"><div class="cardhead"><h2>'+esc(title)+'</h2></div>'+(wrap?'<div class="body">'+body+'</div>':body)+'</section>';
+  const card=(title,body,wrap=true,headExtra='')=>'<section class="card"><div class="cardhead" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>'+esc(title)+'</h2>'+headExtra+'</div>'+(wrap?'<div class="body">'+body+'</div>':body)+'</section>';
   const rows=[['Today’s sales',money(s.sales),'Current business date'],['Completed bills',String(s.bills.length),'Today'],['Menu items',String((D.menu||[]).length),'Product catalogue'],['Running orders',String(running),'Awaiting settlement']];
   const days=Array.from({length:7},(_,i)=>{const date=addDays(today(),i-6);return {date,amount:Math.max(0,+summary(date).sales||0)}});
   const max=Math.max(1,...days.map(x=>x.amount));
   const chart='<div class="bargraph">'+days.map(x=>'<div title="'+esc(x.date+' · '+money(x.amount))+'" style="height:'+Math.max(3,x.amount/max*100)+'%"><small>'+esc(new Date(x.date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'}))+'</small></div>').join('')+'</div><div style="height:24px"></div><small>Recorded sales · last seven days</small>';
   const bills=s.bills.slice(-6).reverse();
-  const recent='<div class="tablewrap"><table><thead><tr><th>Bill</th><th>Channel</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+bills.map(b=>'<tr><td>'+esc(String(b.no))+'</td><td>'+esc(b.channel||'')+'</td><td>'+esc(money(b.total))+'</td><td><span class="pill '+(b.cancelled?'bad':'good')+'">'+(b.cancelled?'Cancelled':'Recorded')+'</span></td></tr>').join('')+(!bills.length?'<tr><td colspan="4" class="empty">No bills today</td></tr>':'')+'</tbody></table></div>';
-  const quick=[['Table plan','bill'],['Billing desk','bill'],['Purchase stock','purchase'],['Reports','analytics'],['Cash counter','cash'],['Bill history','bills']].filter(x=>permitted(x[1])).map(x=>x[0]==='Table plan'?'<button type="button" onclick="ssdsDashboardTablePlan()">Table plan</button>':button(x[0],x[1])).join('');
+  const recent='<div class="tablewrap"><table><thead><tr><th>Bill</th><th>Channel</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+bills.map(b=>'<tr style="cursor:pointer" onclick="viewBillModal(\''+esc(b.id)+'\')" title="Click to open bill"><td><b>#'+esc(String(b.no))+'</b></td><td>'+esc(b.channel||'Dine-In')+'</td><td>'+esc(money(b.total))+'</td><td><span class="pill '+(b.cancelled?'bad':'good')+'">'+(b.cancelled?'Cancelled':'Recorded')+'</span></td></tr>').join('')+(!bills.length?'<tr><td colspan="4" class="empty">No bills today</td></tr>':'')+'</tbody></table></div>';
+  const customTiles = Array.isArray(D.settings.dashTiles) ? D.settings.dashTiles : null;
+  const quick = customTiles
+    ? customTiles.map(id => {
+        if(id === 'tables') return permitted('bill') ? '<button type="button" onclick="ssdsDashboardTablePlan()">Table plan</button>' : '';
+        const m = MENU.find(x => x[2] === id);
+        return m ? button(m[1], m[2]) : '';
+      }).join('') || '<span class="muted" style="font-size:12px">No quick actions selected — click Customize.</span>'
+    : [['Table plan','bill'],['Billing desk','bill'],['Purchase stock','purchase'],['Reports','analytics'],['Cash counter','cash'],['Bill history','bills']].filter(x=>permitted(x[1])).map(x=>x[0]==='Table plan'?'<button type="button" onclick="ssdsDashboardTablePlan()">Table plan</button>':button(x[0],x[1])).join('');
+  const quickEditBtn = isManager() ? '<button type="button" class="btn g sm" style="margin:0;padding:4px 10px;font-size:12px" onclick="dashSetup()" title="Customize Quick Actions">Customize</button>' : '';
   const activity='<div class="quick">'+button('Audit log','audit')+button('Running orders','bill')+button('Kitchen display','kitchen')+'</div>';
   const warning=SRV.cloud&&window.cloudSyncStatus&&window.cloudSyncStatus.warning?'<p style="padding:12px;border:1px solid #b84242;color:#b84242">'+esc(window.cloudSyncStatus.warning)+'</p>':'';
-  return '<div id="original-dashboard">'+warning+'<div class="head"><div><div class="eyebrow">Overview</div><h1>Business overview</h1><p>Your operations, revenue and daily priorities in one workspace.</p></div><div class="actions">'+button('New bill','bill',true)+'<button type="button" onclick="main.innerHTML=dashModern()">Detailed dashboard</button></div></div><div class="metrics">'+rows.map(x=>'<div class="metric"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span class="sub">'+esc(x[2])+'</span></div>').join('')+'</div><div class="split"><div class="stack">'+card('Sales activity',chart)+card('Recent bills',recent,false)+'</div><div class="stack">'+card('Quick actions','<div class="quick">'+quick+'</div>')+card('Recent activity',activity)+'</div></div></div>';
+  return '<div id="original-dashboard">'+warning+'<div class="head"><div><div class="eyebrow">Overview</div><h1>Business overview</h1><p>Your operations, revenue and daily priorities in one workspace.</p></div><div class="actions">'+button('New bill','bill',true)+'<button type="button" onclick="main.innerHTML=dashModern()">Detailed dashboard</button></div></div><div class="metrics">'+rows.map(x=>'<div class="metric"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span class="sub">'+esc(x[2])+'</span></div>').join('')+'</div><div class="split"><div class="stack">'+card('Sales activity',chart)+card('Recent bills',recent,false)+'</div><div class="stack">'+card('Quick actions','<div class="quick">'+quick+'</div>',true,quickEditBtn)+card('Recent activity',activity)+'</div></div></div>';
 }
 
 
@@ -12568,7 +12576,10 @@ function dashSetup(){
     <b>Dashboard sections</b>
     <div class="grid" style="margin:8px 0 14px">${DASH_PARTS.map(([k, label]) => `<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-weight:500;margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:inherit"><span style="flex:none"><input type="checkbox" style="width:auto;margin:0" data-dash="${k}" ${dashOn(k) ? 'checked' : ''}></span>${esc(label)}</label>`).join('')}</div>
     <b>Quick Action tiles</b>
-    <div class="grid" style="margin:8px 0 14px">${MENU.filter(m => screenOn(m[2])).map(m => `<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-weight:500;margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:inherit"><span style="flex:none"><input type="checkbox" style="width:auto;margin:0" data-tile="${m[2]}" ${tileOn(m[2]) ? 'checked' : ''}></span><span><u>${m[0]}</u> ${esc(m[1])}</span></label>`).join('')}</div>
+    <div class="grid" style="margin:8px 0 14px">
+      <label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-weight:500;margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:inherit"><span style="flex:none"><input type="checkbox" style="width:auto;margin:0" data-tile="tables" ${tileOn('tables') ? 'checked' : ''}></span><span>Table Plan (Floor Map)</span></label>
+      ${MENU.filter(m => screenOn(m[2])).map(m => `<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-weight:500;margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:inherit"><span style="flex:none"><input type="checkbox" style="width:auto;margin:0" data-tile="${m[2]}" ${tileOn(m[2]) ? 'checked' : ''}></span><span><u>${m[0]}</u> ${esc(m[1])}</span></label>`).join('')}
+    </div>
     <p class="muted" style="font-size:12px">The side menu and keyboard shortcuts are not affected; this only changes the dashboard.</p>
     <div class="btns">
       <button class="btn ok" onclick="saveDashSetup()">Save</button>
@@ -13183,6 +13194,49 @@ function scrBill(){
       <input id="q" placeholder="Search items, press Enter to add (e.g. paneer, naan, roti)" autocomplete="off">
       <div class="cats">${cats.map((c,i) => `<button class="cat ${i===billCat?'on':''}" onclick="billCat=${i};scrBill()">${esc(c)}</button>`).join('')}</div>
       <div id="items" class="items"></div>
+      ${B.channel === 'Dine-In' ? `
+        <div class="pos-kaccha-orders-tray" style="margin-top:14px;padding-top:12px;border-top:1.5px dashed #cbd5e1">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+            <span style="font-size:13px;font-weight:800;color:#0f172a;letter-spacing:.2px">
+              🍽️ Running Tables (${kacchaEntries.length} Active)
+            </span>
+            <span style="font-size:12px;font-weight:750;color:#b45309">
+              Running Total: ${money(totalKacchaAmt)}
+            </span>
+          </div>
+          ${kacchaEntries.length ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;max-height:240px;overflow-y:auto;padding-right:2px">
+              ${kacchaEntries.map(([tbl, k]) => {
+                const kt = calc(k.cart, k.disc, gstRate());
+                const isSelected = B.table === tbl;
+                const qrInfo = tableQrOrder(tbl);
+                const isQr = qrInfo && (qrInfo.status === 'active' || qrInfo.status === 'accepted');
+                return `
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;background:${isSelected ? '#eff6ff' : '#fffbeb'};border:1.5px solid ${isSelected ? '#2563eb' : '#f59e0b'};padding:9px 11px;border-radius:10px;cursor:pointer" onclick="switchTable('${esc(tbl)}');setTimeout(()=>$('#q')&&$('#q').focus(),40)" title="Click to view ordered items & add more for ${esc(tbl)}">
+                    <div style="min-width:0;flex:1">
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                        <b style="font-size:13.5px;color:${isSelected ? '#1d4ed8' : '#0f172a'}">${esc(tbl)}</b>
+                        ${isQr ? `<span style="font-size:10px;background:#ede9fe;color:#6d28d9;padding:1px 5px;border-radius:4px;font-weight:750">QR</span>` : ''}
+                        <span style="font-size:10.5px;color:#92400e;font-weight:750;background:#fef3c7;padding:1px 6px;border-radius:4px">Running${k.createdAt ? ' · ' + esc(k.createdAt) : ''}</span>
+                      </div>
+                      <div style="font-size:11.5px;color:#334155;margin-top:4px;line-height:1.35"><b>Ordered (${sum(k.cart, 'qty')}):</b> ${k.cart.map(i => esc(i.name) + ' × ' + fq(i.qty)).join(', ')}</div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0">
+                      <div style="font-size:13.5px;font-weight:800;color:#b45309">${money(kt.total)}</div>
+                      <div style="font-size:11px;color:#2563eb;font-weight:750;margin-top:2px">+ Add Items</div>
+                      <button type="button" class="btn g sm" style="margin-top:4px;padding:2px 7px;font-size:10.5px" onclick="event.stopPropagation();printKacchaDoc('${esc(tbl)}')">Estimate</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div style="padding:10px 12px;text-align:center;font-size:12px;color:#64748b;background:#f8fafc;border-radius:8px;border:1px dashed #cbd5e1">
+              No active running tables right now. Add items and press <b>Save Order &amp; Send KOT</b> to open a running table.
+            </div>
+          `}
+        </div>
+      ` : ''}
     </div>
 
     <!-- Checkout workspace -->
@@ -13272,50 +13326,6 @@ function scrBill(){
           ` : ''}
         </div>
       </div>
-        <!-- Running Orders / Kaccha Bill Tray Under Clear Cart (Sirf Kaccha Bill) -->
-        ${B.channel === 'Dine-In' ? `
-          <div class="pos-kaccha-orders-tray" style="margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <span style="font-size:12px;font-weight:800;color:#0f172a;letter-spacing:.3px">
-                🍽️ Running Orders (${kacchaEntries.length} Active)
-              </span>
-              <span style="font-size:11px;font-weight:750;color:#b45309">
-                Total: ${money(totalKacchaAmt)}
-              </span>
-            </div>
-
-            ${kacchaEntries.length ? `
-              <div style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;padding-right:2px">
-                ${kacchaEntries.map(([tbl, k]) => {
-                  const kt = calc(k.cart, k.disc, gstRate());
-                  const isSelected = B.table === tbl;
-                  const qrInfo = tableQrOrder(tbl);
-                  const isQr = qrInfo && (qrInfo.status === 'active' || qrInfo.status === 'accepted');
-                  return `
-                    <div style="display:flex;justify-content:space-between;align-items:center;background:${isSelected ? '#eff6ff' : '#f8fafc'};border:1px solid ${isSelected ? '#3b82f6' : '#cbd5e1'};padding:7px 10px;border-radius:8px;cursor:pointer" onclick="switchTable('${esc(tbl)}')" title="Click to add more items / increase order for ${esc(tbl)}">
-                      <div>
-                        <div style="display:flex;align-items:center;gap:6px">
-                          <b style="font-size:13px;color:${isSelected ? '#1d4ed8' : '#0f172a'}">${esc(tbl)}</b>
-                          ${isQr ? `<span style="font-size:10px;background:#ede9fe;color:#6d28d9;padding:1px 5px;border-radius:4px;font-weight:750">QR</span>` : ''}
-                          <span style="font-size:11px;color:#047857;font-weight:700;background:#d1fae5;padding:1px 6px;border-radius:4px">Eating</span>
-                        </div>
-                        <div style="font-size:11px;color:#475569;margin-top:2px">${sum(k.cart, 'qty')} items: ${k.cart.map(i => esc(i.name) + '×' + i.qty).slice(0, 3).join(', ')}${k.cart.length > 3 ? '...' : ''}</div>
-                      </div>
-                      <div style="text-align:right">
-                        <div style="font-size:13px;font-weight:800;color:#b45309">${money(kt.total)}</div>
-                        <div style="font-size:10.5px;color:#2563eb;font-weight:750">+ Increase Order</div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            ` : `
-              <div style="padding:10px 8px;text-align:center;font-size:11.5px;color:#64748b;background:#f8fafc;border-radius:8px;border:1px dashed #cbd5e1">
-                No active running orders. Select a table above to start an order.
-              </div>
-            `}
-          </div>
-        ` : ''}
 
     </div>
   </div>
@@ -13466,14 +13476,25 @@ function setQty(i, v){
 }
 
 function drawCart(){
+  const runningCtx = B.channel === 'Dine-In' && (B.isKaccha || Object.keys(B.sent || {}).length > 0);
   $('#cart').innerHTML = B.cart.length ? `
     <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden">
+      ${runningCtx ? `<div style="background:#fef3c7;color:#92400e;padding:6px 10px;font-size:11.5px;font-weight:750;border-bottom:1px solid #fde68a">Running Table ${esc(B.table)} — ordered items shown below; add new items from left</div>` : ''}
       <table>
         <thead><tr><th>Item</th><th class="n">Rate</th><th>Qty</th><th class="n">Amount</th><th></th></tr></thead>
         <tbody>
-          ${B.cart.map((c,i) => `
+          ${B.cart.map((c,i) => {
+            const sentQty = (B.sent && B.sent[c.id]) || 0;
+            const badge = runningCtx
+              ? (sentQty > 0 && c.qty > sentQty
+                ? `<div style="font-size:10.5px;color:#b45309;font-weight:700">✓ ${sentQty} ordered (KOT) · +${c.qty - sentQty} new</div>`
+                : sentQty > 0
+                  ? `<div style="font-size:10.5px;color:#047857;font-weight:650">✓ ${sentQty} ordered (KOT sent)</div>`
+                  : `<div style="font-size:10.5px;color:#2563eb;font-weight:700">+ New item (unsent)</div>`)
+              : '';
+            return `
             <tr>
-              <td><b>${esc(c.name)}</b></td>
+              <td><b>${esc(c.name)}</b>${badge}</td>
               <td class="n">${c.price}</td>
               <td>
                 <div class="qty">
@@ -13484,8 +13505,8 @@ function drawCart(){
               </td>
               <td class="n font-bold">${r2(c.price * c.qty)}</td>
               <td><button class="btn bad sm" onclick="setQty(${i},0)">✕</button></td>
-            </tr>
-          `).join('')}
+            </tr>`;
+          }).join('')}
         </tbody>
       </table>
     </div>` : '<p class="muted" style="text-align:center;padding:24px;border:1.5px dashed var(--border);border-radius:8px">Select items on the left or search above</p>';
@@ -13802,6 +13823,21 @@ function finalizePakkaBill(approvedDisc){
   billDone(bill, st, tbl);
 }
 
+async function waSendCustomerPrompt(billId){
+  const b = getBill(billId);
+  if(!b) return;
+  let ph = String(b.phone || '').replace(/\D/g, '');
+  if(ph.length < 10){
+    const val = await uiPrompt('Enter Customer 10-digit WhatsApp Number:', b.phone || '', {title: 'Send Bill on WhatsApp', ok: 'Send'});
+    if(!val) return;
+    ph = String(val).replace(/\D/g, '');
+    if(ph.length < 10){ toast('Please enter a valid 10-digit mobile number'); return; }
+    b.phone = ph.slice(-10);
+    save();
+  }
+  await waSendBill(billId);
+}
+
 // After a bill is settled: WhatsApp receipt, print, or the choices popup
 function billDone(bill, st, tbl){
   waAutoSend(bill);
@@ -13817,26 +13853,21 @@ function billDone(bill, st, tbl){
     ${bill.mode === 'Wallet' ? `<p class="pts" style="margin:0 0 12px">${money(bill.total)} paid from wallet · Remaining balance: <b>${money(walletBal(bill.phone))}</b></p>` : ''}
     ${bill.ptsEarned || bill.ptsUsed ? `<p class="pts" style="margin:0 0 12px">Loyalty: <b>+${bill.ptsEarned}</b> points earned${bill.ptsUsed ? ` · ${bill.ptsUsed} used` : ''} · Balance: <b>${ptsBalAt(bill)}</b></p>` : ''}
     <div class="bd-opts">
-      <button class="btn ok" autofocus onclick="printBill('${bill.id}','both')">Print Bill + KOT</button>
-      <button class="btn g" onclick="printBill('${bill.id}','bill')">Print Customer Bill Only</button>
+      <button class="btn ok" autofocus onclick="printBill('${bill.id}','bill')">Print Customer Bill Only</button>
+      <button class="btn g" onclick="printBill('${bill.id}','both')">Print Bill + KOT</button>
       <button class="btn g" onclick="printBill('${bill.id}','kot')">Print KOT Only</button>
+      <button class="btn g" onclick="viewBillModal('${bill.id}')">View Bill Image</button>
       <button class="btn wa" onclick="waOwner(billText(getBill('${bill.id}')))">Send to Owner (WhatsApp)</button>
-      ${featureOn('whatsapp') && st.waReceiptMode !== 'off' ? `<button class="btn wa" onclick="billDoneWa('${bill.id}',false,event)">Send to Customer WhatsApp</button>
-      <button class="btn ok" onclick="billDoneWa('${bill.id}',true,event)">Print Bill + WhatsApp</button>` : ''}
+      ${featureOn('whatsapp') && st.waReceiptMode !== 'off' ? `<button class="btn wa" onclick="billDoneWa('${bill.id}',false)">Send to Customer WhatsApp</button>
+      <button class="btn ok bd-new" onclick="billDoneWa('${bill.id}',true)">Print Bill + WhatsApp</button>` : ''}
       <button class="btn g bd-new" onclick="closeModal();$('#q').focus()">New Bill / Select Table (Esc)</button>
     </div>`);
 }
 
 // Final bill options: customer WhatsApp works with or without a mobile number entered on the bill.
-async function billDoneWa(id, alsoPrint, event){
-  const bill = getBill(id);
-  if(!bill) return;
-  if(!featureOn('whatsapp')){ toast('WhatsApp is turned off for this hotel. Contact SetuPro to enable it.'); return; }
+async function billDoneWa(id, alsoPrint){
   if(alsoPrint) printBill(id, 'bill');
-  if(String(bill.phone || '').replace(/\D/g, '').length >= 10) return waSendBill(id, event);
-  const ph = normPh(await uiPrompt('Customer WhatsApp number (10 digits)', '', {title: 'Send bill on WhatsApp', ok: 'Send'}) || '');
-  if(!ph || ph.length < 10){ toast('A valid 10-digit mobile number is required'); return; }
-  waOpen(ph, billText(bill));
+  return waSendCustomerPrompt(id);
 }
 
 function applyStock(used, sign){
@@ -14099,9 +14130,11 @@ class RasterPos {
   }
   drawer(){ this.kick = true; return this; }
   cut(){ this.y += 8; return this; }
-  bytes(){
+  paint(){
     const W = this.CW, H = Math.ceil(this.y + 4), cx = this.cx;
+    if(!cx) return false;
     this.cv.width = W; this.cv.height = H;
+    cx.save ? cx.save() : null;
     cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
     cx.fillStyle = '#000'; cx.textBaseline = 'top';
     cx.translate(6, 0);
@@ -14110,6 +14143,18 @@ class RasterPos {
       cx.font = op.css;
       op.parts.forEach(p => { cx.textAlign = p.align; cx.fillText(p.t, p.x, op.y + 2); });
     });
+    cx.restore ? cx.restore() : null;
+    return { W, H, cx };
+  }
+  toDataUrl(){
+    const p = this.paint();
+    if(!p || typeof this.cv.toDataURL !== 'function') return '';
+    return this.cv.toDataURL('image/png');
+  }
+  bytes(){
+    const p = this.paint();
+    if(!p) return new Uint8Array(0);
+    const { W, H, cx } = p;
     const px = cx.getImageData(0, 0, W, H).data, bw = W / 8, out = [0x1b, 0x40];
     // Send in bands so small printer buffers are not overrun
     for(let y0 = 0; y0 < H; y0 += 200){
@@ -14146,52 +14191,62 @@ function escHead(e){
   return e.hr();
 }
 
-function escBill(b){
-  const e = escHead(newPos()), g = b.gstRate;
+function buildBillPos(b, e, previewOnly){
+  const g = +b.gstRate || 0, sub = +b.sub || 0, disc = +b.disc || 0, lDisc = +b.loyaltyDisc || 0;
+  const taxable = +b.taxable || 0, tax = +b.tax || 0, rnd = +b.round || 0, tot = +b.total || 0;
+  const mode = b.mode || 'Cash';
   e.bold(true).center(billTitle(b) + (b.cancelled ? ' (CANCELLED)' : '') + (b.channel && b.channel !== 'Dine-In' ? ' [' + b.channel.toUpperCase() + ']' : '')).bold(false);
-  if((b.prints || 0) > 1) e.bold(true).center('** DUPLICATE COPY **').bold(false);
+  if((b.prints || 0) > 1 && !previewOnly) e.bold(true).center('** DUPLICATE COPY **').bold(false);
   if(b.scheme === 'composition') e.center('Composition taxable person, not eligible to collect tax on supplies');
   if((b.scheme || 'regular') === 'regular' && g) e.center('SAC: ' + sacDefault());
-  e.lr('Bill No: #' + b.no, dmy(b.date) + ' ' + b.time);
+  e.lr('Bill No: #' + b.no, dmy(b.date) + ' ' + (b.time || ''));
   if(b.token) e.center('TOKEN #' + b.token, true);
   if(b.table && billCfg().showTable !== false) e.line('Table/Ref: ' + b.table);
   if(b.cust && billCfg().showCustomer !== false) e.line('Customer: ' + b.cust);
   if(b.gstin) e.line('Customer GSTIN: ' + b.gstin);
   Object.entries(b.extra || {}).forEach(([k, v]) => e.line(k + ': ' + v));
   if(b.by) e.line('Cashier: ' + b.by);
-  e.hr().items(b.items).hr();
-  e.lr(b.incl ? 'Sub Total (GST incl.)' : 'Sub Total', b.sub.toFixed(2));
-  if(b.disc - (b.loyaltyDisc || 0) > 0) e.lr('Discount', '-' + (b.disc - (b.loyaltyDisc || 0)).toFixed(2));
-  if(b.loyaltyDisc) e.lr(`Loyalty (${b.ptsUsed} pts)`, '-' + b.loyaltyDisc.toFixed(2));
-  if(g && b.incl){ e.line('GST included:'); e.lr('  Taxable Value', b.taxable.toFixed(2)); e.lr(`  CGST @${g / 2}%`, (b.tax / 2).toFixed(2)); e.lr(`  SGST @${g / 2}%`, (b.tax - r2(b.tax / 2)).toFixed(2)); }
-  else if(g){ e.lr(`CGST @${g / 2}%`, (b.tax / 2).toFixed(2)); e.lr(`SGST @${g / 2}%`, (b.tax / 2).toFixed(2)); }
-  if(b.round) e.lr('Round Off', b.round.toFixed(2));
-  e.hr().size('tall').bold(true).lr('TOTAL', e.cur + b.total.toFixed(2)).size(false).bold(false);
-  if(b.mode === 'Split') payParts(b).forEach(p => e.lr('Paid: ' + p.mode, (+p.amt).toFixed(2)));
-  else e.line('Paid by: ' + b.mode);
+  e.hr().items(b.items || []).hr();
+  e.lr(b.incl ? 'Sub Total (GST incl.)' : 'Sub Total', sub.toFixed(2));
+  if(disc - lDisc > 0) e.lr('Discount', '-' + (disc - lDisc).toFixed(2));
+  if(lDisc) e.lr(`Loyalty (${b.ptsUsed} pts)`, '-' + lDisc.toFixed(2));
+  if(g && b.incl){ e.line('GST included:'); e.lr('  Taxable Value', taxable.toFixed(2)); e.lr(`  CGST @${g / 2}%`, (tax / 2).toFixed(2)); e.lr(`  SGST @${g / 2}%`, (tax - r2(tax / 2)).toFixed(2)); }
+  else if(g){ e.lr(`CGST @${g / 2}%`, (tax / 2).toFixed(2)); e.lr(`SGST @${g / 2}%`, (tax / 2).toFixed(2)); }
+  if(rnd) e.lr('Round Off', rnd.toFixed(2));
+  e.hr().size('tall').bold(true).lr('TOTAL', e.cur + tot.toFixed(2)).size(false).bold(false);
+  if(mode === 'Split') payParts(b).forEach(p => e.lr('Paid: ' + p.mode, (+p.amt).toFixed(2)));
+  else e.line('Paid by: ' + mode);
   if(b.ptsEarned || b.ptsUsed) e.line(`Points earned: ${b.ptsEarned}${b.ptsUsed ? ' | used: ' + b.ptsUsed : ''} | Balance: ${ptsBalAt(b)}`);
   e.hr();
-  if(D.settings.upi && ['Cash', 'UPI', 'Credit', 'Split'].includes(b.mode)) e.center('UPI: ' + D.settings.upi);
+  if(D.settings.upi && ['Cash', 'UPI', 'Credit', 'Split'].includes(mode)) e.center('UPI: ' + D.settings.upi);
   if(D.settings.review) e.center('Please rate us on Google - thank you!');
   e.wrap(D.settings.footer || '', e.cols).forEach(l => e.center(l));
   e.center('Powered by Aghanya Devanya Enterprises');
+  return e;
+}
+
+function escBill(b){
+  const e = buildBillPos(b, escHead(newPos()), false);
   if(D.settings.drawerKick && paidBy(b, 'Cash') > 0 && (b.prints || 0) <= 1) e.drawer();
   return e.cut().bytes();
 }
 
-function escKot(k, printerLabel){
-  const e = newPos();
+function buildKotPos(k, printerLabel, e){
   e.center('*** KITCHEN ORDER (KOT) ***', false).hr();
   e.size(true).bold(true).line(k.table || 'Counter').size(false).bold(false);
   e.lr('KOT No: ' + k.kot, dmy(k.date || today()) + ' ' + (k.time || nowTime()));
   if(k.token) e.center('TOKEN #' + k.token, true);
   if(printerLabel) e.line('Section: ' + printerLabel);
   e.hr().size(true);
-  k.items.forEach(i => e.line(`${i.qty} x ${i.name}`));
+  (k.items || []).forEach(i => e.line(`${i.qty} x ${i.name}`));
   e.size(false).hr();
   if(k.note) e.bold(true).line('Note: ' + k.note).bold(false).hr();
   if(k.by) e.line('Order: ' + k.by);
-  return e.cut().bytes();
+  return e;
+}
+
+function escKot(k, printerLabel){
+  return buildKotPos(k, printerLabel, newPos()).cut().bytes();
 }
 
 function escKaccha(k){
@@ -14408,6 +14463,111 @@ function billText(b){
   `\n\n${s.footer}\n\n-- Powered by Aghanya Devanya Enterprises --`;
 }
 
+function billImageDataUrl(b){
+  try{
+    const p = new RasterPos();
+    buildBillPos(b, escHead(p), true).cut();
+    return p.toDataUrl();
+  }catch(e){ return ''; }
+}
+function kotImageDataUrl(k){
+  try{
+    const p = new RasterPos();
+    buildKotPos({kot: k.no ?? k.kot ?? '', date: k.date, time: k.time, table: k.table, items: k.items || [], note: k.note, token: k.token, by: k.by}, '', p).cut();
+    return p.toDataUrl();
+  }catch(e){ return ''; }
+}
+async function downloadReceiptImage(kind, id){
+  const obj = kind === 'kot' ? (D.kots || []).find(x => x.id === id) : getBill(id);
+  if(!obj){ toast('Record not found'); return; }
+  const url = kind === 'kot' ? kotImageDataUrl(obj) : billImageDataUrl(obj);
+  if(!url){ toast('Image preview unavailable on this browser'); return; }
+  const b64 = url.split(',')[1] || '';
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const label = kind === 'kot' ? `KOT-${obj.no ?? obj.kot ?? id}` : `Bill-${obj.no}`;
+  await saveFile(u8, `${fileStem()}-${label}.png`, 'image/png', `${label} image saved`);
+}
+function viewBillModal(id){
+  const b = getBill(id);
+  if(!b){ toast('Bill not found'); return; }
+  const imgUrl = billImageDataUrl(b);
+  const cns = typeof cnOfBill === 'function' ? cnOfBill(b.id) : [];
+  const payText = b.mode === 'Split' ? payParts(b).map(p => `${esc(p.mode)}: ${money(p.amt)}`).join(' · ') : esc(b.mode || 'Cash');
+  const ch = b.channel || 'Dine-In';
+  modal(`Bill #${b.no}${b.cancelled ? ' (Cancelled)' : ''} — ${money(b.total)}`, `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;font-size:12.5px;color:#475569">
+      <span class="status-pill">${esc(ch === 'Takeaway' ? 'Takeaway / Parcel' : ch)}</span>
+      <span>📅 ${dmy(b.date)} ${esc(b.time || '')}</span>
+      ${b.table ? `<span>• Table/Ref: <b>${esc(b.table)}</b></span>` : ''}
+      ${b.cust || b.phone ? `<span>• Customer: <b>${esc([b.cust, b.phone].filter(Boolean).join(' · '))}</b></span>` : ''}
+      ${b.by ? `<span>• Staff: <b>${esc(b.by)}</b></span>` : ''}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
+      <div class="card" style="margin:0;padding:12px">
+        <div style="font-weight:750;font-size:13.5px;margin-bottom:8px">Items Purchased (${(b.items || []).length} items)</div>
+        <table>
+          <thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amt</th></tr></thead>
+          <tbody>
+            ${(b.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="n">${fq(i.qty)}</td><td class="n">${money(i.price)}</td><td class="n"><b>${money((+i.price || 0) * (+i.qty || 0))}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No items</td></tr>'}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3">Sub Total${b.incl ? ' (GST incl.)' : ''}</td><td class="n">${money(b.sub)}</td></tr>
+            ${+b.disc ? `<tr><td colspan="3">Discount</td><td class="n">− ${money(b.disc)}</td></tr>` : ''}
+            ${+b.tax ? `<tr><td colspan="3">GST (${+b.gstRate || 0}%)</td><td class="n">${money(b.tax)}</td></tr>` : ''}
+            ${+b.round ? `<tr><td colspan="3">Round Off</td><td class="n">${money(b.round)}</td></tr>` : ''}
+            <tr style="font-weight:800;font-size:14px"><td colspan="3">TOTAL (${payText})</td><td class="n">${money(b.total)}</td></tr>
+          </tfoot>
+        </table>
+        ${b.note ? `<div class="muted" style="font-size:12px;margin-top:8px"><b>Note:</b> ${esc(b.note)}</div>` : ''}
+        ${cns.length ? `<div style="margin-top:8px;font-size:12px;color:#b45309"><b>Credit Notes:</b> ${cns.map(c => `CN-${c.no} (${money(c.total)})`).join(', ')}</div>` : ''}
+      </div>
+      <div class="card" style="margin:0;padding:12px;text-align:center;background:#f8fafc">
+        <div style="font-weight:750;font-size:13.5px;margin-bottom:8px;color:#0f172a">Bill Image Form (Receipt Preview)</div>
+        ${imgUrl
+          ? `<img src="${imgUrl}" alt="Bill #${b.no}" style="max-width:320px;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 4px 14px rgba(15,23,42,.1);background:#fff;display:block;margin:0 auto">`
+          : `<div style="text-align:left;background:#fff;padding:10px;border:1px solid #cbd5e1;border-radius:8px;max-height:420px;overflow:auto">${billHTML(b)}</div>`}
+        <div class="btns" style="justify-content:center;margin-top:10px">
+          ${imgUrl ? `<button class="btn ok sm" onclick="downloadReceiptImage('bill','${b.id}')">Download Image (PNG)</button>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="btns" style="margin-top:14px;justify-content:flex-end">
+      <button class="btn g" onclick="printBill('${b.id}','bill')">Print Bill</button>
+      <button class="btn g" onclick="printBill('${b.id}','kot')">Print KOT</button>
+      ${b.phone ? waSendButtonHTML(b.id, true) : `<button class="btn wa" onclick="waOwner(billText(getBill('${b.id}')))">WhatsApp</button>`}
+      <button class="btn g" onclick="closeModal()">Close</button>
+    </div>`);
+  $('#mbox').classList.add('dz-pop');
+  setTimeout(() => { $('#mbox').scrollTop = 0; }, 30);
+}
+function viewKotModal(id){
+  const k = (D.kots || []).find(x => x.id === id);
+  if(!k){ toast('KOT not found'); return; }
+  const imgUrl = kotImageDataUrl(k);
+  modal(`KOT #${k.no} — ${esc(k.table || 'Counter')}`, `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start">
+      <div class="card" style="margin:0;padding:12px">
+        <div style="font-weight:750;margin-bottom:8px">Kitchen Items (${(k.items || []).length})</div>
+        <table>
+          <thead><tr><th>Item</th><th class="n">Qty</th></tr></thead>
+          <tbody>${(k.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="n"><b>${fq(i.qty)}</b></td></tr>`).join('')}</tbody>
+        </table>
+        ${k.note ? `<div style="margin-top:8px;font-size:12.5px"><b>Note:</b> ${esc(k.note)}</div>` : ''}
+      </div>
+      <div class="card" style="margin:0;padding:12px;text-align:center;background:#f8fafc">
+        <div style="font-weight:750;margin-bottom:8px;color:#0f172a">KOT Image Form</div>
+        ${imgUrl ? `<img src="${imgUrl}" alt="KOT #${k.no}" style="max-width:300px;width:100%;height:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff;display:block;margin:0 auto">` : `<div style="text-align:left;background:#fff;padding:10px;border:1px solid #cbd5e1;border-radius:8px">${kotHTML({kot: k.no, date: k.date, time: k.time, table: k.table, items: k.items, note: k.note, token: k.token, by: k.by})}</div>`}
+        ${imgUrl ? `<div class="btns" style="justify-content:center;margin-top:10px"><button class="btn ok sm" onclick="downloadReceiptImage('kot','${k.id}')">Download Image (PNG)</button></div>` : ''}
+      </div>
+    </div>
+    <div class="btns" style="margin-top:14px;justify-content:flex-end">
+      <button class="btn ok" onclick="printKotTicket('${k.id}')">Print KOT</button>
+      <button class="btn g" onclick="closeModal()">Close</button>
+    </div>`);
+  $('#mbox').classList.add('dz-pop');
+}
+
 /* ================= BILL LIST WITH CHANNEL FILTERS ================= */
 let listDate = today(), billFilterChannel = 'all', billPage = 1;
 const BILLS_PER_PAGE = 50;
@@ -14460,9 +14620,9 @@ function scrBills(){
       </thead>
       <tbody>
         ${pagedBills.map(b => `
-          <tr style="${b.cancelled ? 'opacity:.5;text-decoration:line-through' : ''}">
+          <tr style="cursor:pointer;${b.cancelled ? 'opacity:.5;text-decoration:line-through' : ''}" onclick="viewBillModal('${b.id}')" title="Click to view full bill & image">
             <td><b>#${b.no}</b></td>
-            <td>
+            <td onclick="event.stopPropagation();billFilterChannel='${esc(b.channel || 'Dine-In')}';billPage=1;scrBills()" title="Filter by ${esc(b.channel || 'Dine-In')}">
               ${b.channel === 'Zomato' ? '<span class="oc-badge zomato">Zomato</span>' : 
                 b.channel === 'Swiggy' ? '<span class="oc-badge swiggy">Swiggy</span>' :
                 b.channel === 'Takeaway' ? '<span class="status-pill" style="font-size:10px;padding:1px 6px">Parcel</span>' :
@@ -14474,7 +14634,8 @@ function scrBills(){
             <td>${b.items.map(i => esc(i.name) + ' × ' + i.qty).join(', ')}</td>
             <td><span class="status-pill" style="display:inline-block;padding:2px 8px;font-size:11px">${esc(modeText(b))}</span></td>
             <td class="n font-bold">${money(b.total)}</td>
-            <td style="white-space:nowrap">
+            <td style="white-space:nowrap" onclick="event.stopPropagation()">
+              <button class="btn sm" onclick="viewBillModal('${b.id}')" title="Open full bill & image">View</button>
               <button class="btn sm g" onclick="printBill('${b.id}','bill')">Bill</button>
               <button class="btn sm g" onclick="printBill('${b.id}','kot')">KOT</button>
               ${b.phone ? waSendButtonHTML(b.id, true) : `<button class="btn wa sm" onclick="waOwner(billText(getBill('${b.id}')))" title="Owner">WhatsApp</button>`}
@@ -17185,6 +17346,7 @@ function scrKitchen(){
           ` : `
             <button class="btn ok" style="flex:1;padding:8px 10px;font-size:12.5px" onclick="kotSet('${k.id}','served')">🍽️ Mark Served</button>
           `}
+          <button class="btn g sm" style="padding:8px 10px" onclick="viewKotModal('${k.id}')" title="View Full KOT & Image">👁️</button>
           <button class="btn g sm" style="padding:8px 10px" onclick="printKotTicket('${k.id}')" title="Reprint Kitchen KOT Slip">🖨️</button>
         </div>
       </div>
@@ -18736,6 +18898,7 @@ function rptData(){
     bills: () => {
       const list = bs.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')) || a.no - b.no);
       return {head: ['Bill', 'Date', 'Time', 'Table', 'Payment', 'Total'], rows: list.map(b => ['#' + b.no, dmy(b.date), b.time || '', b.table || '', modeText(b), money(b.total)]),
+        billIds: list.map(b => b.id),
         total: ['TOTAL', list.length + ' bills', '', '', '', money(sum(list, 'total'))]};
     },
     summary: () => {
@@ -18755,17 +18918,30 @@ function rptData(){
     hourly: () => {
       const m = {};
       bs.forEach(b => { const h = (b.time || '00').slice(0, 2); const x = m[h] || (m[h] = {n: 0, a: 0}); x.n++; x.a += b.total; });
-      return {head: ['Hour', 'Bills', 'Sales'], rows: Object.keys(m).sort().map(h => [`${h}:00 – ${h}:59`, m[h].n, money(m[h].a)])};
+      const ks = Object.keys(m).sort();
+      return {head: ['Hour', 'Bills', 'Sales'], rows: ks.map(h => [`${h}:00 – ${h}:59`, m[h].n, money(m[h].a)]), keys: ks};
     },
-    payment: () => ({head: ['Payment Mode', 'Bills', 'Amount'], rows: group(b => payParts(b).map(p => [p.mode, 1, +p.amt || 0])).map(x => [x.k, x.n, money(x.a)])}),
-    channel: () => ({head: ['Channel', 'Bills', 'Amount'], rows: group(b => [[b.channel || 'Dine-In', 1, b.total]]).map(x => [x.k, x.n, money(x.a)])}),
+    payment: () => {
+      const list = group(b => payParts(b).map(p => [p.mode, 1, +p.amt || 0]));
+      return {head: ['Payment Mode', 'Bills', 'Amount'], rows: list.map(x => [x.k, x.n, money(x.a)]), keys: list.map(x => x.k)};
+    },
+    channel: () => {
+      const list = group(b => [[b.channel || 'Dine-In', 1, b.total]]);
+      return {head: ['Channel', 'Bills', 'Amount'], rows: list.map(x => [x.k, x.n, money(x.a)]), keys: list.map(x => x.k)};
+    },
     gst: () => {
       const m = {};
       bs.forEach(b => { const g = +b.gstRate || 0; const x = m[g] || (m[g] = {n: 0, taxable: 0, tax: 0, total: 0}); x.n++; x.taxable += b.taxable; x.tax += b.tax; x.total += b.total; });
       return {head: ['GST %', 'Bills', 'Taxable', 'CGST', 'SGST', 'Total'], rows: Object.keys(m).sort((a,b) => a - b).map(g => [g + '%', m[g].n, money(m[g].taxable), money(m[g].tax / 2), money(m[g].tax / 2), money(m[g].total)])};
     },
-    cancelled: () => ({head: ['Bill', 'Date', 'Time', 'Table', 'Amount'], rows: rptBills(true).filter(b => b.cancelled).map(b => ['#' + b.no, dmy(b.date), b.time, b.table, money(b.total)])}),
-    discount: () => ({head: ['Bill', 'Date', 'Customer', 'Discount', 'Total'], rows: bs.filter(b => b.disc > 0).map(b => ['#' + b.no, dmy(b.date), b.cust || '—', money(b.disc), money(b.total)])}),
+    cancelled: () => {
+      const list = rptBills(true).filter(b => b.cancelled);
+      return {head: ['Bill', 'Date', 'Time', 'Table', 'Amount'], rows: list.map(b => ['#' + b.no, dmy(b.date), b.time, b.table, money(b.total)]), billIds: list.map(b => b.id)};
+    },
+    discount: () => {
+      const list = bs.filter(b => b.disc > 0);
+      return {head: ['Bill', 'Date', 'Customer', 'Discount', 'Total'], rows: list.map(b => ['#' + b.no, dmy(b.date), b.cust || '—', money(b.disc), money(b.total)]), billIds: list.map(b => b.id)};
+    },
     expenses: () => {
       const m = {};
       D.txns.filter(t => t.date >= rptFrom && t.date <= rptTo && (t.type === 'Expense' || t.type === 'Purchase')).forEach(t => {
@@ -18777,7 +18953,8 @@ function rptData(){
     customers: () => {
       const m = {};
       bs.filter(b => normPh(b.phone).length === 10).forEach(b => { const p = normPh(b.phone); const x = m[p] || (m[p] = {name: b.cust || '', n: 0, a: 0}); if(b.cust) x.name = b.cust; x.n++; x.a += b.total; });
-      return {head: ['Customer', 'Mobile', 'Bills', 'Spend'], rows: Object.entries(m).sort((a,b) => b[1].a - a[1].a).slice(0, 50).map(([p, x]) => [x.name || '—', p, x.n, money(x.a)])};
+      const list = Object.entries(m).sort((a,b) => b[1].a - a[1].a).slice(0, 50);
+      return {head: ['Customer', 'Mobile', 'Bills', 'Spend'], rows: list.map(([p, x]) => [x.name || '—', p, x.n, money(x.a)]), keys: list.map(([p]) => p)};
     }
   };
 }
@@ -18789,7 +18966,79 @@ function periodRows(bs, keyFn, labelFn, label){
   const keys = Object.keys(m).sort(), t = k => keys.reduce((a, d) => a + m[d][k], 0);
   return {head: [label, 'Bills', 'Discount', 'Taxable', 'GST', 'Total'],
     rows: keys.map(k => [labelFn(k), m[k].n, money(m[k].disc), money(m[k].taxable), money(m[k].tax), money(m[k].total)]),
+    keys,
     total: keys.length ? ['TOTAL', t('n'), money(t('disc')), money(t('taxable')), money(t('tax')), money(t('total'))] : null};
+}
+
+function rptBillsListModal(title, list, rangeText){
+  const sorted = list.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')) || b.no - a.no);
+  const totalAmt = sum(sorted.filter(b => !b.cancelled), 'total');
+  window._rptModalBills = sorted;
+  const subRange = rangeText || `${dmy(rptFrom)} to ${dmy(rptTo)}`;
+  modal(`${title} (${sorted.length} bills · ${money(totalAmt)})`, `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <span class="muted" style="font-size:12.5px">Period: ${subRange} · Click any bill to see full items &amp; image</span>
+      <input id="rpt_m_q" placeholder="Filter by bill no, table, item, customer…" style="width:240px" oninput="rptFilterModalRows(this.value)">
+    </div>
+    <div style="max-height:60vh;overflow:auto;border:1px solid var(--border);border-radius:8px">
+      <table>
+        <thead><tr><th>Bill</th><th>Date</th><th>Time</th><th>Table / Ref</th><th>Customer</th><th>Items</th><th>Mode</th><th class="n">Total</th><th></th></tr></thead>
+        <tbody id="rpt_m_body">
+          ${rptModalRowsHTML(sorted)}
+        </tbody>
+      </table>
+    </div>
+    <div class="btns" style="justify-content:flex-end;margin-top:12px">
+      <button class="btn g" onclick="closeModal()">Close</button>
+    </div>`);
+  $('#mbox').classList.add('dz-pop');
+}
+function rptModalRowsHTML(list){
+  return list.map(b => `
+    <tr style="cursor:pointer;${b.cancelled ? 'opacity:.55;text-decoration:line-through' : ''}" onclick="viewBillModal('${b.id}')">
+      <td><b>#${b.no}</b></td>
+      <td>${dmy(b.date)}</td>
+      <td>${esc(b.time || '')}</td>
+      <td>${esc(b.table || '')}</td>
+      <td>${esc([b.cust, b.phone].filter(Boolean).join(' · ') || '—')}</td>
+      <td style="max-width:240px">${(b.items || []).map(i => esc(i.name) + ' × ' + fq(i.qty)).join(', ')}</td>
+      <td><span class="status-pill" style="font-size:11px;padding:1px 6px">${esc(modeText(b))}</span></td>
+      <td class="n"><b>${money(b.total)}</b></td>
+      <td onclick="event.stopPropagation()"><button class="btn sm" onclick="viewBillModal('${b.id}')">View</button></td>
+    </tr>`).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;padding:18px">No matching bills</td></tr>';
+}
+function rptFilterModalRows(q){
+  const s = (q || '').trim().toLowerCase(), list = window._rptModalBills || [];
+  const filtered = !s ? list : list.filter(b =>
+    String(b.no).includes(s) ||
+    (b.table || '').toLowerCase().includes(s) ||
+    (b.cust || '').toLowerCase().includes(s) ||
+    (b.phone || '').includes(s) ||
+    (b.items || []).some(i => (i.name || '').toLowerCase().includes(s))
+  );
+  const el = $('#rpt_m_body');
+  if(el) el.innerHTML = rptModalRowsHTML(filtered);
+}
+function rptRowClick(tab, idx){
+  const r = window._rptLast;
+  if(!r) return;
+  if(r.billIds && r.billIds[idx]){ viewBillModal(r.billIds[idx]); return; }
+  const key = r.keys && r.keys[idx];
+  if(key === undefined) return;
+  const bs = rptBills(false);
+  if(tab === 'channel'){
+    rptBillsListModal(`${key} Bills`, bs.filter(b => (b.channel || 'Dine-In') === key));
+  } else if(tab === 'payment'){
+    rptBillsListModal(`${key} Bills`, bs.filter(b => payParts(b).some(p => p.mode === key)));
+  } else if(tab === 'daily'){
+    rptBillsListModal(`Bills on ${dmy(key)}`, bs.filter(b => b.date === key));
+  } else if(tab === 'monthly'){
+    rptBillsListModal(`Bills in ${monthLabel(key)}`, bs.filter(b => b.date.slice(0, 7) === key));
+  } else if(tab === 'hourly'){
+    rptBillsListModal(`Bills ${key}:00 – ${key}:59`, bs.filter(b => (b.time || '00').slice(0, 2) === key));
+  } else if(tab === 'customers'){
+    rptBillsListModal(`Customer ${key} Bills`, bs.filter(b => normPh(b.phone) === key));
+  }
 }
 
 const RPT_TABS = [['summary','Summary'],['daily','Day-wise'],['monthly','Month-wise'],['bills','Bill-wise'],['items','Item-wise'],['category','Category-wise'],['hourly','Hourly'],['payment','Payment Mode'],['channel','Channel'],['gst','GST Summary'],['discount','Discounts'],['cancelled','Cancelled'],['expenses','Expenses'],['customers','Top Customers']];
@@ -18797,6 +19046,8 @@ const RPT_TABS = [['summary','Summary'],['daily','Day-wise'],['monthly','Month-w
 function scrReports(){
   if(rptTab === 'whatsapp'){ scrWaReports(); return; }
   const r = rptData()[rptTab]();
+  window._rptLast = r;
+  const clickable = !!(r.billIds || r.keys);
   const syncBanner = (SRV.cloud && window.cloudSyncStatus && window.cloudSyncStatus.warning) ? `
     <div style="background:#fef2f2;border:1.5px solid #f87171;border-radius:10px;padding:10px 14px;margin-bottom:12px;color:#991b1b;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="display:flex;align-items:center;gap:8px">
@@ -18830,10 +19081,11 @@ function scrReports(){
   <div class="card" style="padding:0;overflow:auto">
     <table>
       <thead><tr>${r.head.map((h, i) => `<th class="${i ? 'n' : ''}">${h}</th>`).join('')}</tr></thead>
-      <tbody>${r.rows.map(row => `<tr>${row.map((c, i) => `<td class="${i ? 'n' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${r.head.length}" class="muted" style="text-align:center;padding:18px">No data for this date range</td></tr>`}
+      <tbody>${r.rows.map((row, ri) => `<tr${clickable ? ` style="cursor:pointer" title="Click to view bills" onclick="rptRowClick('${rptTab}',${ri})"` : ''}>${row.map((c, i) => `<td class="${i ? 'n' : ''}">${esc(c)}${clickable && i === 0 ? ' <span class="muted" style="font-size:11px">›</span>' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${r.head.length}" class="muted" style="text-align:center;padding:18px">No data for this date range</td></tr>`}
       ${r.total ? `<tr style="font-weight:800;background:#f1f5f9">${r.total.map((c, i) => `<td class="${i ? 'n' : ''}">${esc(c)}</td>`).join('')}</tr>` : ''}</tbody>
     </table>
   </div>
+  ${clickable ? '<p class="muted" style="font-size:12px;margin-top:6px">Tip: Click any row above (e.g. Dine-In / Takeaway / bill row) to open the bills and view the full bill in image form.</p>' : ''}
   <div class="btns">
     <button class="btn g" onclick="printReport()">Print</button>
     <button class="btn ok" onclick="rptPDF()">PDF</button>
@@ -21898,7 +22150,8 @@ const AN_REPORTS = [
       const stl = ch => anTx('Receipt').filter(t => t.head === ch + ' Settlement').reduce((a, t) => a + pz(t.amount), 0);
       const list = Object.entries(m), t = k => list.reduce((a, [, x]) => a + x[k], 0);
       return {cols: [C('Order Source'), C('Orders', 'n'), C('Gross', 'm'), C('Discounts', 'm'), C('Net Sales', 'm'), C('Bill Total', 'm'), C('Cancelled', 'n'), C('Settlement Received', 'm')],
-        rows: list.map(([k, x]) => [k === 'Zomato' || k === 'Swiggy' ? k + ' (manual)' : k, x.n, x.gross, x.disc, x.net, x.total, x.cn, k === 'Zomato' || k === 'Swiggy' ? stl(k) : '']), sort: [5, -1],
+        rows: list.map(([k, x]) => [k === 'Zomato' || k === 'Swiggy' ? k + ' (manual)' : k, x.n, x.gross, x.disc, x.net, x.total, x.cn, k === 'Zomato' || k === 'Swiggy' ? stl(k) : '']),
+        chKeys: list.map(([k]) => k), sort: [5, -1],
         total: ['TOTAL', t('n'), t('gross'), t('disc'), t('net'), t('total'), t('cn'), stl('Zomato') + stl('Swiggy')],
         note: 'Zomato / Swiggy orders are entered by hand in Setu (no API integration). Commission is not estimated — only real settlement entries (Receipt → Zomato/Swiggy Settlement) are shown.'};
     }},
@@ -22125,7 +22378,7 @@ function anResult(){
   const s = AN.sort || (r.fixed ? null : r.sort);
   if(s){ const [c, dir] = s; idx.sort((a, b) => { const x = r.rows[a][c], y = r.rows[b][c];
     return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'en', {numeric: true})) * dir; }); }
-  return {...r, rows: idx.map(i => r.rows[i]), ids: r.ids ? idx.map(i => r.ids[i]) : null, filtered: q ? idx.length : null};
+  return {...r, rows: idx.map(i => r.rows[i]), ids: r.ids ? idx.map(i => r.ids[i]) : null, chKeys: r.chKeys ? idx.map(i => r.chKeys[i]) : null, filtered: q ? idx.length : null};
 }
 function anFilterHTML(d){
   const sel = (k, label, opts) => `<select style="width:auto;max-width:240px" onchange="AN.f.${k}=this.value;AN.page=0;scrAnalytics()" title="${label}"><option value="">${label}: All</option>${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${AN.f[k] === v ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
@@ -22190,8 +22443,8 @@ function scrAnalytics(){
   ${r.cards ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:10px">${r.cards.map(([l, v, t]) => `<div class="card" style="margin:0;padding:10px 12px"><div class="muted" style="font-size:12px">${esc(l)}</div><div style="font-size:19px;font-weight:800">${esc(anFmt(v, t))}</div></div>`).join('')}</div>` : ''}
   <div class="card" style="padding:0;overflow:auto">
     <table><thead><tr>${r.cols.map((c, i) => `<th class="${num(c.t) ? 'n' : ''}" style="cursor:pointer;white-space:nowrap" onclick="anSort(${i})">${esc(c.h)}${AN.sort && AN.sort[0] === i ? (AN.sort[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-    <tbody>${show.map((row, ri) => { const id = r.ids && r.ids[pg * AN_PAGE + ri];
-      return `<tr${id ? ` style="cursor:pointer" onclick="anBill('${id}')"` : ''}>${row.map((c, i) => `<td class="${num((r.cols[i] || {}).t) ? 'n' : ''}">${esc(anFmt(c, (r.cols[i] || {}).t))}</td>`).join('')}</tr>`; }).join('')
+    <tbody>${show.map((row, ri) => { const id = r.ids && r.ids[pg * AN_PAGE + ri], chKey = r.chKeys && r.chKeys[pg * AN_PAGE + ri];
+      return `<tr${id ? ` style="cursor:pointer" onclick="anBill('${id}')"` : chKey ? ` style="cursor:pointer" onclick="anChannelBills('${esc(chKey)}')"` : ''}>${row.map((c, i) => `<td class="${num((r.cols[i] || {}).t) ? 'n' : ''}">${esc(anFmt(c, (r.cols[i] || {}).t))}</td>`).join('')}</tr>`; }).join('')
       || `<tr><td colspan="${r.cols.length}" class="muted" style="text-align:center;padding:18px">No data for this date / filter</td></tr>`}
     ${r.total && show.length && !r.filtered ? `<tr style="font-weight:800;background:#f1f5f9">${r.total.map((c, i) => `<td class="${num((r.cols[i] || {}).t) ? 'n' : ''}">${esc(anFmt(c, (r.cols[i] || {}).t))}</td>`).join('')}</tr>` : ''}</tbody></table></div>
   ${pages > 1 ? `<div class="btns" style="align-items:center"><button class="btn g sm" ${pg ? '' : 'disabled'} onclick="AN.page=${pg - 1};scrAnalytics()">‹ Pichhla</button><span class="muted">Page ${pg + 1} / ${pages} · ${r.rows.length} lines</span><button class="btn g sm" ${pg < pages - 1 ? '' : 'disabled'} onclick="AN.page=${pg + 1};scrAnalytics()">Agla ›</button></div>` : ''}
@@ -22201,15 +22454,10 @@ function scrAnalytics(){
 }
 function anSort(i){ AN.sort = AN.sort && AN.sort[0] === i ? [i, -AN.sort[1]] : [i, 1]; AN.page = 0; scrAnalytics(); }
 function anBill(id){
-  const b = getBill(id);
-  if(!b) return;
-  modal(`Bill #${b.no}${b.cancelled ? ' (Cancelled)' : ''} — ${money(b.total)}`, `
-    <div class="muted" style="font-size:13px;margin-bottom:8px">${dmy(b.date)} ${esc(b.time || '')} · ${esc(b.channel || 'Dine-In')} · ${esc(b.table || '')}${b.by ? ' · ' + esc(b.by) : ''}${b.cust ? ' · ' + esc(b.cust) : ''}</div>
-    <table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
-      <tbody>${(b.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="n">${fq(i.qty)}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.price * i.qty)}</td></tr>`).join('')}
-      <tr><td colspan="3">Gross</td><td class="n">${money(b.sub)}</td></tr><tr><td colspan="3">Discount</td><td class="n">${money(b.disc)}</td></tr>
-      <tr><td colspan="3">GST ${+b.gstRate || 0}%</td><td class="n">${money(b.tax)}</td></tr><tr><td colspan="3"><b>Total</b> · ${esc(modeText(b))}</td><td class="n"><b>${money(b.total)}</b></td></tr></tbody></table>
-    <div class="btns"><button class="btn g" onclick="printBill('${b.id}','bill')">Print</button><button class="btn g" onclick="closeModal()">Close</button></div>`);
+  viewBillModal(id);
+}
+function anChannelBills(ch){
+  rptBillsListModal(`${ch} Bills`, anBills(true, {}).filter(b => (b.channel || 'Dine-In') === ch), `${dmy(AN.from)} to ${dmy(AN.to)}`);
 }
 // Excel / CSV text: numbers stay numbers (₹ as plain 2-decimal values), text that could run as a formula gets a leading '
 const anCell = (v, t) => {
