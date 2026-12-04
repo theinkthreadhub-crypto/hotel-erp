@@ -1,7 +1,7 @@
 /**
  * Automated Verification Suite for:
  * 1. Top Bar WhatsApp Status Icon (Connected vs Red Circle Cut / Slash)
- * 2. WhatsApp Message Balance & Recharge System (Initial 500/600 credits, deduct on send, block on 0, recharge top-up)
+ * 2. WhatsApp messages counted (no block at balance 0 since 02-12-2026: the Super Admin WhatsApp permission decides)
  * 3. KOT & Captain App Sidebar Symbols and Popups (Notification symbol on menu + floating popup toast + chime)
  */
 const assert = require('assert');
@@ -65,10 +65,12 @@ test('TC-WA04: hotel_erp.html implements getWaCredits, deductWaCredit, and recha
   assert(html.includes('D.settings.waCredits = 500;') || html.includes('waCredits', 500), 'Must default initial credits to 500');
 });
 
-test('TC-WA05: waSend and waSendBill check credits and block dispatch when balance is 0', () => {
-  assert(html.includes('if(getWaCredits() <= 0)'), 'Must check getWaCredits() <= 0');
-  assert(html.includes('INSUFFICIENT_CREDITS: Balance is 0'), 'waSend must reject with INSUFFICIENT_CREDITS');
-  assert(html.includes('deductWaCredit(1)'), 'Must deduct 1 credit on successful WhatsApp dispatch');
+// Owner rule 02-12-2026: no message balance / recharge; WhatsApp works when the Super Admin has it enabled (feature 'whatsapp')
+test('TC-WA05: waSend needs only the WhatsApp permission (no block at balance 0); messages are still counted', () => {
+  const fn = html.slice(html.indexOf('async function waSend('), html.indexOf('async function waSend(') + 1500);
+  assert(fn.includes("featureOn('whatsapp')"), 'waSend must check the Super Admin WhatsApp permission');
+  assert(!fn.includes('getWaCredits() <= 0') && !html.includes('INSUFFICIENT_CREDITS: Balance is 0'), 'waSend must not stop at balance 0');
+  assert(html.includes('deductWaCredit(1)'), 'Sent messages are still counted');
 });
 
 test('TC-WA06: Recharge modal supports quick top-up (+100, +500, +600, +1000) and history table', () => {
@@ -88,9 +90,9 @@ test('TC-WA07: app_main.py provides /api/wa/balance and /api/wa/recharge endpoin
   assert(appMain.includes("st_dict['waRecharges']"), 'app_main.py must track recharge records');
 });
 
-test('TC-WA08: app_main.py /api/wa/send checks waCredits and decrements upon SUBMITTED', () => {
-  assert(appMain.includes("cur_credits <= 0"), 'app_main.py must check if cur_credits <= 0');
-  assert(appMain.includes("'INSUFFICIENT_CREDITS'"), 'app_main.py must return INSUFFICIENT_CREDITS on zero balance');
+test('TC-WA08: app_main.py /api/wa/send needs only the WhatsApp permission and counts upon SUBMITTED', () => {
+  assert(!appMain.includes("cur_credits <= 0") && !appMain.includes("'INSUFFICIENT_CREDITS'"), 'app_main.py must not stop at balance 0');
+  assert(appMain.includes("def _wa_feature_off(") && appMain.includes("'MODULE_DISABLED'"), 'app_main.py must refuse when the Super Admin turned WhatsApp off');
   assert(appMain.includes("st_set['waCredits'] = max(0, prev_c - 1)"), 'app_main.py must decrement waCredits on SUBMITTED');
   assert(appMain.includes("st_set['waTotalSent']"), 'app_main.py must increment waTotalSent');
 });

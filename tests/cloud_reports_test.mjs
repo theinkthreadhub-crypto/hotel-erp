@@ -425,8 +425,9 @@ await test('9. Gate 3: Comprehensive reporting suite with realistic dataset', as
   assert.equal(rSales.json.summary.bill_count, 3, 'Active bills count must be 3');
   assert.equal(rSales.json.summary.gross_sales, 3525);
   assert.equal(rSales.json.summary.gross_sales_p, 352500, 'Exact gross sales paise');
-  assert.equal(rSales.json.summary.net_taxable, 3500);
-  assert.equal(rSales.json.summary.net_taxable_p, 350000, 'Exact net taxable paise');
+  // Taxable value is after discount, as on the counter (TD-0014): 950 + 500 + 1900. It was 3500 (sub before discount).
+  assert.equal(rSales.json.summary.net_taxable, 3350);
+  assert.equal(rSales.json.summary.net_taxable_p, 335000, 'Exact net taxable paise');
   assert.equal(rSales.json.summary.total_tax, 175);
   assert.equal(rSales.json.summary.total_tax_p, 17500, 'Exact tax paise');
   assert.equal(rSales.json.summary.cancelled_bill_count, 1);
@@ -445,7 +446,8 @@ await test('9. Gate 3: Comprehensive reporting suite with realistic dataset', as
   // 3. Test /api/reports/gst
   const rGst = await callApi('GET', '/api/reports/gst', null, { 'X-Setu-Token': adminToken });
   assert.equal(rGst.status, 200);
-  assert.equal(rGst.json.summary.total_taxable, 3500);
+  assert.equal(rGst.json.summary.total_taxable, 3350);
+  assert.equal(rGst.json.summary.total_taxable_p, 335000, 'GST taxable value after discount, exact paise');
   assert.equal(rGst.json.summary.total_gst, 175);
   assert.equal(rGst.json.summary.gross_revenue, 3525);
 
@@ -527,9 +529,16 @@ await test('10. Phase 3.3a Financial Accuracy: Credit sale NOT counted as receiv
 // ==========================================
 
 await test('11. Phase 3.3a Sync Freshness State Machine: never_synced, fresh, delayed, conflicted, and failed states', async () => {
-  const { callApi, adminToken, db } = createHarness();
+  const { callApi, adminToken, db, hotel } = createHarness();
 
-  // 1. Initial State: Brand new hotel, zero syncs ever
+  // 0. A hotel with no Main Counter PC at all (website / phones only): same state, but no warning banner (BUG-0042)
+  const rCloudOnly = await callApi('GET', '/api/reports/status', null, { 'X-Setu-Token': adminToken });
+  assert.equal(rCloudOnly.json.sync_status, 'never_synced');
+  assert.equal(rCloudOnly.json.has_counter, false);
+  assert.equal(rCloudOnly.json.warning, null, 'A hotel without a counter PC must show no "never synchronized" warning');
+
+  // 1. Initial State: Brand new hotel with a Main Counter PC, zero syncs ever
+  hotel.account.plan = 'counter';
   const rInitial = await callApi('GET', '/api/reports/status', null, { 'X-Setu-Token': adminToken });
   assert.equal(rInitial.status, 200);
   assert.equal(rInitial.json.sync_status, 'never_synced', 'Never synced hotel must report sync_status = never_synced');

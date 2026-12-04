@@ -1,0 +1,90 @@
+// Build only a synthetic, browser-mode review of the original ERP. Never modify original source.
+const fs = require('node:fs');
+const path = require('node:path');
+function build(source) {
+  function change(a,b) { if(!source.includes(a)) throw Error('Missing review anchor: '+a.slice(0,90)); source=source.replace(a,b); }
+  const csp = "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
+  change('<head>','<head><meta http-equiv="Content-Security-Policy" content="'+csp+'"><meta name="robots" content="noindex">');
+  source=source.replace(/<link[^>]+href="https:[^"]+"[^>]*>/g,'').replace(/<link[^>]+rel="manifest"[^>]*>/g,'');
+  change("const KEY = 'hotelerp_v1';","const KEY = 'horeca_ui_lab_v04_original_demo';");
+  change("const AUTH_KEY = 'hotelerp_auth';","const AUTH_KEY = 'horeca_ui_lab_v04_demo_auth';");
+  change("const IDB_NAME = 'AghanyaDevanyaERP_DB';","const IDB_NAME = 'HoReCaOneLabV04Demo';");
+  const bootStart=source.indexOf('(async function boot(){');
+  const bootEnd=source.indexOf('// Register Service Worker for 100% offline computer execution',bootStart);
+  const next=source.indexOf('function showWaQuotaInfo()',bootEnd);
+  if(bootStart<0||bootEnd<0||next<0)throw Error('Original boot anchors changed');
+  source=source.slice(0,bootStart)+"window.addEventListener('load', labBoot);\n\n"+source.slice(next);
+  // Prevent any live external window or form from this standalone review.
+  change('<body', '<body'); // fail closed if source structure changes
+  const safety = `<script>
+  window.open = function(url){ if(url && !String(url).startsWith('about:blank') && !String(url).startsWith('blob:')) { alert('External actions are disabled in the isolated review.'); return null; } return null; };
+  document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.hasAttribute('download')&&/^(https?:|mailto:|tel:|whatsapp:|intent:)/i.test(a.getAttribute('href')||'')){e.preventDefault();e.stopImmediatePropagation();alert('External navigation is disabled in this review.');}},true);
+  document.addEventListener('submit',function(e){e.preventDefault();},true);
+  </script>`;
+  change('<head>','<head>'+safety);
+  const css = `<style>
+  #lab-review-banner{position:fixed;z-index:2147483000;bottom:8px;right:8px;background:#20262e;color:white;padding:6px 9px;border-radius:4px;font:12px "Segoe UI",sans-serif;display:none;align-items:center;gap:8px}
+  #lab-review-banner button{cursor:pointer;background:#ad4712;color:white;border:0;border-radius:4px;padding:5px 8px;font:600 12px "Segoe UI",sans-serif}
+  #lab-demo-notice{background:#f7e6dc;color:#71401f;border:1px solid #e9d3c5;border-radius:5px;padding:10px;margin:0 0 14px;font:13px/1.4 "Segoe UI",sans-serif}
+  </style>`;
+  change('</head>',css+'</head>');
+  const extension = `
+function labBoot(){
+  const wantRoute=decodeURIComponent((location.hash||'').slice(1));
+  // All persistent storage belongs to this separate lab origin/profile. No real authentication.
+  SRV.on=false; SRV.cloud=false; SRV.saas=false;
+  sessionStorage.removeItem(AUTH_KEY); localStorage.removeItem(AUTH_KEY); activeUser=null;
+  const existing=document.querySelector('#login-screen');existing.style.display='flex';
+  const lock=document.querySelector('#lock-screen');if(lock)lock.style.display='none';
+  showLoginView('existing');
+  const by=id=>document.getElementById(id);
+  const form=by('exist_hotel_id').closest('form');
+  const notice=document.createElement('div');notice.id='lab-demo-notice';notice.textContent='Isolated demo · Use DEMO-101 / owner / Review@2026. No real customer data.';
+  form.before(notice);
+  by('exist_hotel_id').value='DEMO-101';by('exist_username').value='owner';
+  const banner=document.createElement('div');banner.id='lab-review-banner';banner.innerHTML='Synthetic review <button type="button" id="lab-sign-out">Sign out</button>';document.body.appendChild(banner);
+  // The original form is the only sign-in screen. This fixture alone validates public demo credentials.
+  // Stop all real onboarding/activation submissions; the CSP blocks outbound connections.
+  document.addEventListener('submit',event=>{
+    event.preventDefault();event.stopImmediatePropagation();
+    if(event.target===form)enter();else alert('This operation requires the real ERP. It is disabled in this isolated review.');
+  },true);
+  // The preview uses only the existing-hotel path. Other original login screens remain inspectable.
+  document.addEventListener('click',event=>{
+    if(!existing.contains(event.target))return;
+    const control=event.target.closest('a,button');
+    if(!control)return;
+    const action=control.getAttribute('onclick')||'';
+    if(/forgotPass|openBackupJsonChooser|showLoginView\\('gate2'\\)|openActivationModal/.test(action)){event.preventDefault();event.stopImmediatePropagation();alert('This action is unavailable in the isolated demo.');}
+  },true);
+  function enter(){
+    const hashNow=decodeURIComponent((location.hash||'').slice(1));
+    if(by('exist_hotel_id').value.trim().toUpperCase()!=='DEMO-101'||by('exist_username').value.trim()!=='owner'||by('exist_password').value!=='Review@2026'){notice.textContent='Incorrect demo property, username or password.';return;}
+    try{
+      if(!D.auth||D.auth.userId!=='lab-owner'){
+        D=ensureGrowth(seed());D.auth={isRegistered:true,userId:'lab-owner',ownerName:'Demo Owner',password:'Review@2026'};
+        Object.assign(D.settings,{name:'HoReCa One Review Restaurant',theme:'horeca_light',dashStyle:'modern',address:'Synthetic property',owner:'',adminPin:'Review@2026',cashierPin:'ReviewCashier@2026',gst:5,gstScheme:'regular',gstInclusive:false,printMode:'dialog',zomatoEnabled:false,swiggyEnabled:false});
+        D.menu=[['dm1','Paneer Tikka',240,'Starters'],['dm2','Dal Makhani',220,'Mains'],['dm3','Butter Naan',55,'Bread'],['dm4','Cappuccino',150,'Coffee'],['dm5','Veg Sandwich',160,'Food']].map(x=>({id:x[0],name:x[1],price:x[2],cat:x[3],recipe:[]}));
+        D.demoCleanupDone=true;
+        D.saas={businessType:'restaurant',features:{}};
+      }
+      Object.assign(D.subscription,{status:'active',planName:'Synthetic review only',validUntil:addDays(today(),30),isLifetime:false,cloud:false,lastSeen:Date.now()});
+      activeUser={name:'Demo Owner',role:'admin',access:'admin'};
+      sessionStorage.setItem(AUTH_KEY,JSON.stringify(activeUser));save();
+      startUI();finishLogin();existing.style.display='none';banner.style.display='flex';
+      // Deep link from the Lab module catalogue, e.g. original.html#purchase
+      const want=(hashNow&&hashNow!=='gateway')?hashNow:wantRoute;
+      if(want&&want!=='gateway'&&Array.isArray(MENU)&&MENU.some(m=>m[2]===want)){try{go(want)}catch(e){console.error(e)}}
+    }catch(e){notice.textContent='Review initialization failed: '+e.message;console.error(e)}
+  }
+  by('lab-sign-out').onclick=()=>location.reload();
+
+}
+`;
+  const last=source.lastIndexOf('</script>');
+  if(last<0)throw Error('Missing last script');
+  source=source.slice(0,last)+extension+source.slice(last);
+  return source;
+}
+module.exports={build};
+if(require.main===module){const input=process.argv[2];const output=process.argv[3];if(!input||!output)throw Error('Specify input and output');fs.writeFileSync(output,build(fs.readFileSync(input,'utf8')));}

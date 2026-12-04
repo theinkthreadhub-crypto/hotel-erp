@@ -1,0 +1,49 @@
+name: Original UI review (isolated)
+on:
+  push:
+    branches: [integration/horeca-unified-ui-release]
+    paths: ['hotel_erp.html','cloud/static/admin.html','tests/unified-ui*','.github/workflows/unified-ui-review.yml']
+  pull_request:
+    branches: [ccr-89eaafa4-mxbfj2]
+    paths: ['hotel_erp.html','cloud/static/admin.html','sw.js','tests/unified-ui*','.github/workflows/unified-ui-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-review:
+    if: github.head_ref == 'integration/horeca-unified-ui-release' || github.ref == 'refs/heads/integration/horeca-unified-ui-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Prepare isolated fixture
+        run: |
+          mkdir -p ui-review-artifacts
+          node tests/unified-ui-fixture.cjs hotel_erp.html ui-review-artifacts/candidate.html
+          find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.ico' \) -exec cp {} ui-review-artifacts/ \;
+      - name: Review original functions on three screen sizes
+        env:
+          UI_REVIEW_ROOT: ui-review-artifacts
+        run: python tests/unified-ui-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-ui-review-evidence
+          path: |
+            ui-review-artifacts/*-390.png
+            ui-review-artifacts/*-768.png
+            ui-review-artifacts/*-1440.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-ui-review-results
+          path: ui-review-artifacts/ui-review-results.json
+          if-no-files-found: warn
