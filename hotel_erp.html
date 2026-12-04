@@ -768,6 +768,7 @@ select option{
 #modal{position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:10000000;padding:16px}
 #modal.open{display:flex}
 #modal .box{background:var(--panel);border-radius:12px;width:min(600px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)}
+.bd-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bd-opts .btn{width:100%;margin:0;min-height:44px;white-space:normal;justify-content:center}.bd-opts .bd-new{grid-column:1/-1}@media (max-width:420px){.bd-opts{grid-template-columns:1fr}}
 #modal .box h3{margin:0;background:var(--topbar);color:#fff;padding:14px 18px;font-size:15px;font-weight:700}
 #modal .box .in{padding:18px}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 20px;border-radius:8px;display:none;z-index:10000001;font-size:13px;font-weight:600;box-shadow:0 8px 16px rgba(0,0,0,0.2)}
@@ -5357,11 +5358,27 @@ html body #main .bill-tbl-chips .bill-tc.sel[data-running="1"]{background:#b4530
 .bill-tbl-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:#64748b;margin:-2px 0 8px}
 .bill-tbl-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid #cbd5e1;background:#fff}
 .bill-tbl-legend i.run{background:#fef3c7;border-color:#f59e0b}.bill-tbl-legend i.qr{background:#f3e8ff;border-color:#a855f7}.bill-tbl-legend i.sel{background:#1e3a8a;border-color:#1e3a8a}
-@media (min-width:600px){
-  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr)!important;gap:12px!important;align-items:start!important;height:auto!important;overflow:visible!important}
-  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-catalog{height:auto!important;max-height:none!important;overflow:visible!important;min-width:0}
-  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-checkout{position:sticky!important;top:8px!important;max-height:calc(100vh - 90px)!important;height:auto!important;overflow-y:auto!important;min-width:0}
-  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace .items{max-height:calc(100vh - 260px)!important;overflow-y:auto!important}
+/* Fits any PC / tablet screen (owner request 04-12-2026: "chhoti screen me neeche kat jata hai"): the Billing Desk is exactly
+   the screen's height; the menu and the order panel each scroll inside, so Finalize is never off the screen */
+@media (min-width:600px) and (min-height:480px){
+  html body[data-horeca-screen="bill"] #main{height:100%!important;max-height:100%!important;min-height:0!important;flex:1 1 auto!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+  html body[data-horeca-screen="bill"] #main > :not(.bill){flex:none}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr)!important;gap:12px!important;align-items:stretch!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;margin:0!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-catalog{display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;max-height:100%!important;overflow:hidden!important;min-width:0}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-catalog > *{flex:none}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-catalog > #items{flex:1 1 auto!important;min-height:80px!important;max-height:none!important;overflow-y:auto!important;align-content:start}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > .horeca-pos-checkout{position:static!important;height:auto!important;max-height:100%!important;min-height:0!important;overflow-y:auto!important;min-width:0}
+  /* Save Order / Finalize stay at the bottom of the order panel, always in view */
+  html body[data-horeca-screen="bill"] #main .horeca-pos-checkout .pos-actions{position:sticky!important;bottom:-18px;z-index:3;background:var(--panel,#fff)!important;margin:10px 0 0!important;padding:10px 0 12px!important;border-top:1px solid var(--border,#dce1e6);box-shadow:0 -10px 10px -10px rgba(15,23,42,.25)}
+}
+/* Wide tables on a small screen scroll sideways inside their card (not cut at the right edge) */
+html body #main .card:has(> table),html body #main .card:has(> div > table),html body #main .card:has(> form > table){max-width:100%;overflow-x:auto!important}
+html body #main :is(.card,.ho-v3-panel) > table{min-width:max-content}
+/* Very short screens: the page scrolls instead (nothing hidden) */
+@media (min-width:600px) and (max-height:479px){
+  html body[data-horeca-screen="bill"] #main{height:auto!important;max-height:none!important;overflow:visible!important;display:block!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(290px,1fr)!important;height:auto!important;overflow:visible!important}
+  html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > *{height:auto!important;max-height:none!important;overflow:visible!important;position:static!important}
 }
 @media (min-width:600px) and (max-width:1100px){
   html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{grid-template-columns:minmax(0,1fr) minmax(290px,.95fr)!important}
@@ -5372,6 +5389,7 @@ html body #main .bill-tbl-chips .bill-tc.sel[data-running="1"]{background:#b4530
   html body[data-horeca-screen="bill"] #main .horeca-pos-channels{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 @media (max-width:599px){
+  html body[data-horeca-screen="bill"] #main{height:auto!important;max-height:none!important;overflow:visible!important;display:block!important}
   html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;height:auto!important;overflow:visible!important}
   html body[data-horeca-screen="bill"] #main .bill.horeca-pos-workspace > *{height:auto!important;max-height:none!important;overflow:visible!important;position:static!important}
 }
@@ -13230,7 +13248,7 @@ function scrBill(){
       <div id="split-box"></div>
 
       <!-- Action Buttons: Clean Typography Without Icons -->
-      <div class="btns" style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+      <div class="btns pos-actions" style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
         ${B.channel === 'Dine-In' ? `
           <div style="display:flex;gap:8px">
             <button class="btn" style="flex:1.2;background:#f59e0b;border-color:#f59e0b;color:#fff;padding:11px 12px;font-size:13px;font-weight:700" onclick="saveKacchaBill()" title="Save the running order for this table and send a KOT">
@@ -13798,14 +13816,27 @@ function billDone(bill, st, tbl){
     ${bill.token ? `<p style="margin:0 0 12px;font-size:28px;font-weight:800;text-align:center;color:var(--primary-dark)">TOKEN #${bill.token}</p>` : ''}
     ${bill.mode === 'Wallet' ? `<p class="pts" style="margin:0 0 12px">${money(bill.total)} paid from wallet · Remaining balance: <b>${money(walletBal(bill.phone))}</b></p>` : ''}
     ${bill.ptsEarned || bill.ptsUsed ? `<p class="pts" style="margin:0 0 12px">Loyalty: <b>+${bill.ptsEarned}</b> points earned${bill.ptsUsed ? ` · ${bill.ptsUsed} used` : ''} · Balance: <b>${ptsBalAt(bill)}</b></p>` : ''}
-    <div class="btns" style="flex-direction:column">
-      <button class="btn ok" autofocus onclick="printBill('${bill.id}','both')">Print Customer Bill + Kitchen KOT (2 Receipts)</button>
+    <div class="bd-opts">
+      <button class="btn ok" autofocus onclick="printBill('${bill.id}','both')">Print Bill + KOT</button>
       <button class="btn g" onclick="printBill('${bill.id}','bill')">Print Customer Bill Only</button>
-      <button class="btn g" onclick="printBill('${bill.id}','kot')">Print Kitchen KOT Only</button>
-      ${bill.phone && st.waReceiptMode !== 'off' ? waSendButtonHTML(bill.id) : ''}
-      <button class="btn wa" onclick="waOwner(billText(getBill('${bill.id}')))">Owner WhatsApp Bill</button>
-      <button class="btn g" onclick="closeModal();$('#q').focus()">New Bill / Select Table (Esc)</button>
+      <button class="btn g" onclick="printBill('${bill.id}','kot')">Print KOT Only</button>
+      <button class="btn wa" onclick="waOwner(billText(getBill('${bill.id}')))">Send to Owner (WhatsApp)</button>
+      ${featureOn('whatsapp') && st.waReceiptMode !== 'off' ? `<button class="btn wa" onclick="billDoneWa('${bill.id}',false,event)">Send to Customer WhatsApp</button>
+      <button class="btn ok" onclick="billDoneWa('${bill.id}',true,event)">Print Bill + WhatsApp</button>` : ''}
+      <button class="btn g bd-new" onclick="closeModal();$('#q').focus()">New Bill / Select Table (Esc)</button>
     </div>`);
+}
+
+// Final bill options: customer WhatsApp works with or without a mobile number entered on the bill.
+async function billDoneWa(id, alsoPrint, event){
+  const bill = getBill(id);
+  if(!bill) return;
+  if(!featureOn('whatsapp')){ toast('WhatsApp is turned off for this hotel. Contact SetuPro to enable it.'); return; }
+  if(alsoPrint) printBill(id, 'bill');
+  if(String(bill.phone || '').replace(/\D/g, '').length >= 10) return waSendBill(id, event);
+  const ph = normPh(await uiPrompt('Customer WhatsApp number (10 digits)', '', {title: 'Send bill on WhatsApp', ok: 'Send'}) || '');
+  if(!ph || ph.length < 10){ toast('A valid 10-digit mobile number is required'); return; }
+  waOpen(ph, billText(bill));
 }
 
 function applyStock(used, sign){
