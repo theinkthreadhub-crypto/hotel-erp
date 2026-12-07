@@ -680,3 +680,9 @@
   3. `waSendCustomerPrompt()` passed its options as the box's value (box showed "[object Object]"): fixed.
 - **Files:** `hotel_erp.html`, new `tests/final_bill_popup_fit_e2e.cjs`, `.github/workflows/phase34a-safety.yml`.
 - **Tests:** `final_bill_popup_fit_e2e.cjs` (50/50 PASS, JSON + SQLite).
+
+### CHG-0069: "Send to WhatsApp" beside Finalize Bill
+- **Date:** 2026-12-07 · **Asked by:** owner
+- **Added:** a green "Send to WhatsApp" button next to "Finalize Bill" on the Billing Desk. It settles the bill (same checks as Finalize) and sends it to the customer on WhatsApp: asks the number if none was typed (kept on the bill); no print and no options popup. Not sent twice when Settings WhatsApp auto-send already sends it. Hidden when the Super Admin WhatsApp switch is off or WhatsApp receipts are off. On narrow screens "Finalize Bill" drops "(Settle & Print)" / "(Ctrl+Enter)" so both buttons fit one line.
+- **Files:** `hotel_erp.html` (`finalizePakkaBill(approvedDisc, viaWa)`, `billDone(..., viaWa)`), `tests/final_bill_popup_fit_e2e.cjs`, live check flag.
+- **Tests:** `final_bill_popup_fit_e2e.cjs` 56/56 PASS (JSON + SQLite).

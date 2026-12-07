@@ -155,6 +155,21 @@ async function run(browser, engine){
   check(!off.includes('Send to Customer WhatsApp') && !off.includes('Print Bill + WhatsApp') && off.includes('Print Customer Bill Only'), `${T} WhatsApp switched off by Super Admin: customer WhatsApp buttons hidden`, off);
   await page.evaluate(() => { closeModal(); D.saas.features.whatsapp = true; });
 
+  // "Send to WhatsApp" beside Finalize: settles, sends to the customer (asks the number), no print, no options popup
+  await page.evaluate(() => { if(isModal()) closeModal(); D.settings.afterBill = 'print'; scrBill(); });
+  check(await page.evaluate(() => { const f = $('#btn-finalize-bill'), w = $('#btn-finalize-wa'); if(!f || !w) return false; const a = f.getBoundingClientRect(), b = w.getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && b.left >= a.right - 1 && b.bottom <= innerHeight; }), `${T} "Send to WhatsApp" sits beside Finalize, on the screen`);
+  await page.evaluate(() => addItem(D.menu[1].id)); await sleep(200);
+  const nw = await page.evaluate(() => D.bills.length), n4 = waTo.length;
+  await page.click('#btn-finalize-wa');
+  await page.waitForFunction(n => D.bills.length > n, nw, { timeout: 15000 });
+  await page.waitForSelector('#ui-dlg.open #ui-dlg-in', { timeout: 10000 });
+  await page.fill('#ui-dlg.open #ui-dlg-in', '9876500004'); await page.click('#ui-dlg.open #ui-dlg-yes'); await sleep(2500);
+  const s4 = await page.evaluate(() => { const b = D.bills[D.bills.length - 1]; return { phone: b.phone, prints: b.prints || 0, popup: !!document.querySelector('#modal.open .bd-opts'), cart: B.cart.length }; });
+  check(s4.phone === '9876500004' && s4.prints === 0 && !s4.popup && s4.cart === 0 && waTo.slice(n4).some(t => /9876500004/.test(t)), `${T} "Send to WhatsApp": bill settled and sent, not printed, no popup`, { s4, to: waTo.slice(n4) });
+  await page.evaluate(() => { D.saas.features.whatsapp = false; scrBill(); });
+  check(await page.evaluate(() => !$('#btn-finalize-wa')), `${T} WhatsApp switched off by Super Admin: no "Send to WhatsApp" button`);
+  await page.evaluate(() => { D.saas.features.whatsapp = true; scrBill(); });
+
   // Settings "Only save — no print": no popup
   await page.evaluate(() => { D.settings.afterBill = 'none'; });
   await page.evaluate(() => { if(isModal()) closeModal(); });

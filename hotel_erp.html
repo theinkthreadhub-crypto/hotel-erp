@@ -768,7 +768,7 @@ select option{
 #modal{position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:10000000;padding:16px}
 #modal.open{display:flex}
 #modal .box{background:var(--panel);border-radius:12px;width:min(600px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)}
-.bd-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bd-opts .btn{width:100%;margin:0;min-height:44px;white-space:normal;justify-content:center}.bd-opts .bd-new{grid-column:1/-1}@media (max-width:420px){.bd-opts{grid-template-columns:1fr}}
+.fin-row{display:flex;gap:8px;align-items:stretch;width:100%;flex:1 1 100%}html body .fin-row .fin-sub{color:inherit!important;background:none!important;font:inherit!important;padding:0!important;margin:0!important}.fin-row .btn{margin:0;white-space:nowrap}@media (max-width:1400px){.fin-row #btn-finalize-bill small{display:none}}@media (max-width:1100px){.fin-row .btn{padding:12px 10px!important;font-size:13px!important}.fin-row .fin-sub{display:none}}.bd-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bd-opts .btn{width:100%;margin:0;min-height:44px;white-space:normal;justify-content:center}.bd-opts .bd-new{grid-column:1/-1}@media (max-width:420px){.bd-opts{grid-template-columns:1fr}}
 #modal .box h3{margin:0;background:var(--topbar);color:#fff;padding:14px 18px;font-size:15px;font-weight:700}
 #modal .box .in{padding:18px}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 20px;border-radius:8px;display:none;z-index:10000001;font-size:13px;font-weight:600;box-shadow:0 8px 16px rgba(0,0,0,0.2)}
@@ -13315,9 +13315,12 @@ function scrBill(){
         ` : ''}
 
         <div id="bill-txn-status" style="display:none"></div>
-        <button id="btn-finalize-bill" class="btn ok" style="width:100%;padding:13px;font-size:14px;font-weight:800;letter-spacing:-.2px" onclick="finalizePakkaBill()" title="Convert to final Tax Invoice, settle payment and free table">
-          Finalize Bill (Settle & Print) <small style="font-weight:400;opacity:.9">(Ctrl+Enter)</small>
+        <div class="fin-row">
+        <button id="btn-finalize-bill" class="btn ok" style="flex:1 1 auto;padding:13px;font-size:14px;font-weight:800;letter-spacing:-.2px" onclick="finalizePakkaBill()" title="Convert to final Tax Invoice, settle payment and free table">
+          Finalize Bill<span class="fin-sub"> (Settle & Print)</span> <small style="font-weight:400;opacity:.9">(Ctrl+Enter)</small>
         </button>
+        ${featureOn('whatsapp') && (D.settings.waReceiptMode || 'manual') !== 'off' ? `<button id="btn-finalize-wa" class="btn wa" style="flex:none;padding:13px 16px;font-size:14px;font-weight:800" onclick="finalizePakkaBill(undefined, true)" title="Settle the bill and send it to the customer on WhatsApp (no print)">Send to WhatsApp</button>` : ''}
+        </div>
 
         <div style="display:flex;gap:8px;margin-top:2px">
           <button class="btn g sm" style="flex:1" onclick="uiConfirm('Clear the cart?').then(ok=>{if(ok){B=newB(B.table, B.channel);scrBill();}})">Clear Cart</button>
@@ -13659,7 +13662,7 @@ async function cancelKacchaOrder(tbl){
   });
 }
 
-function finalizePakkaBill(approvedDisc){
+function finalizePakkaBill(approvedDisc, viaWa){
   syncDisc();
   if(isFinalizingBill){
     toast('Payment settlement is already in progress...');
@@ -13669,12 +13672,16 @@ function finalizePakkaBill(approvedDisc){
   setBillTxnStatus('processing', '⏳ Processing settlement...');
   const payBtn = $('#btn-finalize-bill');
   if(payBtn){ payBtn.disabled = true; payBtn.style.opacity = '0.6'; payBtn.style.pointerEvents = 'none'; }
+  const waBtn = $('#btn-finalize-wa');
+  if(waBtn){ waBtn.disabled = true; waBtn.style.opacity = '0.6'; }
 
   function unlockPay(errStatus, msg){
     isFinalizingBill = false;
     if(errStatus) setBillTxnStatus(errStatus, msg);
     const btn = $('#btn-finalize-bill');
     if(btn){ btn.disabled = false; btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
+    const wb = $('#btn-finalize-wa');
+    if(wb){ wb.disabled = false; wb.style.opacity = '1'; }
   }
 
   const sub = getSubscriptionInfo();
@@ -13730,7 +13737,7 @@ function finalizePakkaBill(approvedDisc){
   const discPct = t.sub ? (+B.disc || 0) / t.sub * 100 : 0;
   if(!approvedDisc && (+B.disc || 0) > 0 && discPct > (+st.maxDiscPct || 0) && !isManager()){
     unlockPay();
-    withManager(`${money(B.disc)} discount (${Math.round(discPct)}%)`, by => finalizePakkaBill(by));
+    withManager(`${money(B.disc)} discount (${Math.round(discPct)}%)`, by => finalizePakkaBill(by, viaWa));
     return;
   }
   const token = B.token || (st.tokenOn && ch === 'Takeaway' ? nextToken() : 0);
@@ -13816,11 +13823,11 @@ function finalizePakkaBill(approvedDisc){
     srvFlush(8000).then(ok => {
       const b = getBill(id) || bill;
       if(!ok) setBillTxnStatus('unconfirmed', `Bill #${b.no} is NOT yet saved on the Main Counter. It is kept on this device; retrying.`);
-      billDone(b, st, tbl);
+      billDone(b, st, tbl, viaWa);
     });
     return;
   }
-  billDone(bill, st, tbl);
+  billDone(bill, st, tbl, viaWa);
 }
 
 async function waSendCustomerPrompt(billId){
@@ -13839,8 +13846,15 @@ async function waSendCustomerPrompt(billId){
 }
 
 // After a bill is settled: WhatsApp receipt, print, or the choices popup
-function billDone(bill, st, tbl){
+function billDone(bill, st, tbl, viaWa){
   waAutoSend(bill);
+  // "Send to WhatsApp" beside Finalize: settle and send the bill to the customer (no print, no options popup)
+  if(viaWa){
+    toast(`Bill #${bill.no} recorded — ${money(bill.total)} · sending on WhatsApp`);
+    // WhatsApp auto-send (Settings) already sends it when a mobile number was typed: do not send twice
+    if(!(D.settings.waAuto && normPh(bill.phone).length === 10 && !isAggregator(bill.channel))) waSendCustomerPrompt(bill.id);
+    return;
+  }
 
   if(st.afterBill === 'none' || st.afterBill === 'print'){
     if(st.afterBill === 'print') printBill(bill.id, 'bill');
