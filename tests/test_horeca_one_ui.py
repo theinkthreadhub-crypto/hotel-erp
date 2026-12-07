@@ -27,7 +27,8 @@ EXPECTED_SCREENS = [
 class HoReCaOneStaticChecks(unittest.TestCase):
     def test_brand(self):
         self.assertIn("HoReCa One", TEXT)
-        self.assertIn("Powered by Setu Pro", TEXT)
+        # V0.8 design (owner approved 02-12-2026): footer reads "Powered by HoReCa One & Aghanya Devanya"
+        self.assertIn("Powered by <strong>HoReCa One</strong> & Aghanya Devanya", TEXT)
         self.assertIn('class="horeca-side-brand"', TEXT)
 
     def test_premium_theme_only(self):
@@ -49,7 +50,8 @@ class HoReCaOneStaticChecks(unittest.TestCase):
         for function in ("setHoReCaSidebarMode", "getHoReCaSidebarMode",
                          "toggleHoReCaSidebar", "initHoReCaSidebar"):
             self.assertIn("function "+function+"(", TEXT)
-        self.assertIn("horeca_sidebar_mode", TEXT)
+        # V0.8 keeps the chosen mode under a new key (old saved modes are not reused)
+        self.assertIn("ssds_sidebar_mode_v2", TEXT)
         self.assertIn("document.body.dataset.horecaScreen = s;", TEXT)
 
     def test_22_real_screen_routes(self):

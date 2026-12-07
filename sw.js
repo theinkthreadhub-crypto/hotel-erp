@@ -1,5 +1,5 @@
 // Setu - Restaurant & Hotel POS - Service Worker
-const CACHE_NAME = 'setu-pos-v99';
+const CACHE_NAME = 'setu-pos-v119';
 // Smart Food Visuals pictures never change under the same name: kept across app updates
 const FOOD_CACHE = 'setu-food-v1';
 const ASSETS = [
@@ -70,7 +70,7 @@ self.addEventListener('fetch', event => {
           if (networkResponse && networkResponse.status === 200) {
             caches.open(CACHE_NAME).then(cache => cache.put(event.request, networkResponse));
           }
-        }).catch(() => {});
+        }).catch(() => { });
         return cachedResponse;
       }
       return fetch(event.request).catch(() => {
