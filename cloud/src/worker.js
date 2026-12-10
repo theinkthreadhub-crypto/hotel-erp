@@ -783,6 +783,7 @@ export class SetuHotel extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS guestorder (id TEXT PRIMARY KEY, tbl TEXT NOT NULL, items TEXT NOT NULL, note TEXT, name TEXT,
       status TEXT NOT NULL, at INTEGER, by TEXT, decided INTEGER, kot TEXT, reason TEXT)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS guestcall (id TEXT PRIMARY KEY, tbl TEXT NOT NULL, kind TEXT, at INTEGER, done INTEGER DEFAULT 0, by TEXT)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS relay_inbox (id TEXT PRIMARY KEY, kind TEXT NOT NULL, token TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)`);
     // Provider-verified inbound staging: not included in client-side database merges or backups.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS agg_inbox (provider TEXT NOT NULL, order_id TEXT NOT NULL,
       outlet_id TEXT NOT NULL, content TEXT NOT NULL, status TEXT NOT NULL, received INTEGER NOT NULL,
@@ -3519,6 +3520,7 @@ export class SetuHotel extends DurableObject {
     if(method === 'POST' && path === '/api/counter/restore') return this.counterRestore(request, text);
     // QR self-ordering, guest side: no login, only a table's QR token
     if(path.startsWith('/api/guest/')) return this.guest(request, path, method, body);
+    if(path.startsWith('/api/relay/g/')) return relayGuest(this, request, path, method, body);
     // A dish photo: public like any picture on the menu; only this hotel's own photos exist here
     const mm = method === 'GET' && /^\/api\/media\/(m_[0-9a-f]{32})(\.t)?$/.exec(path);
     if(mm){
@@ -3535,6 +3537,11 @@ export class SetuHotel extends DurableObject {
     if(this.legacySync(role, request) && path === '/api/db')
       return json(426, { error: 'Update Setu on the main counter PC (Settings → Software Update). Cloud sync waits until then; billing on the PC goes on.' });
 
+    if(path.startsWith('/api/relay/')){
+      if(role !== 'sync') return json(403, { error: 'main counter only' });
+      if(method !== 'POST') return json(405, { error: 'POST required' });
+      return relayStaff(this, path, text);
+    }
     // --- Phase 3.1: Secure Cloud Incremental Ingestion ---
     if(path === '/api/sync/ops'){
       if(method === 'GET'){
@@ -4894,6 +4901,97 @@ async function driveCallback(request, env){
   return page(true, `Backups of every hotel will go to ${email || 'this Google account'} every night, in the folder "${DRIVE_ROOT}".`);
 }
 
+// ----- Cloud QR for the HoReCa One desktop app: guests order over their own internet -----
+// The desktop PC publishes its menu and table tokens (sync key), pulls new orders and calls every few seconds,
+// and sends back each table's order status. Guests open /o/<HOTEL>/<table token>. Prices and items always come
+// from the published menu; the PC still accepts or rejects each order.
+const RELAY_PAGE = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Menu</title>\n<style>\n:root{--bg:#F5F5F7;--card:#fff;--ink:#1D1D1F;--mute:#6E6E73;--line:#E8E8ED;--blue:#0071E3;--green:#1A7F37;--red:#D70015}\n*{box-sizing:border-box}\nbody{margin:0;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}\nheader{position:sticky;top:0;z-index:5;background:rgba(245,245,247,.9);backdrop-filter:blur(16px);padding:16px 18px 10px}\nh1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em}\n.sub{color:var(--mute);font-size:14px;font-weight:600;margin-top:2px}\n.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}\n.cats button{flex:0 0 auto;height:34px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:var(--mute);font-family:inherit;font-weight:600;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06)}\n.cats button.on{background:var(--ink);color:#fff}\nmain{padding:4px 14px 140px}\nh2{font-size:15px;color:var(--mute);margin:18px 6px 8px}\n.item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}\n.dot{width:14px;height:14px;border:2px solid var(--green);border-radius:3px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}\n.dot i{width:6px;height:6px;border-radius:50%;background:var(--green)}\n.dot.nv{border-color:var(--red)} .dot.nv i{background:var(--red)}\n.nm{flex:1;min-width:0}.nm b{display:block;font-size:15px}.nm span{font-size:14px;color:var(--mute)}\n.add{height:36px;min-width:76px;border:0;border-radius:999px;background:#E8F2FD;color:var(--blue);font-family:inherit;font-weight:700;font-size:14px}\n.qty{display:flex;align-items:center;background:#F2F2F7;border-radius:999px}\n.qty button{width:36px;height:36px;border:0;background:none;font-family:inherit;font-weight:700;font-size:18px;color:var(--ink)}\n.qty b{min-width:22px;text-align:center}\n.bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:none}\n.bar button{width:100%;height:56px;border:0;border-radius:18px;background:var(--blue);color:#fff;font-family:inherit;font-weight:700;font-size:16px;box-shadow:0 10px 24px -10px var(--blue)}\n.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:10}\n.panel{background:#fff;width:100%;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}\n.panel h3{margin:0 0 12px;font-size:20px}\n.row{display:flex;justify-content:space-between;font-size:15px;padding:6px 0}\nlabel{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:12px}\ninput{width:100%;height:46px;border:0;border-radius:12px;background:#F2F2F7;padding:0 14px;font-family:inherit;font-weight:500;font-size:16px;margin-top:6px}\n.total{font-size:22px;font-weight:800;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px}\n.note{font-size:12px;color:var(--mute);margin-top:4px}\n.msg{text-align:center;padding:60px 24px}\n.msg b{display:block;font-size:22px;margin-bottom:8px}\n.err{color:var(--red);font-size:14px;font-weight:600;margin-top:10px;min-height:18px}\nmain{padding-bottom:190px}\n.mine{background:var(--card);border-radius:18px;padding:14px 16px;margin:10px 0 4px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);display:none}\n.mine h4{margin:0 0 6px;font-size:15px}.mine .row{font-size:14px;padding:4px 0}\n.st{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px}\n.st.kitchen{background:#E8F5EC;color:var(--green)}.st.added{background:#E8F2FD;color:var(--blue)}.st.waiting{background:#FFF4E5;color:#C93400}\n.svc{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px;z-index:4}\n.svc button{height:48px;border:0;border-radius:16px;background:#fff;color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px rgba(0,0,0,.08)}\n.svc button.on{background:#E8F5EC;color:var(--green)}\n.bar{bottom:calc(70px + env(safe-area-inset-bottom))!important}\n.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1D1D1F;color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;display:none;z-index:20}\n</style>\n</head>\n<body>\n<header><h1 id=\"shop\">Menu</h1><div class=\"sub\" id=\"table\">Loading\u2026</div><div class=\"cats\" id=\"cats\"></div></header>\n<main><div class=\"mine\" id=\"mine\"></div><div id=\"list\"></div></main>\n<div class=\"svc\" id=\"svc\"><button type=\"button\" data-call=\"waiter\">Call waiter</button><button type=\"button\" data-call=\"water\">Water</button><button type=\"button\" data-call=\"bill\">Bill please</button></div>\n<div class=\"toast\" id=\"toast\"></div>\n<div class=\"bar\" id=\"bar\"><button id=\"view\" type=\"button\">View order</button></div>\n<div class=\"sheet\" id=\"sheet\">\n  <div class=\"panel\">\n    <h3>Your order</h3>\n    <div id=\"lines\"></div>\n    <div class=\"row total\"><span>Total</span><span id=\"tot\"></span></div>\n    <div class=\"note\">Includes GST. Pay at the counter or to your waiter.</div>\n    <label for=\"nm\">Your name (optional)</label><input id=\"nm\" autocomplete=\"name\" maxlength=\"60\">\n    <label for=\"ph\">Mobile for your bill on WhatsApp (optional)</label><input id=\"ph\" inputmode=\"tel\" autocomplete=\"tel\" maxlength=\"14\">\n    <div class=\"err\" id=\"err\"></div>\n    <button id=\"send\" type=\"button\" style=\"width:100%;height:56px;border:0;border-radius:18px;background:var(--blue);color:#fff;font-family:inherit;font-weight:700;font-size:16px;margin-top:6px\">Send order</button>\n    <button id=\"close\" type=\"button\" style=\"width:100%;height:46px;border:0;background:none;color:var(--mute);font-family:inherit;font-weight:600;font-size:15px;margin-top:6px\">Add more items</button>\n  </div>\n</div>\n<script>\nconst parts = location.pathname.split('/').filter(Boolean), token = parts[2] || '', hotel = (parts[1] || '').toUpperCase()\nconst H = { 'X-Setu-Hotel': hotel }\nconst JH = { 'Content-Type': 'application/json', 'X-Setu-Hotel': hotel }\nconst rs = p => '\u20b9' + (p / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })\nlet items = [], cart = {}, activeCat = 'All'\nlet orderId = ''\nconst cid = () => (orderId ||= Math.random().toString(36).slice(2) + Date.now().toString(36))\nconst $ = id => document.getElementById(id)\nfunction esc(s){return String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]))}\nasync function load(){\n  try{\n    const r = await fetch('/api/relay/g/menu?t=' + encodeURIComponent(token), { headers: H }); const d = await r.json()\n    if(!r.ok) throw new Error(d.error || 'Menu not available')\n    items = d.items; $('shop').textContent = d.shop || 'Menu'; $('table').textContent = 'Table ' + d.table; document.title = d.shop || 'Menu'\n    render()\n  }catch(e){ $('list').innerHTML = '<div class=\"msg\"><b>Menu not available</b>' + esc(e.message) + '</div>'; $('table').textContent='' }\n}\nfunction render(){\n  const cats = ['All', ...new Set(items.map(i => i.cat))]\n  $('cats').innerHTML = cats.map(c => `<button type=\"button\" class=\"${c===activeCat?'on':''}\" data-c=\"${esc(c)}\">${esc(c)}</button>`).join('')\n  const shown = items.filter(i => activeCat==='All' || i.cat===activeCat)\n  let html = '', last = ''\n  for(const i of shown){\n    if(i.cat !== last){ html += `<h2>${esc(i.cat)}</h2>`; last = i.cat }\n    const q = cart[i.id] || 0\n    html += `<div class=\"item\"><span class=\"dot ${i.veg?'':'nv'}\" aria-label=\"${i.veg?'Veg':'Non-veg'}\"><i></i></span><div class=\"nm\"><b>${esc(i.name)}</b><span>${rs(i.price)}</span></div>` +\n      (q ? `<div class=\"qty\"><button type=\"button\" aria-label=\"Remove one\" data-m=\"${i.id}\">\u2212</button><b>${q}</b><button type=\"button\" aria-label=\"Add one\" data-p=\"${i.id}\">+</button></div>`\n         : `<button class=\"add\" type=\"button\" data-p=\"${i.id}\">Add</button>`) + '</div>'\n  }\n  $('list').innerHTML = html\n  const n = Object.values(cart).reduce((a,b)=>a+b,0)\n  $('bar').style.display = n ? 'block' : 'none'\n  $('view').textContent = `View order \u00b7 ${n} item${n>1?'s':''} \u00b7 ${rs(total())}`\n}\nfunction total(){ return Math.round(items.reduce((s,i)=> s + (cart[i.id]||0) * i.price * (1 + i.gst/100), 0)) }\ndocument.addEventListener('click', e => {\n  const t = e.target.closest('button'); if(!t) return\n  if(t.dataset.c){ activeCat = t.dataset.c; render() }\n  if(t.dataset.p){ const id=+t.dataset.p; cart[id]=Math.min((cart[id]||0)+1,20); render() }\n  if(t.dataset.m){ const id=+t.dataset.m; cart[id]=(cart[id]||0)-1; if(cart[id]<=0) delete cart[id]; render() }\n})\n$('view').onclick = () => {\n  $('lines').innerHTML = items.filter(i=>cart[i.id]).map(i=>`<div class=\"row\"><span>${cart[i.id]} \u00d7 ${esc(i.name)}</span><span>${rs(cart[i.id]*i.price)}</span></div>`).join('')\n  $('tot').textContent = rs(total()); $('err').textContent=''; $('sheet').style.display='flex'\n}\n$('close').onclick = () => $('sheet').style.display='none'\n$('send').onclick = async () => {\n  const btn = $('send'); btn.disabled = true; btn.textContent = 'Sending\u2026'\n  try{\n    const lines = Object.entries(cart).map(([id,qty])=>({item_id:+id, qty, note:''}))\n    const r = await fetch('/api/relay/g/order', {method:'POST', headers:JH, body: JSON.stringify({t:token, cid: cid(), name:$('nm').value, phone:$('ph').value, lines})})\n    const d = await r.json(); if(!r.ok) throw new Error(d.error || 'Could not send')\n    cart = {}; orderId = ''; $('sheet').style.display='none'; render(); status()\n    toast('Order sent. Staff will confirm it shortly.'); window.scrollTo({top:0,behavior:'smooth'})\n  }catch(e){ $('err').textContent = e.message } finally { btn.disabled=false; btn.textContent='Send order' }\n}\nconst LBL = { kitchen: 'In kitchen', added: 'Added', waiting: 'Waiting for staff' }\nfunction toast(t){ const x=$('toast'); x.textContent=t; x.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>x.style.display='none',2600) }\nasync function status(){\n  try{\n    const r = await fetch('/api/relay/g/status?t=' + encodeURIComponent(token), { headers: H }); if(!r.ok) return\n    const d = await r.json()\n    const m = $('mine')\n    if(!d.lines.length){ m.style.display='none' } else {\n      m.innerHTML = '<h4>Your order so far</h4>' + d.lines.map(l=>`<div class=\"row\"><span>${l.qty} \u00d7 ${esc(l.name)}<span class=\"st ${l.status}\">${LBL[l.status]||''}</span></span><span>${rs(l.amount)}</span></div>`).join('') + `<div class=\"row total\"><span>Total so far</span><span>${rs(d.total)}</span></div>`\n      m.style.display='block'\n    }\n    document.querySelectorAll('[data-call]').forEach(b=>b.classList.toggle('on', d.calls.includes(b.dataset.call)))\n  }catch(e){}\n}\ndocument.addEventListener('click', async e => {\n  const b = e.target.closest('[data-call]'); if(!b) return\n  try{\n    const r = await fetch('/api/relay/g/call', {method:'POST', headers:JH, body: JSON.stringify({t:token, kind:b.dataset.call})})\n    const d = await r.json(); if(!r.ok) throw new Error(d.error || 'Could not send')\n    toast({waiter:'Waiter is on the way', water:'Water is on the way', bill:'Your bill is being prepared'}[b.dataset.call]); status()\n  }catch(err){ toast(err.message) }\n})\nload(); status(); setInterval(status, 8000)\n</script>\n</body>\n</html>\n";
+const RELAY_PUBLISH_MAX = 600_000;
+
+async function relayGuest(self, request, path, method, body){
+  const url = new URL(request.url), b = method === 'POST' ? body() : {};
+  const token = String((method === 'POST' ? b.t : url.searchParams.get('t')) || '');
+  const conf = self.kvGet('relay') || {};
+  const table = (conf.tables || []).find(t => t && t.token === token);
+  if(!table) return json(410, { error: 'This QR code is not active. Please ask the staff.' });
+  if(method === 'GET' && path === '/api/relay/g/menu'){
+    if(conf.on === false) return json(403, { error: 'Ordering by QR is closed right now. Please ask your waiter.' });
+    return json(200, { shop: str(conf.shop, 80), table: table.name, items: conf.items || [] });
+  }
+  if(method === 'GET' && path === '/api/relay/g/status'){
+    const st = (self.kvGet('relay_st') || {})[token] || { lines: [], total: 0, calls: [] };
+    const menu = new Map((conf.items || []).map(i => [i.id, i]));
+    const lines = [...(st.lines || [])], calls = new Set(st.calls || []);
+    let total = +st.total || 0;
+    for(const r of self.sql.exec('SELECT kind, body FROM relay_inbox WHERE token = ? ORDER BY at', token).toArray()){
+      let x = {}; try{ x = JSON.parse(r.body); }catch(e){}
+      if(r.kind === 'order') for(const l of x.lines || []){
+        const m = menu.get(l.item_id); if(!m) continue;
+        const amount = Math.round(l.qty * m.price * (100 + (+m.gst || 0)) / 100);
+        lines.push({ name: m.name, qty: l.qty, amount, status: 'waiting' }); total += amount;
+      } else calls.add(r.kind);
+    }
+    return json(200, { table: table.name, lines, total, calls: [...calls] });
+  }
+  if(method !== 'POST') return json(405, { error: 'POST required' });
+  if(conf.on === false) return json(403, { error: 'Ordering by QR is closed right now. Please ask your waiter.' });
+  // fake / prank orders: per-IP and per-table limits
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const hit = self.kvGet('rip:' + ip) || { n: 0, at: Date.now() };
+  if(Date.now() - hit.at > 3600e3){ hit.n = 0; hit.at = Date.now(); }
+  if(hit.n >= 40) return json(429, { error: 'Too many requests. Please ask the staff.' });
+  if(path === '/api/relay/g/order'){
+    const cid = String(b.cid || '');
+    if(!/^[a-z0-9]{6,40}$/.test(cid)) return json(400, { error: 'bad order' });
+    if(self.sql.exec('SELECT 1 FROM relay_inbox WHERE id = ?', 'o' + cid).toArray().length) return json(200, { ok: true, again: true });
+    const pend = self.sql.exec("SELECT COUNT(*) AS n FROM relay_inbox WHERE token = ? AND kind = 'order'", token).toArray()[0].n;
+    if(pend >= 5) return json(429, { error: 'Your earlier orders are still waiting for staff. Please ask your waiter.' });
+    const ids = new Set((conf.items || []).map(i => i.id));
+    const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, 30).map(l => ({ item_id: +l.item_id, qty: Math.round(+l.qty || 0), note: str(l.note, 80) }))
+      .filter(l => ids.has(l.item_id) && l.qty >= 1 && l.qty <= 20);
+    if(!lines.length) return json(400, { error: 'Please add an item' });
+    hit.n++; self.kvSet('rip:' + ip, hit);
+    self.sql.exec("INSERT INTO relay_inbox (id, kind, token, body, at) VALUES (?, 'order', ?, ?, ?)", 'o' + cid, token, JSON.stringify({ lines, name: str(b.name, 60), phone: str(b.phone, 14) }), Date.now());
+    return json(200, { ok: true });
+  }
+  if(path === '/api/relay/g/call'){
+    const kind = ['waiter', 'water', 'bill'].includes(b.kind) ? b.kind : 'waiter';
+    if(!self.sql.exec('SELECT 1 FROM relay_inbox WHERE token = ? AND kind = ?', token, kind).toArray().length){
+      hit.n++; self.kvSet('rip:' + ip, hit);
+      self.sql.exec('INSERT INTO relay_inbox (id, kind, token, body, at) VALUES (?, ?, ?, ?, ?)', 'c' + randomHex(8), kind, token, '{}', Date.now());
+    }
+    return json(200, { ok: true });
+  }
+  return json(404, { error: 'not found' });
+}
+
+// Desktop PC side (sync key only)
+async function relayStaff(self, path, text){
+  let b = {};
+  try{ b = JSON.parse(text || '{}'); }catch(e){ return json(400, { error: 'bad request' }); }
+  if(path === '/api/relay/publish'){
+    if((text || '').length > RELAY_PUBLISH_MAX) return json(413, { error: 'menu too large' });
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 2000).map(i => ({ id: +i.id, name: str(i.name, 80), cat: str(i.cat, 40) || 'Menu', price: Math.max(0, Math.round(+i.price || 0)), gst: Math.max(0, Math.min(28, +i.gst || 0)), veg: i.veg !== false }));
+    const tables = (Array.isArray(b.tables) ? b.tables : []).slice(0, 300).filter(t => t && /^[A-Za-z0-9_-]{8,64}$/.test(t.token)).map(t => ({ token: t.token, name: str(t.name, 20) }));
+    self.kvSet('relay', { shop: str(b.shop, 80), on: b.on !== false, items, tables, at: Date.now() });
+    return json(200, { ok: true, items: items.length, tables: tables.length });
+  }
+  if(path === '/api/relay/pull'){
+    const items = self.sql.exec('SELECT id, kind, token, body, at FROM relay_inbox ORDER BY at LIMIT 50').toArray();
+    return json(200, { items });
+  }
+  if(path === '/api/relay/ack'){
+    for(const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 100)) self.sql.exec('DELETE FROM relay_inbox WHERE id = ?', String(id));
+    return json(200, { ok: true });
+  }
+  if(path === '/api/relay/status'){
+    if((text || '').length > RELAY_PUBLISH_MAX) return json(413, { error: 'too large' });
+    self.kvSet('relay_st', b.tables && typeof b.tables === 'object' ? b.tables : {});
+    return json(200, { ok: true });
+  }
+  return json(404, { error: 'not found' });
+}
+
 // ----- Super Admin (vendor) -----
 const normHost = h => String(h || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/\.$/, '');
 const validHost = h => /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h);
@@ -5343,6 +5441,7 @@ export default {
       if(path === '/' || path === '/index.html') return Response.redirect(url.origin + '/hotel_erp.html', 302);
       // Table QR: /q/<HOTEL>/<token> opens the guest menu page (the page reads the code and token from the address)
       if(/^\/q\/[a-zA-Z0-9_-]{3,20}\/[a-zA-Z0-9_-]{1,64}\/?$/i.test(path)) return env.ASSETS.fetch(new Request(new URL('/qr', url), request));
+      if(/^\/o\/[A-Za-z0-9]{4,12}\/[A-Za-z0-9_-]{8,64}\/?$/.test(path)) return new Response(RELAY_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       if(path === '/download/Setu-POS-Setup.exe') return installerDownload(request, env, url);
       return env.ASSETS.fetch(request);
     }
