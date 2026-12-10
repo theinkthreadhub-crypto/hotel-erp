@@ -3523,6 +3523,8 @@ export class SetuHotel extends DurableObject {
     if(path.startsWith('/api/relay/g/')) return relayGuest(this, request, path, method, body);
     // HoReCa One owner view from anywhere: read-only snapshot, opened with a key the shop PC handed to the owner's phone
     if(method === 'GET' && path === '/api/relay/r/snap') return relayOwner(this, request);
+    // HoReCa One phone app over the internet: the request waits here until the shop PC (long-polling) answers it
+    if(path.startsWith('/api/relay/m/')) return relayPhone(this, request, path, url, text);
     // A dish photo: public like any picture on the menu; only this hotel's own photos exist here
     const mm = method === 'GET' && /^\/api\/media\/(m_[0-9a-f]{32})(\.t)?$/.exec(path);
     if(mm){
@@ -4970,6 +4972,54 @@ async function relayGuest(self, request, path, method, body){
 }
 
 // Desktop PC side (sync key only)
+function rpcInit(self){
+  if(self._rpcQueue) return;
+  self._rpcQueue = []; self._rpcWaiters = []; self._rpcPending = new Map(); self._rpcIp = new Map(); self._pcSeen = 0;
+}
+
+const PHONE_OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HoReCa One</title></head>
+<body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#F5F5F7;color:#1D1D1F;text-align:center;padding:70px 24px;margin:0">
+<h2 style="font-size:24px">Shop PC is offline</h2><p style="color:#6E6E73;font-size:16px;line-height:1.5">HoReCa One on the shop PC is closed or has no internet.<br>Open it on the PC, or use the app on the shop Wi-Fi.</p>
+<button onclick="location.reload()" style="width:100%;max-width:320px;height:52px;background:#0071E3;color:#fff;border:0;border-radius:16px;font-size:16px;font-weight:700;margin-top:10px">Try again</button>
+<p style="margin-top:40px;color:#6E6E73;font-size:13px">HoReCa One &middot; Help 92772 08955</p></body></html>`;
+
+// Phone app over the internet: /api/relay/m/<call> is handed to the shop PC (which runs it on its own phone-app
+// server, with the phone's own sign-in token) and the answer comes back here. '__page' = the app page itself.
+async function relayPhone(self, request, path, url, text){
+  rpcInit(self);
+  const rest = path.slice('/api/relay/m/'.length);
+  const page = rest === '__page';
+  if(!page && !/^[A-Za-z0-9/_.-]{1,120}$/.test(rest)) return json(404, { error: 'not found' });
+  const ip = request.headers.get('CF-Connecting-IP') || 'x';
+  const r = self._rpcIp.get(ip);
+  const fresh = r && Date.now() - r.at < 3600000;
+  if(fresh && r.n >= 1500) return json(429, { error: 'Too many requests. Please wait a while.' });
+  self._rpcIp.set(ip, { n: (fresh ? r.n : 0) + 1, at: fresh ? r.at : Date.now() });
+  if(self._rpcIp.size > 5000) self._rpcIp.clear();
+  const offline = () => page ? new Response(PHONE_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
+    : json(503, { error: 'The shop PC is offline or has no internet. Open HoReCa One on the PC, or use the shop Wi-Fi.' });
+  if(!self._pcSeen || Date.now() - self._pcSeen > 45000) return offline();
+  const method = page ? 'GET' : request.method;
+  if(!['GET', 'POST'].includes(method)) return json(405, { error: 'method' });
+  const body = method === 'POST' ? String(text || '') : '';
+  if(body.length > 65536) return json(413, { error: 'too large' });
+  if(self._rpcPending.size > 200) return json(503, { error: 'Busy, please try again' });
+  const id = randomHex(8);
+  const hotel = String(request.headers.get('X-Setu-Hotel') || '');
+  return new Promise(resolve => {
+    const t = setTimeout(() => { self._rpcPending.delete(id); resolve(page ? offline() : json(504, { error: 'The shop PC did not answer. Please try again.' })); }, 25000);
+    self._rpcPending.set(id, a => {
+      clearTimeout(t);
+      let out = a.body;
+      // the page learns it runs over the internet (its calls then go to /api/relay/m/...)
+      if(page && a.status === 200) out = out.replace('<head>', `<head><script>window.HO_CLOUD=${JSON.stringify({ hotel })}</script>`);
+      resolve(new Response(out, { status: a.status, headers: { 'content-type': a.ctype || (page ? 'text/html; charset=utf-8' : 'application/json'), 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }));
+    });
+    self._rpcQueue.push({ id, method, path: page ? '/m' : '/m/api/' + rest + url.search, token: String(request.headers.get('X-Setu-Token') || '').slice(0, 128), body });
+    for(const w of self._rpcWaiters.splice(0)) w();
+  });
+}
+
 // Owner view (HoReCa One desktop): GET with X-Remote-Key; the key's hash must be one the shop PC sent. Wrong keys
 // from one IP are limited (20 per 15 minutes).
 async function relayOwner(self, request){
@@ -5004,6 +5054,20 @@ async function relayStaff(self, path, text){
   if(path === '/api/relay/ack'){
     for(const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 100)) self.sql.exec('DELETE FROM relay_inbox WHERE id = ?', String(id));
     return json(200, { ok: true });
+  }
+  if(path === '/api/relay/rpc/wait'){
+    // the shop PC waits here (up to 20 s) for phone-app requests that came over the internet
+    rpcInit(self);
+    self._pcSeen = Date.now();
+    if(!self._rpcQueue.length) await new Promise(res => { self._rpcWaiters.push(res); setTimeout(res, 20000); });
+    self._pcSeen = Date.now();
+    return json(200, { items: self._rpcQueue.splice(0, 20) });
+  }
+  if(path === '/api/relay/rpc/reply'){
+    rpcInit(self);
+    const done = self._rpcPending.get(String(b.id || ''));
+    if(done){ self._rpcPending.delete(String(b.id)); done({ status: Math.max(200, Math.min(599, +b.status || 200)), body: String(b.body || '').slice(0, 2000000), ctype: str(b.ctype, 80) }); }
+    return json(200, { ok: !!done });
   }
   if(path === '/api/relay/owner'){
     // the shop PC's snapshot for the owner view + hashes of the open owner links (empty list = all closed)
@@ -5469,6 +5533,8 @@ export default {
       if(path === '/' || path === '/index.html') return Response.redirect(url.origin + '/hotel_erp.html', 302);
       // Table QR: /q/<HOTEL>/<token> opens the guest menu page (the page reads the code and token from the address)
       if(/^\/q\/[a-zA-Z0-9_-]{3,20}\/[a-zA-Z0-9_-]{1,64}\/?$/i.test(path)) return env.ASSETS.fetch(new Request(new URL('/qr', url), request));
+      const pm = /^\/m\/([A-Za-z0-9]{4,12})\/?$/.exec(path);
+      if(pm) return hotelStub(env, pm[1].toUpperCase()).fetch(new Request(url.origin + '/api/relay/m/__page', { headers: { 'X-Setu-Hotel': pm[1].toUpperCase(), 'CF-Connecting-IP': request.headers.get('CF-Connecting-IP') || '' } }));
       if(/^\/r\/[A-Za-z0-9]{4,12}\/?$/.test(path)) return new Response(OWNER_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } });
       if(/^\/o\/[A-Za-z0-9]{4,12}\/[A-Za-z0-9_-]{8,64}\/?$/.test(path)) return new Response(RELAY_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       if(path === '/download/Setu-POS-Setup.exe') return installerDownload(request, env, url);
