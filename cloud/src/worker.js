@@ -4485,6 +4485,147 @@ async function webhook(request, env){
   return r.ok ? json(200, { ok: true }) : json(500, { error: 'retry' });
 }
 
+// ----- Google Drive: every hotel's backup also goes to the vendor's own Google Drive -----
+// The Super Admin saves a Google OAuth client and presses "Connect Google Drive" once; the refresh
+// token stays only in the Registry (never in any hotel's app). Scope drive.file: the cloud can see
+// and change only the files it made itself, not the rest of the Drive.
+// Each night a cron puts one gzip file per hotel in "HoReCa One Backups/<CODE> - <name>/" and keeps
+// DRIVE_KEEP_DAYS days. Free Cloudflare plans allow ~50 outside calls per run, so each run does a
+// small batch (DRIVE_BATCH) and the cron repeats every 15 minutes through the night.
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_ROOT = 'HoReCa One Backups';
+const GTOKEN = env => (env.GOOGLE_OAUTH_BASE || 'https://oauth2.googleapis.com') + '/token';   // overridable only for local tests
+const driveConf = async env => (await regJson(env, '/conf/get', { k: 'gdrive' })).v || {};
+const driveSave = (env, v) => regCall(env, '/conf/set', { k: 'gdrive', v });
+
+async function driveToken(env, c){
+  const r = await fetch(GTOKEN(env), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: c.cid, client_secret: c.csec, refresh_token: c.refresh, grant_type: 'refresh_token' }) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok || !j.access_token) throw new Error(j.error === 'invalid_grant' ? 'Google access was removed. Connect Google Drive again.' : 'Google login failed: ' + (j.error_description || j.error || r.status));
+  return j.access_token;
+}
+
+let GAPI = 'https://www.googleapis.com';
+async function gapi(tok, url, opt = {}){
+  const r = await fetch(url.startsWith('http') ? url : GAPI + '/drive/v3/' + url,
+    { ...opt, headers: { authorization: 'Bearer ' + tok, ...(opt.json ? { 'content-type': 'application/json' } : {}), ...(opt.headers || {}) }, body: opt.json ? JSON.stringify(opt.json) : opt.body });
+  if(!r.ok){ const t = await r.text().catch(() => ''); const e = new Error(`Google Drive ${r.status}: ${t.slice(0, 160)}`); e.status = r.status; throw e; }
+  return r;
+}
+
+async function driveFolder(tok, name, parent){
+  const j = await (await gapi(tok, 'files?fields=id', { method: 'POST', json: { name, mimeType: 'application/vnd.google-apps.folder', ...(parent ? { parents: [parent] } : {}) } })).json();
+  return j.id;
+}
+
+// Resumable upload: works for any size (a big hotel can be tens of MB)
+async function driveUpload(tok, name, parent, bytes){
+  const start = await gapi(tok, GAPI + '/upload/drive/v3/files?uploadType=resumable&fields=id',
+    { method: 'POST', json: { name, parents: [parent], mimeType: 'application/gzip' }, headers: { 'X-Upload-Content-Type': 'application/gzip', 'X-Upload-Content-Length': String(bytes.length) } });
+  const loc = start.headers.get('location');
+  if(!loc) throw new Error('Google Drive did not start the upload');
+  return (await (await gapi(tok, loc, { method: 'PUT', body: bytes, headers: { 'content-type': 'application/gzip' } })).json()).id;
+}
+
+const gzipBytes = async text => new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+
+// One run of the nightly job: the next batch of hotels not yet backed up today
+async function driveBackupRun(env, opts = {}){
+  if(env.GOOGLE_API_BASE) GAPI = env.GOOGLE_API_BASE;
+  const c = await driveConf(env);
+  if(!c.refresh) return { skipped: 'Google Drive is not connected' };
+  const day = istDay(), keep = Math.max(3, +env.DRIVE_KEEP_DAYS || 30), batch = Math.max(1, Math.min(50, +opts.batch || +env.DRIVE_BATCH || 6));
+  const done = c.done && c.doneDay === day ? c.done : {};
+  const all = ((await regJson(env, '/list', {})).hotels || []).filter(h => h.code && h.status !== 'deleted');
+  const todo = all.filter(h => !done[h.code]).slice(0, batch);
+  const out = { day, total: all.length, done: Object.keys(done).length, now: [], errors: [] };
+  if(!todo.length){ return out; }
+  let tok;
+  try{ tok = await driveToken(env, c); }
+  catch(e){ await driveSave(env, { ...(await driveConf(env)), last: { at: Date.now(), ok: false, error: e.message } }); throw e; }
+  const folders = { ...(c.folders || {}) };
+  let root = c.root;
+  for(const h of todo){
+    try{
+      const text = await (await hotelStub(env, h.code).fetch('https://hotel/internal/backup', { method: 'POST', body: '{}' })).text();
+      const bytes = await gzipBytes(text);
+      const put = async () => {
+        if(!root) root = await driveFolder(tok, DRIVE_ROOT);
+        if(!folders[h.code]) folders[h.code] = await driveFolder(tok, `${h.code} - ${String(h.name || '').replace(/[\\/]/g, ' ').slice(0, 60)}`, root);
+        return driveUpload(tok, `${h.code} ${day}.json.gz`, folders[h.code], bytes);
+      };
+      try{ await put(); }
+      catch(e){ if(e.status !== 404) throw e; root = root && e.message.includes(root) ? null : root; delete folders[h.code]; await put(); }   // folder was deleted in Drive: make it again
+      // Keep only the last `keep` days in this hotel's folder
+      const before = new Date(Date.now() - keep * DAY).toISOString();
+      const old = await (await gapi(tok, 'files?fields=files(id)&pageSize=20&q=' + encodeURIComponent(`'${folders[h.code]}' in parents and createdTime < '${before}' and trashed = false`))).json();
+      for(const f of (old.files || []).slice(0, 5)) await gapi(tok, 'files/' + f.id, { method: 'DELETE' }).catch(() => {});
+      done[h.code] = bytes.length;
+      out.now.push({ code: h.code, kb: Math.round(bytes.length / 1024) });
+    }catch(e){
+      out.errors.push({ code: h.code, error: e.message });
+      done[h.code] = -1;   // try again tomorrow; one broken hotel must not block the others
+    }
+  }
+  out.done = Object.keys(done).length;
+  const latest = await driveConf(env);
+  if(latest.refresh) await driveSave(env, { ...latest, root, folders, done, doneDay: day,
+    last: { at: Date.now(), ok: !out.errors.length, day, sent: Object.values(done).filter(n => n > 0).length, failed: Object.values(done).filter(n => n < 0).length, total: all.length, error: out.errors.length ? `${out.errors[0].code}: ${out.errors[0].error}` : '' } });
+  return out;
+}
+
+async function driveAdmin(request, env, body){
+  const c = await driveConf(env);
+  const redirect = new URL(request.url).origin + '/api/drive/callback';
+  const view = v => json(200, { hasClient: !!(v.cid && v.csec), clientEnd: v.cid ? v.cid.slice(0, 12) : '', connected: !!v.refresh, email: v.email || '',
+    last: v.last || null, redirect, keepDays: Math.max(3, +env.DRIVE_KEEP_DAYS || 30), batch: Math.max(1, +env.DRIVE_BATCH || 6) });
+  if(body.set){
+    const cid = String(body.clientId || '').trim(), csec = String(body.clientSecret || '').trim();
+    if(cid && !/^[0-9]+-[a-z0-9_]+\.apps\.googleusercontent\.com$/.test(cid)) return json(400, { error: 'This does not look like a Google OAuth Client ID (…apps.googleusercontent.com)' });
+    if(csec && !/^[A-Za-z0-9_-]{20,80}$/.test(csec)) return json(400, { error: 'This does not look like a Google Client Secret' });
+    const nv = { ...c, cid: cid || c.cid || '', csec: csec || c.csec || '' };
+    if(cid && cid !== c.cid){ delete nv.refresh; delete nv.email; }   // new client: connect again
+    await driveSave(env, nv);
+    return view(nv);
+  }
+  if(body.start){
+    if(!c.cid || !c.csec) return json(400, { error: 'Save the Client ID and Client Secret first' });
+    const state = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join('');
+    await driveSave(env, { ...c, state, stateUntil: Date.now() + 15 * 60000 });
+    const q = new URLSearchParams({ client_id: c.cid, redirect_uri: redirect, response_type: 'code', scope: DRIVE_SCOPE, access_type: 'offline', prompt: 'consent', state });
+    return json(200, { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q });
+  }
+  if(body.disconnect){
+    const nv = { cid: c.cid, csec: c.csec };
+    await driveSave(env, nv);
+    return view(nv);
+  }
+  if(body.run){
+    try{ const r = await driveBackupRun(env, { batch: body.batch }); return json(200, { ...r, status: JSON.parse(await (await view(await driveConf(env))).text()) }); }
+    catch(e){ return json(400, { error: e.message }); }
+  }
+  return view(c);
+}
+
+// Google sends the browser back here after "Allow". The one-time state proves the Super Admin started it.
+async function driveCallback(request, env){
+  if(env.GOOGLE_API_BASE) GAPI = env.GOOGLE_API_BASE;
+  const url = new URL(request.url), c = await driveConf(env);
+  const page = (ok, msg) => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;padding:32px;max-width:520px;margin:auto"><h2 style="color:${ok ? '#15803d' : '#b91c1c'}">${ok ? 'Google Drive connected' : 'Not connected'}</h2><p>${msg.replace(/[<>&]/g, '')}</p><p><a href="/admin.html">Back to Super Admin</a></p></body>`, { status: ok ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  const state = url.searchParams.get('state') || '';
+  if(!c.state || !sameText(state, c.state) || Date.now() > (+c.stateUntil || 0)) return page(false, 'This link is old or was not started from Super Admin. Press "Connect Google Drive" again.');
+  if(url.searchParams.get('error')) { await driveSave(env, { ...c, state: '', stateUntil: 0 }); return page(false, 'Google access was not allowed.'); }
+  const r = await fetch(GTOKEN(env), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: c.cid, client_secret: c.csec, redirect_uri: url.origin + '/api/drive/callback', grant_type: 'authorization_code' }) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok || !j.refresh_token) return page(false, 'Google did not give access: ' + (j.error_description || j.error || r.status));
+  let email = '';
+  try{ email = ((await (await gapi(j.access_token, 'about?fields=user(emailAddress)')).json()).user || {}).emailAddress || ''; }catch(e){}
+  await driveSave(env, { cid: c.cid, csec: c.csec, refresh: j.refresh_token, email, connectedAt: Date.now() });
+  return page(true, `Backups of every hotel will go to ${email || 'this Google account'} every night, in the folder "${DRIVE_ROOT}".`);
+}
+
 // ----- Super Admin (vendor) -----
 const normHost = h => String(h || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/\.$/, '');
 const validHost = h => /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h);
@@ -4589,6 +4730,7 @@ async function admin(request, env, path){
   }
 
   // ----- Setu AI settings (one Gemini key for all hotels) -----
+  if(path === '/api/admin/drive') return driveAdmin(request, env, body);
   if(path === '/api/admin/ai'){
     const c = await aiConf(env), u = await regJson(env, '/ai/use', { code: '' });
     if(body.set){
@@ -4820,6 +4962,10 @@ async function installerDownload(request, env, url){
 }
 
 export default {
+  // Nightly Google Drive backups (wrangler.toml [triggers]); each run does one small batch
+  async scheduled(event, env, ctx){
+    ctx.waitUntil(driveBackupRun(env).catch(e => console.log('drive backup', e.message)));
+  },
   async fetch(request, env){
         if(request.method === "OPTIONS"){
       return new Response(null, {
@@ -4849,6 +4995,7 @@ export default {
     if(path === '/api/integrations/zomato/order')return aggregatorWebhook(request,env,'zomato');
     if(path === '/api/integrations/swiggy/order')return aggregatorWebhook(request,env,'swiggy');
     if(path === '/api/update') return json(200, await updateManifest(env, request));
+    if(path === '/api/drive/callback' && request.method === 'GET') return driveCallback(request, env);
     if(path.startsWith('/api/admin/')) return admin(request, env, path);
     // The hotel's own domain decides the hotel; a header from the browser cannot override it
     const byHost = await hostHotel(env, url.hostname);

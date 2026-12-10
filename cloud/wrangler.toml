@@ -56,5 +56,9 @@ class_name = "SetuRegistry"
 tag = "v1"
 new_sqlite_classes = ["SetuHotel", "SetuRegistry"]
 
+# Nightly Google Drive backups: every 15 minutes from 02:00 to 05:45 IST (20:30-00:15 UTC), a small batch of hotels per run
+[triggers]
+crons = ["*/15 20-23 * * *"]
+
 [observability]
 enabled = true
