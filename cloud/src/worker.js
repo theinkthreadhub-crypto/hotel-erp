@@ -4528,6 +4528,16 @@ async function driveUpload(tok, name, parent, bytes){
   return (await (await gapi(tok, loc, { method: 'PUT', body: bytes, headers: { 'content-type': 'application/gzip' } })).json()).id;
 }
 
+// Which backup files stay in Drive: name "<CODE> YYYY-MM-DD.json.gz"; files with another name are never deleted
+function driveKeepFile(name, today, keep = 30){
+  const m = /\s(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(String(name || ''));
+  if(!m) return true;
+  const age = Math.round((Date.parse(today) - Date.parse(m[1])) / DAY);
+  if(age < keep) return true;
+  if(age < 92 && new Date(m[1] + 'T00:00:00Z').getUTCDay() === 0) return true;
+  return age < 400 && m[1].endsWith('-01');
+}
+
 const gzipBytes = async text => new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 
 // One run of the nightly job: the next batch of hotels not yet backed up today
@@ -4557,10 +4567,9 @@ async function driveBackupRun(env, opts = {}){
       };
       try{ await put(); }
       catch(e){ if(e.status !== 404) throw e; root = root && e.message.includes(root) ? null : root; delete folders[h.code]; await put(); }   // folder was deleted in Drive: make it again
-      // Keep only the last `keep` days in this hotel's folder
-      const before = new Date(Date.now() - keep * DAY).toISOString();
-      const old = await (await gapi(tok, 'files?fields=files(id)&pageSize=20&q=' + encodeURIComponent(`'${folders[h.code]}' in parents and createdTime < '${before}' and trashed = false`))).json();
-      for(const f of (old.files || []).slice(0, 5)) await gapi(tok, 'files/' + f.id, { method: 'DELETE' }).catch(() => {});
+      // Retention (a year of history): every day for `keep` days, every Sunday for 3 months, the 1st of every month for 13 months
+      const old = await (await gapi(tok, 'files?fields=files(id,name)&pageSize=100&q=' + encodeURIComponent(`'${folders[h.code]}' in parents and trashed = false`))).json();
+      for(const f of (old.files || []).filter(f => !driveKeepFile(f.name, day, keep)).slice(0, 5)) await gapi(tok, 'files/' + f.id, { method: 'DELETE' }).catch(() => {});
       done[h.code] = bytes.length;
       out.now.push({ code: h.code, kb: Math.round(bytes.length / 1024) });
     }catch(e){
