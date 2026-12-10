@@ -1218,7 +1218,7 @@ const driveRun = run(async () => {
   drawDrive(j.status);
 });
 const driveOff = run(async () => {
-  if(!confirm('Stop backups to this Google Drive? Files already in Drive stay there.')) return;
+  if(!(await ask('Stop backups to this Google Drive?', 'Files already in Drive stay there.', 'Disconnect', true))) return;
   drawDrive(await api('/api/admin/drive', {disconnect: true}));
 });
 
