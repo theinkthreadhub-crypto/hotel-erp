@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7">
+<meta name="robots" content="noindex">
+<title>HoReCa One</title>
+<style>
+:root{--bg:#F5F5F7;--card:#fff;--ink:#1D1D1F;--mute:#6E6E73;--line:#E8E8ED;--blue:#0071E3;--soft:#E8F2FD;--green:#1A7F37;--gsoft:#E8F5EC;--red:#D70015;--rsoft:#FDECEE;--amber:#C93400;--asoft:#FFF4E5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+header{position:sticky;top:0;z-index:5;background:rgba(245,245,247,.92);backdrop-filter:blur(16px);padding:calc(14px + env(safe-area-inset-top)) 18px 10px}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.035em}
+.sub{color:var(--mute);font-size:14px;font-weight:600;margin-top:2px}
+main{padding:6px 14px 40px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--mute);font-weight:700}
+.big{font-size:34px;font-weight:800;letter-spacing:-.04em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:15px}
+.row+.row{border-top:1px solid var(--line)}
+.muted{color:var(--mute)} .b{font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .card{margin:0 0 12px}
+.mid{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.badge{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.badge.g{background:var(--gsoft);color:var(--green)} .badge.r{background:var(--rsoft);color:var(--red)} .badge.a{background:var(--asoft);color:var(--amber)}
+.strike{text-decoration:line-through;color:var(--mute)}
+.warn{background:var(--asoft);color:var(--amber);border-radius:16px;padding:12px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.msg{text-align:center;padding:70px 24px}
+.msg b{display:block;font-size:22px;margin-bottom:8px}
+.msg p{color:var(--mute);line-height:1.5}
+.link{border:0;background:none;color:var(--blue);font-weight:600;font-size:14px;padding:0}
+.foot{text-align:center;color:var(--mute);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<header><div class="sub" id="sub">HoReCa One</div><h1 id="shop">Today</h1></header>
+<main id="main"><div class="msg"><b>Loading…</b></div></main>
+<script>
+const hotel = (location.pathname.split('/').filter(Boolean)[1] || '').toUpperCase()
+const KEY = 'ho_owner_' + hotel
+const store = { get: () => { try { return localStorage.getItem(KEY) || '' } catch { return '' } }, set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY) } catch {} } }
+// the key comes once in the link (#...), then lives only on this phone
+const fromLink = location.hash.slice(1)
+if (/^[0-9a-f]{64}$/.test(fromLink)) { store.set(fromLink); history.replaceState(null, '', location.pathname) }
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const rs = (p) => '₹' + ((p || 0) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
+const time = (iso) => iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : ''
+const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago` }
+function closed(title, text) {
+  $('main').innerHTML = `<div class="msg"><b>${esc(title)}</b><p>${text}</p></div><div class="foot">HoReCa One · Help 92772 08955</div>`
+}
+async function load() {
+  const key = store.get()
+  if (!key) return closed('Open this from the phone app', 'In the HoReCa One app on the shop Wi-Fi, go to <b>Me → See the shop from anywhere</b>.')
+  let r, d = {}
+  try { r = await fetch('/api/relay/r/snap', { headers: { 'X-Setu-Hotel': hotel, 'X-Remote-Key': key }, cache: 'no-store' }); d = await r.json() } catch { return }
+  if (r.status === 401) { store.set(''); return closed('This link is closed', 'The phone was signed out on the shop PC. Open it again from the app: <b>Me → See the shop from anywhere</b>.') }
+  if (!r.ok) return closed('Not available', esc(d.error || 'Please try again in a minute.'))
+  draw(d.snap, d.at)
+}
+function draw(s, at) {
+  $('shop').textContent = s.shop || 'Today'; document.title = s.shop || 'HoReCa One'
+  $('sub').textContent = `Updated ${ago(at)} · ${new Date(s.today + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}`
+  const b = s.day_book, sm = s.summary
+  const stale = Date.now() - new Date(at).getTime() > 5 * 60000
+  let h = stale ? `<div class="warn">Last update ${ago(at)}. The shop PC may be off or without internet; numbers may be old.</div>` : ''
+  h += `<div class="card"><h3>Sale today</h3><div class="big">${rs(b.sales)}</div>
+    <div class="muted b" style="margin-top:2px">${b.bills} bills · GST ${rs(b.gst)}${b.discount ? ' · Discount ' + rs(b.discount) : ''}</div>
+    <div style="margin-top:10px">${b.by_mode.map(([m, n, a]) => `<div class="row"><span>${esc(m === 'Credit' ? 'Due' : m)} <span class="muted">· ${n}</span></span><b>${rs(a)}</b></div>`).join('')}</div>
+    ${sm.cancelled[0] || sm.deleted[0] ? `<div class="row"><span class="muted">Not in sale: Cancelled ${sm.cancelled[0]} (${rs(sm.cancelled[1])}) · Deleted ${sm.deleted[0]} (${rs(sm.deleted[1])})</span></div>` : ''}
+    <div class="row"><span>Cash in hand</span><b>${rs(b.cash_in_hand)}</b></div>
+    <div class="row"><span>Expenses</span><b>${rs(b.expense)}</b></div></div>`
+  h += `<div class="two"><div class="card"><h3>Yesterday</h3><div class="mid">${rs(s.yesterday.total)}</div><div class="muted b">${s.yesterday.bills} bills</div></div>
+    <div class="card"><h3>This month</h3><div class="mid">${rs(s.month.total)}</div><div class="muted b">${s.month.bills} bills</div></div></div>`
+  h += `<div class="card"><h3>Running now</h3>${s.open.length ? s.open.map((t) => `<div class="row"><span><b>${esc(t.name)}</b> <span class="muted">${t.since ? 'since ' + time(t.since) : ''}</span></span><b>${rs(t.amount)}</b></div>`).join('') : '<div class="muted">No table running</div>'}
+    ${s.calls ? `<div class="row"><span class="badge a">${s.calls} guest call${s.calls > 1 ? 's' : ''} waiting</span></div>` : ''}</div>`
+  h += `<div class="card"><h3>Bills today</h3>${s.bills.length ? s.bills.map((x) => {
+    const gone = x.mode === 'Cancelled' || x.mode === 'Deleted'
+    return `<div class="row"><span><b class="${gone ? 'strike' : ''}">${esc(x.no)}</b><br><span class="muted" style="font-size:13px">${time(x.created_at)}${x.customer ? ' · ' + esc(x.customer) : ''}${x.user ? ' · ' + esc(x.user) : ''}</span></span>
+      <span style="text-align:right"><b class="${gone ? 'strike' : ''}">${rs(x.total)}</b><br><span class="badge ${gone ? 'r' : x.mode.includes('Credit') ? 'a' : 'g'}">${esc(x.mode.replace(/Credit/g, 'Due'))}</span></span></div>`
+  }).join('') : '<div class="muted">No bills yet today</div>'}</div>`
+  h += `<div class="foot">Read only · updates by itself<br><button class="link" type="button" id="forget">Remove from this phone</button><br><br>HoReCa One · Help 92772 08955</div>`
+  $('main').innerHTML = h
+  $('forget').onclick = () => { store.set(''); load() }
+}
+load()
+setInterval(load, 30000)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load() })
+</script>
+</body>
+</html>
