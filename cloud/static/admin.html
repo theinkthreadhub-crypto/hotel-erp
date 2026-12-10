@@ -542,7 +542,7 @@ function askDone(v){ layerOut($('#ask')); const r = ASK; ASK = null; r && r(v); 
 
 // ---------------- navigation ----------------
 const VIEWS = {hotels: ['Hotels', 'hotels'], keygen: ['Keygen', 'key'], tickets: ['Tickets', 'ticket'], more: ['More', 'more']};
-const SUB = {dash: 'Dashboard', add: 'New Hotel', ai: 'Setu AI', audit: 'Activity Log', blocked: 'Blocked computers', backups: 'Backups', security: 'Login security', updates: 'Software updates'};
+const SUB = {dash: 'Dashboard', add: 'New Hotel', ai: 'Setu AI', drive: 'Google Drive backup', audit: 'Activity Log', blocked: 'Blocked computers', backups: 'Backups', security: 'Login security', updates: 'Software updates'};
 let UNREAD = 0;
 function nav(){
   const top = SUB[VIEW] ? 'more' : VIEW;
@@ -561,7 +561,7 @@ const show = run(async v => {
   VIEW = v; nav();
   if(changed){ window.scrollTo(0, 0); haptic('tick'); }
   const m = $('#main'), sk = setTimeout(() => { m.innerHTML = (SKEL[v] || SKEL.def)(); }, 140);
-  try{ await ({hotels: drawHotels, keygen: drawKeygen, tickets: drawTickets, more: drawMore, dash: drawDash, add: drawAdd, ai: drawAI, audit: drawAudit, blocked: drawBlocked, backups: drawBackups, security: drawSecurity, updates: drawUpdates})[v](); }
+  try{ await ({hotels: drawHotels, keygen: drawKeygen, tickets: drawTickets, more: drawMore, dash: drawDash, add: drawAdd, ai: drawAI, drive: drawDrive, audit: drawAudit, blocked: drawBlocked, backups: drawBackups, security: drawSecurity, updates: drawUpdates})[v](); }
   finally{ clearTimeout(sk); }
   nav(); onScroll();
   if(changed || FIRST){ m.classList.remove('shown'); m.classList.add('enter'); requestAnimationFrame(() => requestAnimationFrame(() => { m.classList.add('shown'); m.classList.remove('enter'); })); }
@@ -999,6 +999,7 @@ function drawMore(){
     + row('refresh', 'Software updates', 'Newest Setu EXE: pause or release', "show('updates')")
     + `</div><div class="gh">SETTINGS</div><div class="group">`
     + row('spark', 'Setu AI', 'Gemini key and daily limit', "show('ai')")
+    + row('download', 'Google Drive backup', 'Every hotel backed up to your Drive nightly', "show('drive')")
     + row('key', 'Keygen setup', 'Create keys from this phone', "show('keygen').then(() => drawKeygenSetup())")
     + row('list', 'Activity Log', 'What changed and when', "show('audit')")
     + row('block', 'Blocked computers', 'PCs blocked when a hotel was deleted', "show('blocked')")
@@ -1185,6 +1186,40 @@ const saveAI = run(async test => {
   const j = await api('/api/admin/ai', {set: true, key: $('#ai_key').value.trim(), limit: +$('#ai_limit').value, model: $('#ai_model').value.trim(), test});
   toast(test ? (j.test && j.test.ok ? 'The key works' : 'Test failed') : 'Saved');
   drawAI(j);
+});
+
+// ----- Google Drive backup (every hotel, every night, to the vendor's Drive) -----
+async function drawDrive(res){
+  const j = res || await api('/api/admin/drive', {});
+  const L = j.last;
+  $('#main').innerHTML = backBtn() + `<div class="card"><h2>Google Drive backup</h2>
+    <p class="muted" style="margin-top:-6px">Every night (2–6 AM) each hotel’s full backup goes to your Google Drive, folder “HoReCa One Backups”, one folder per hotel. The last ${+j.keepDays} days are kept. The Google access stays only in the cloud, never in any hotel’s app, and it can open only the files it made.</p>
+    <p>Status: ${j.connected ? `<b class="ok">Connected</b> to ${esc(j.email || 'Google Drive')}` : j.hasClient ? '<b class="err">Not connected</b> — press Connect Google Drive' : '<b class="err">Not set up</b>'}</p>
+    ${L ? `<p class="muted">Last run: ${esc(new Date(L.at).toLocaleString())} · ${L.day ? `${L.sent || 0} of ${L.total || 0} hotels saved on ${esc(L.day)}` : ''}${L.failed ? ` · <span class="err">${L.failed} failed</span>` : ''}${L.error ? `<br><span class="err">${esc(L.error)}</span>` : ''}</p>` : ''}
+    <div class="btns">${j.hasClient ? `<button onclick="driveConnect()">${j.connected ? 'Connect again' : 'Connect Google Drive'}</button>` : ''}${j.connected ? `<button class="g" onclick="driveRun()">Back up now</button><button class="g" style="color:var(--bad)" onclick="driveOff()">Disconnect</button>` : ''}</div></div>
+    <div class="card"><h3>Google login (one time)</h3>
+    <p class="muted" style="margin-top:-6px">console.cloud.google.com → new project → APIs &amp; Services → enable “Google Drive API” → OAuth consent screen (External, add your Gmail as test user, then Publish) → Credentials → Create OAuth client ID → Web application → Authorised redirect URI:</p>
+    <p><code style="word-break:break-all">${esc(j.redirect)}</code> <button class="g" onclick="navigator.clipboard.writeText('${esc(j.redirect)}').then(() => toast('Copied'))">Copy</button></p>
+    <label>Client ID ${j.hasClient ? `(saved, ${esc(j.clientEnd)}… · enter only to change)` : ''}</label><input id="gd_id" autocomplete="off" placeholder="1234-abc.apps.googleusercontent.com" style="width:100%">
+    <label style="margin-top:8px">Client Secret</label><input id="gd_sec" type="password" autocomplete="off" placeholder="${j.hasClient ? '••••••••' : 'GOCSPX-...'}" style="width:100%">
+    <div class="btns" style="margin-top:10px"><button onclick="driveSaveClient()">Save</button></div></div>`;
+}
+const driveSaveClient = run(async () => {
+  const j = await api('/api/admin/drive', {set: true, clientId: $('#gd_id').value.trim(), clientSecret: $('#gd_sec').value.trim()});
+  toast('Saved'); drawDrive(j);
+});
+const driveConnect = run(async () => {
+  const j = await api('/api/admin/drive', {start: true});
+  location.href = j.url;
+});
+const driveRun = run(async () => {
+  const j = await api('/api/admin/drive', {run: true});
+  toast(j.skipped || (j.now && j.now.length ? `${j.now.length} hotels saved to Drive` : `All ${j.total} hotels already saved today`) + (j.errors && j.errors.length ? `, ${j.errors.length} failed` : ''));
+  drawDrive(j.status);
+});
+const driveOff = run(async () => {
+  if(!confirm('Stop backups to this Google Drive? Files already in Drive stay there.')) return;
+  drawDrive(await api('/api/admin/drive', {disconnect: true}));
 });
 
 // ----- blocked computers -----
