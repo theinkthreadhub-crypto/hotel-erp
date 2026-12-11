@@ -784,6 +784,9 @@ export class SetuHotel extends DurableObject {
       status TEXT NOT NULL, at INTEGER, by TEXT, decided INTEGER, kot TEXT, reason TEXT)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS guestcall (id TEXT PRIMARY KEY, tbl TEXT NOT NULL, kind TEXT, at INTEGER, done INTEGER DEFAULT 0, by TEXT)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS relay_inbox (id TEXT PRIMARY KEY, kind TEXT NOT NULL, token TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)`);
+    // HoReCa One: bills the owner made in the phone app while the shop PC was off (the PC adds them when it is back)
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS app_bill (id TEXT PRIMARY KEY, no TEXT NOT NULL, day TEXT NOT NULL, body TEXT NOT NULL,
+      status TEXT NOT NULL, at INTEGER NOT NULL, done_at INTEGER, error TEXT)`);
     // Provider-verified inbound staging: not included in client-side database merges or backups.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS agg_inbox (provider TEXT NOT NULL, order_id TEXT NOT NULL,
       outlet_id TEXT NOT NULL, content TEXT NOT NULL, status TEXT NOT NULL, received INTEGER NOT NULL,
@@ -3525,6 +3528,8 @@ export class SetuHotel extends DurableObject {
     if(method === 'GET' && path === '/api/relay/r/snap') return relayOwner(this, request);
     // HoReCa One phone app over the internet: the request waits here until the shop PC (long-polling) answers it
     if(path.startsWith('/api/relay/m/')) return relayPhone(this, request, path, url, text);
+    // the same app while the shop PC is off (owner / manager): today's numbers and new bills, kept here for the PC
+    if(path.startsWith('/api/relay/c/') && !['/api/relay/c/pending', '/api/relay/c/done'].includes(path)) return relayCloudApp(this, request, path, method, text);
     // A dish photo: public like any picture on the menu; only this hotel's own photos exist here
     const mm = method === 'GET' && /^\/api\/media\/(m_[0-9a-f]{32})(\.t)?$/.exec(path);
     if(mm){
@@ -4996,8 +5001,14 @@ async function relayPhone(self, request, path, url, text){
   if(fresh && r.n >= 1500) return json(429, { error: 'Too many requests. Please wait a while.' });
   self._rpcIp.set(ip, { n: (fresh ? r.n : 0) + 1, at: fresh ? r.at : Date.now() });
   if(self._rpcIp.size > 5000) self._rpcIp.clear();
-  const offline = () => page ? new Response(PHONE_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
-    : json(503, { error: 'The shop PC is offline or has no internet. Open HoReCa One on the PC, or use the shop Wi-Fi.' });
+  const offline = () => {
+    if(!page) return json(503, { error: 'The shop PC is offline or has no internet.', code: 'PC_OFFLINE' });
+    // the last page the PC sent: the owner keeps working on today's numbers and bills here
+    const pg = self.kvGet('phone_page');
+    if(pg && pg.html) return new Response(pg.html.replace('<head>', `<head><script>window.HO_CLOUD=${JSON.stringify({ hotel: String(request.headers.get('X-Setu-Hotel') || ''), offline: true })}</script>`),
+      { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+    return new Response(PHONE_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  };
   if(!self._pcSeen || Date.now() - self._pcSeen > 45000) return offline();
   const method = page ? 'GET' : request.method;
   if(!['GET', 'POST'].includes(method)) return json(405, { error: 'method' });
@@ -5018,6 +5029,101 @@ async function relayPhone(self, request, path, url, text){
     self._rpcQueue.push({ id, method, path: page ? '/m' : '/m/api/' + rest + url.search, token: String(request.headers.get('X-Setu-Token') || '').slice(0, 128), body });
     for(const w of self._rpcWaiters.splice(0)) w();
   });
+}
+
+const IST = () => new Date(Date.now() + 330 * 60000).toISOString().replace('Z', '+05:30');
+const APP_MODES = ['Cash', 'UPI', 'Card', 'Credit'];
+// Bill totals exactly as the PC (db::compute_totals): discount before GST, total rounded to the rupee. Paise.
+function appTotals(lines, discount){
+  const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
+  const d = Math.max(0, Math.min(discount, subtotal));
+  const factor = subtotal > 0 ? (subtotal - d) / subtotal : 0;
+  const gst = Math.round(lines.reduce((a, l) => a + l.price * l.qty * l.gst / 100, 0) * factor);
+  const raw = subtotal - d + gst;
+  const total = Math.round(raw / 100) * 100;
+  return { subtotal, discount: d, gst, round_off: total - raw, total };
+}
+
+// The phone app while the shop PC is off. The sign-in is the phone's own token: its hash must be one the PC sent
+// (owner / manager phones only). New bills get the APP/26-27/00001 series and wait here for the PC.
+async function relayCloudApp(self, request, path, method, text){
+  rpcInit(self);
+  const pcOn = !!self._pcSeen && Date.now() - self._pcSeen <= 45000;
+  if(path === '/api/relay/c/state') return json(200, { pc: pcOn });
+  const view = self.kvGet('owner_view') || {};
+  const token = String(request.headers.get('X-Setu-Token') || '');
+  const h = token.length >= 32 ? await sha256('mobile|' + token) : '';
+  const me = (view.sessions || []).find(x => x.h === h);
+  if(!me) return json(401, { error: 'While the shop PC is off only the owner or a manager can use the app. Sign in once while the PC is on.' });
+  const may = (p) => me.role === 'owner' || (me.perms || []).includes(p);
+  const snap = view.snap || {};
+  const appBills = (day) => self.sql.exec('SELECT id, no, body, status, done_at, error FROM app_bill WHERE day = ? ORDER BY at DESC', day).toArray()
+    .map(r => { const x = JSON.parse(r.body); return { id: r.id, no: r.no, created_at: x.at, customer: x.customer, mode: x.split && x.split.length > 1 ? x.split.map(p => p.mode + ' ' + (p.amount / 100).toFixed(2)).join(' + ') : x.mode, total: x.total, gst: x.gst, status: r.status, error: r.error || '', done_at: r.done_at || 0, user: x.user }; });
+  if(method === 'GET' && path === '/api/relay/c/home'){
+    const today = IST().slice(0, 10);
+    // bills made here that the PC's last numbers do not include yet
+    const snapAt = Date.parse(view.at || 0) || 0;
+    const fresh = appBills(today).filter(x => x.status === 'pending' || x.done_at > snapAt);
+    return json(200, { me: { name: me.name, role: me.role, perms: me.perms }, at: view.at || null, today, pc: pcOn,
+      snap: may('reports') ? { ...snap, menu: undefined } : { shop: snap.shop, today: snap.today, open: snap.open },
+      app: { bills: fresh.length, total: fresh.reduce((a, x) => a + x.total, 0), list: appBills(today) } });
+  }
+  if(method === 'GET' && path === '/api/relay/c/menu') return json(200, { items: Array.isArray(snap.menu) ? snap.menu : [] });
+  if(method === 'POST' && path === '/api/relay/c/bill'){
+    if(!may('billing')) return json(403, { error: 'Not allowed for your role: Billing' });
+    let b = {};
+    try { b = JSON.parse(text || '{}'); } catch { return json(400, { error: 'bad json' }); }
+    const cid = str(b.cid, 40);
+    if(!/^[A-Za-z0-9-]{8,40}$/.test(cid)) return json(400, { error: 'Please update the app' });
+    const again = self.sql.exec('SELECT no, body FROM app_bill WHERE id = ?', cid).toArray()[0];
+    if(again) return json(200, { ...JSON.parse(again.body), again: true });
+    const menu = new Map((Array.isArray(snap.menu) ? snap.menu : []).map(i => [i.id, i]));
+    const lines = [];
+    for(const l of (Array.isArray(b.lines) ? b.lines : []).slice(0, 200)){
+      const it = menu.get(+l.item_id); const q = Math.floor(+l.qty);
+      if(!it || !(q >= 1 && q <= 999)) return json(400, { error: 'An item is not on the menu' });
+      if(it.off) return json(400, { error: `${it.name} is sold out` });
+      lines.push({ item_id: it.id, name: it.name, qty: q, price: +it.base || 0, gst: +it.gst || 0 });
+    }
+    if(!lines.length) return json(400, { error: 'Add items first' });
+    const discount = Math.max(0, Math.round(+b.discount || 0));
+    if(discount > 0 && !may('discount')) return json(403, { error: 'Not allowed for your role: Discount' });
+    const t = appTotals(lines, discount);
+    let split = (Array.isArray(b.split) ? b.split : []).map(p => ({ mode: String(p.mode), amount: Math.round(+p.amount || 0) })).filter(p => p.amount > 0);
+    if(split.some(p => !APP_MODES.includes(p.mode))) return json(400, { error: 'Choose how the guest paid' });
+    const merged = [];
+    for(const p of split){ const m = merged.find(x => x.mode === p.mode); if(m) m.amount += p.amount; else merged.push({ ...p }); }
+    merged.sort((a, c) => c.amount - a.amount);
+    if(merged.length > 1 && merged.reduce((a, p) => a + p.amount, 0) !== t.total) return json(400, { error: `The split must add up to ₹${t.total / 100}` });
+    split = merged.length > 1 ? merged : [];
+    const mode = merged.length ? merged[0].mode : String(b.mode || '');
+    if(!APP_MODES.includes(mode)) return json(400, { error: 'Choose how the guest paid' });
+    const customer = str(b.customer, 60).trim();
+    const phone = String(b.phone || '').replace(/\D/g, '').slice(-10);
+    if(phone && phone.length !== 10) return json(400, { error: 'Enter a 10-digit mobile number' });
+    const due = mode === 'Credit' || split.some(p => p.mode === 'Credit');
+    if(due){
+      if(!may('due')) return json(403, { error: 'Not allowed for your role: Due' });
+      if(!customer || !phone) return json(400, { error: "For Due, enter the customer's name and mobile number" });
+    }
+    const at = IST(), day = at.slice(0, 10);
+    const y = +day.slice(0, 4), m = +day.slice(5, 7), start = m >= 4 ? y : y - 1;
+    const fy = `${String(start % 100).padStart(2, '0')}-${String((start + 1) % 100).padStart(2, '0')}`;
+    const seqKey = 'app_seq_' + start;
+    const n = (+(self.kvGet(seqKey) || 0)) + 1;
+    self.kvSet(seqKey, n);
+    const no = `APP/${fy}/${String(n).padStart(5, '0')}`;
+    const bill = { no, day, at, user: me.name, role: me.role, mode, discount: t.discount, customer, phone, split, lines, total: t.total, subtotal: t.subtotal, gst: t.gst, round_off: t.round_off };
+    self.sql.exec("INSERT INTO app_bill (id, no, day, body, status, at) VALUES (?, ?, ?, ?, 'pending', ?)", cid, no, day, JSON.stringify(bill), Date.now());
+    return json(200, bill);
+  }
+  if(method === 'GET' && path.startsWith('/api/relay/c/bill/')){
+    const no = decodeURIComponent(path.slice('/api/relay/c/bill/'.length));
+    const r = self.sql.exec('SELECT body, status FROM app_bill WHERE no = ?', no).toArray()[0];
+    if(!r) return json(404, { error: 'Bill not found' });
+    return json(200, { ...JSON.parse(r.body), status: r.status, shop: snap.shop, bill: snap.bill || {} });
+  }
+  return json(404, { error: 'not found' });
 }
 
 // Owner view (HoReCa One desktop): GET with X-Remote-Key; the key's hash must be one the shop PC sent. Wrong keys
@@ -5070,11 +5176,34 @@ async function relayStaff(self, path, text){
     return json(200, { ok: !!done });
   }
   if(path === '/api/relay/owner'){
-    // the shop PC's snapshot for the owner view + hashes of the open owner links (empty list = all closed)
+    // the shop PC's snapshot for the owner view + hashes of the open owner links and of the owner / manager
+    // phones' sign-ins (empty lists = all closed)
     if((text || '').length > RELAY_PUBLISH_MAX) return json(413, { error: 'too large' });
     const keys = (Array.isArray(b.keys) ? b.keys : []).filter(k => /^[0-9a-f]{64}$/.test(k)).slice(0, 20);
-    self.kvSet('owner_view', keys.length && b.snap && typeof b.snap === 'object' ? { keys, snap: b.snap, at: str(b.at, 40) || new Date().toISOString() } : { keys: [] });
-    return json(200, { ok: true, keys: keys.length });
+    const sessions = (Array.isArray(b.sessions) ? b.sessions : []).filter(x => x && /^[0-9a-f]{64}$/.test(x.h) && ['owner', 'manager'].includes(x.role))
+      .slice(0, 30).map(x => ({ h: x.h, name: str(x.name, 60), role: x.role, perms: (Array.isArray(x.perms) ? x.perms : []).map(p => str(p, 30)).slice(0, 40) }));
+    const open = (keys.length || sessions.length) && b.snap && typeof b.snap === 'object';
+    self.kvSet('owner_view', open ? { keys, sessions, snap: b.snap, at: str(b.at, 40) || new Date().toISOString() } : { keys: [], sessions: [] });
+    return json(200, { ok: true, keys: keys.length, sessions: sessions.length });
+  }
+  if(path === '/api/relay/page'){
+    // the phone app page, so the app still opens while the shop PC is off
+    if((text || '').length > RELAY_PUBLISH_MAX) return json(413, { error: 'too large' });
+    const html = String(b.html || '');
+    if(!html.startsWith('<!doctype html>')) return json(400, { error: 'page' });
+    self.kvSet('phone_page', { version: str(b.version, 20), html });
+    return json(200, { ok: true });
+  }
+  if(path === '/api/relay/c/pending'){
+    const items = self.sql.exec("SELECT id, body FROM app_bill WHERE status = 'pending' ORDER BY at LIMIT 30").toArray().map(r => ({ ...JSON.parse(r.body), id: r.id }));
+    return json(200, { items });
+  }
+  if(path === '/api/relay/c/done'){
+    for(const d of (Array.isArray(b.items) ? b.items : []).slice(0, 50)){
+      if(d.error) self.sql.exec("UPDATE app_bill SET error = ? WHERE id = ?", str(d.error, 300), str(d.id, 40));
+      else self.sql.exec("UPDATE app_bill SET status = 'done', done_at = ?, error = NULL WHERE id = ?", Date.now(), str(d.id, 40));
+    }
+    return json(200, { ok: true });
   }
   if(path === '/api/relay/status'){
     if((text || '').length > RELAY_PUBLISH_MAX) return json(413, { error: 'too large' });
