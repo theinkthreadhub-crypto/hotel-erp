@@ -6,6 +6,14 @@
 > professional English only — no Hinglish or Hindi words in the UI, buttons, toasts, errors, native Android strings,
 > release notes or docs. Use a professional typeface (Inter in web pages; the system sans in native views).**
 
+> **Design freeze (owner rule, 11 Dec 2026):** the UI, UX and design are frozen. Every developer and AI agent reads
+> the design first and builds features **without changing or touching the look or the flow** of any screen or page.
+> The HoReCa One desktop design is in repo `Staydex`, branch `setu-desktop`, files `DESIGN.md` and `AGENTS.md`
+> (guarded there by the Design guard check). In this repo that covers the HoReCa One cloud pages too:
+> `cloud/src/owner-page.html` (owner read-only page), the guest QR page (`RELAY_PAGE`), the phone-app offline page
+> (`PHONE_OFFLINE`) and `cloud/static/qr.html`, as well as `hotel_erp.html`, `admin.html` and the Android apps:
+> keep their CSS, layout, wording and flow as they are. A design change needs the owner's written approval.
+
 Guide for AI coding agents (Claude Code, Codex, Cursor, …) and developers working in this repo.
 Read it fully before changing anything: licensing, sync and printing carry real money and real data.
 
