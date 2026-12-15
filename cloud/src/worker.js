@@ -5117,7 +5117,17 @@ async function relayCloudApp(self, request, path, method, text){
       const it = menu.get(+l.item_id); const q = Math.floor(+l.qty);
       if(!it || !(q >= 1 && q <= 999)) return json(400, { error: 'An item is not on the menu' });
       if(it.off) return json(400, { error: `${it.name} is sold out` });
-      lines.push({ item_id: it.id, name: it.name, qty: q, price: +it.base || 0, gst: +it.gst || 0 });
+      // size / add-ons, priced from the menu the PC last sent (as the PC prices them)
+      const all = Array.isArray(it.opts) ? it.opts : [];
+      const ids = [...new Set((Array.isArray(l.opts) ? l.opts : []).map(Number))].sort((a, c) => a - c);
+      const os = ids.map(id => all.find(o => +o.id === id));
+      if(os.some(o => !o)) return json(400, { error: `An option of ${it.name} was changed. Pick it again.` });
+      const sizes = os.filter(o => o.kind === 'size'), adds = os.filter(o => o.kind === 'addon');
+      if(sizes.length > 1 || (all.some(o => o.kind === 'size') && !sizes.length)) return json(400, { error: `Choose a size for ${it.name}` });
+      let name = sizes.length ? `${it.name} (${sizes[0].name})` : it.name;
+      if(adds.length) name += ' + ' + adds.map(o => o.name).join(', ');
+      const price = (sizes.length ? +sizes[0].base : +it.base || 0) + adds.reduce((a, o) => a + (+o.base || 0), 0);
+      lines.push({ item_id: it.id, name, qty: q, price, gst: +it.gst || 0, opts: ids.join(',') });
     }
     if(!lines.length) return json(400, { error: 'Add items first' });
     const discount = Math.max(0, Math.round(+b.discount || 0));
