@@ -785,6 +785,10 @@ export class SetuHotel extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS guestcall (id TEXT PRIMARY KEY, tbl TEXT NOT NULL, kind TEXT, at INTEGER, done INTEGER DEFAULT 0, by TEXT)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS relay_inbox (id TEXT PRIMARY KEY, kind TEXT NOT NULL, token TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)`);
     // HoReCa One: bills the owner made in the phone app while the shop PC was off (the PC adds them when it is back)
+    // HoReCa One full backups: the shop PC's whole database (gzip), in 1 MB parts; the newest 3 are kept
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS full_bk (id TEXT PRIMARY KEY, at INTEGER NOT NULL, size INTEGER NOT NULL, sha TEXT NOT NULL,
+      parts INTEGER NOT NULL, meta TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS full_part (id TEXT NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (id, n))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS app_bill (id TEXT PRIMARY KEY, no TEXT NOT NULL, day TEXT NOT NULL, body TEXT NOT NULL,
       status TEXT NOT NULL, at INTEGER NOT NULL, done_at INTEGER, error TEXT)`);
     // Provider-verified inbound staging: not included in client-side database merges or backups.
@@ -3483,6 +3487,12 @@ export class SetuHotel extends DurableObject {
       return json(200, { errors: (b.showCleared ? all : open).slice(0, 100).map(e => ({...e, cleared: errCleared(e, a)})), open: open.length, cleared: cleared.length });
     }
     if(path === '/internal/backup') return rawJson(200, this.dbText(`"hotel": ${JSON.stringify(this.account.code)}, `));
+    // newest finished full backup of the shop PC's database (gzip bytes), for the Google Drive copy
+    if(path === '/internal/fullbk'){
+      const b = this.sql.exec('SELECT id, at FROM full_bk WHERE done = 1 ORDER BY at DESC LIMIT 1').toArray()[0];
+      if(!b) return new Response(null, { status: 204 });
+      return new Response(fullBytes(this, b.id), { headers: { 'content-type': 'application/gzip', 'x-backup-at': String(b.at) } });
+    }
     // Bulk delete in the hotel's Setu needs a one-time code from the vendor (Super Admin): 6 digits, 30 minutes, one use
     if(path === '/internal/delcode'){
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'), until = Date.now() + 30 * 60000;
@@ -4805,7 +4815,7 @@ async function driveUpload(tok, name, parent, bytes){
 
 // Which backup files stay in Drive: name "<CODE> YYYY-MM-DD.json.gz"; files with another name are never deleted
 function driveKeepFile(name, today, keep = 30){
-  const m = /\s(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(String(name || ''));
+  const m = /\s(\d{4}-\d{2}-\d{2})\.(?:json|setu\.db)\.gz$/.exec(String(name || ''));
   if(!m) return true;
   const age = Math.round((Date.parse(today) - Date.parse(m[1])) / DAY);
   if(age < keep) return true;
@@ -4842,6 +4852,15 @@ async function driveBackupRun(env, opts = {}){
       };
       try{ await put(); }
       catch(e){ if(e.status !== 404) throw e; root = root && e.message.includes(root) ? null : root; delete folders[h.code]; await put(); }   // folder was deleted in Drive: make it again
+      // HoReCa One: the shop PC's whole database too, on Sundays and the 1st (the days the retention keeps longest)
+      const dow = new Date(day + 'T00:00:00Z').getUTCDay();
+      if(dow === 0 || day.endsWith('-01') || opts.full){
+        const fr = await hotelStub(env, h.code).fetch('https://hotel/internal/fullbk', { method: 'POST', body: '{}' });
+        if(fr.status === 200){
+          const fb = new Uint8Array(await fr.arrayBuffer());
+          await driveUpload(tok, `${h.code} ${day}.setu.db.gz`, folders[h.code], fb);
+        }
+      }
       // Retention (a year of history): every day for `keep` days, every Sunday for 3 months, the 1st of every month for 13 months
       const old = await (await gapi(tok, 'files?fields=files(id,name)&pageSize=100&q=' + encodeURIComponent(`'${folders[h.code]}' in parents and trashed = false`))).json();
       for(const f of (old.files || []).filter(f => !driveKeepFile(f.name, day, keep)).slice(0, 5)) await gapi(tok, 'files/' + f.id, { method: 'DELETE' }).catch(() => {});
@@ -4977,6 +4996,21 @@ async function relayGuest(self, request, path, method, body){
 }
 
 // Desktop PC side (sync key only)
+const FULL_PART = 1048576;            // 1 MB parts (a Durable Object row holds up to 2 MB)
+const FULL_MAX = 400 * FULL_PART;      // one backup at most 400 MB (gzip)
+function fullBytes(self, id){
+  const rows = self.sql.exec('SELECT data FROM full_part WHERE id = ? ORDER BY n', id).toArray();
+  const total = rows.reduce((a, r) => a + r.data.byteLength, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for(const r of rows){ out.set(new Uint8Array(r.data), at); at += r.data.byteLength; }
+  return out;
+}
+function fullDrop(self, id){
+  self.sql.exec('DELETE FROM full_part WHERE id = ?', id);
+  self.sql.exec('DELETE FROM full_bk WHERE id = ?', id);
+}
+
 function rpcInit(self){
   if(self._rpcQueue) return;
   self._rpcQueue = []; self._rpcWaiters = []; self._rpcPending = new Map(); self._rpcIp = new Map(); self._pcSeen = 0;
@@ -5160,6 +5194,49 @@ async function relayStaff(self, path, text){
   if(path === '/api/relay/ack'){
     for(const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 100)) self.sql.exec('DELETE FROM relay_inbox WHERE id = ?', String(id));
     return json(200, { ok: true });
+  }
+  // ---- Full backup of the shop PC's database (HoReCa One): start → parts → finish; latest / part to restore
+  if(path === '/api/relay/full/start'){
+    const size = Math.floor(+b.size || 0), parts = Math.floor(+b.parts || 0);
+    if(!(size > 0 && size <= FULL_MAX) || parts !== Math.ceil(size / FULL_PART) || !/^[0-9a-f]{64}$/.test(String(b.sha || ''))) return json(400, { error: 'bad backup' });
+    // unfinished uploads older than a day are dropped
+    for(const r of self.sql.exec('SELECT id FROM full_bk WHERE done = 0 AND at < ?', Date.now() - 86400000).toArray()) fullDrop(self, r.id);
+    const id = randomHex(8);
+    const meta = { version: str(b.version, 20), bills: Math.max(0, +b.bills || 0), last_bill: str(b.last_bill, 40), shop: str(b.shop, 80), raw: Math.max(0, +b.raw || 0) };
+    self.sql.exec('INSERT INTO full_bk (id, at, size, sha, parts, meta) VALUES (?, ?, ?, ?, ?, ?)', id, Date.now(), size, b.sha, parts, JSON.stringify(meta));
+    return json(200, { id, part: FULL_PART });
+  }
+  if(path === '/api/relay/full/part'){
+    const r = self.sql.exec('SELECT parts, done FROM full_bk WHERE id = ?', str(b.id, 20)).toArray()[0];
+    const n = Math.floor(+b.n);
+    if(!r || r.done || !(n >= 0 && n < r.parts)) return json(400, { error: 'bad part' });
+    let bytes;
+    try { bytes = unb64(String(b.data || '')); } catch { return json(400, { error: 'bad part' }); }
+    if(!bytes.length || bytes.length > FULL_PART) return json(400, { error: 'bad part' });
+    self.sql.exec('INSERT OR REPLACE INTO full_part (id, n, data) VALUES (?, ?, ?)', str(b.id, 20), n, bytes);
+    return json(200, { ok: true });
+  }
+  if(path === '/api/relay/full/finish'){
+    const id = str(b.id, 20);
+    const r = self.sql.exec('SELECT size, sha, parts, done FROM full_bk WHERE id = ?', id).toArray()[0];
+    if(!r) return json(404, { error: 'no such backup' });
+    const have = self.sql.exec('SELECT COUNT(*) AS c FROM full_part WHERE id = ?', id).one().c;
+    if(have !== r.parts) return json(400, { error: `missing parts (${have}/${r.parts})` });
+    const all = fullBytes(self, id);
+    const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', all))].map(x => x.toString(16).padStart(2, '0')).join('');
+    if(all.length !== r.size || sha !== r.sha){ fullDrop(self, id); return json(400, { error: 'backup did not arrive whole, try again' }); }
+    self.sql.exec('UPDATE full_bk SET done = 1, at = ? WHERE id = ?', Date.now(), id);
+    for(const o of self.sql.exec('SELECT id FROM full_bk WHERE done = 1 ORDER BY at DESC LIMIT -1 OFFSET 3').toArray()) fullDrop(self, o.id);
+    return json(200, { ok: true });
+  }
+  if(path === '/api/relay/full/latest'){
+    const r = self.sql.exec('SELECT id, at, size, sha, parts, meta FROM full_bk WHERE done = 1 ORDER BY at DESC LIMIT 1').toArray()[0];
+    return json(200, r ? { id: r.id, at: new Date(r.at).toISOString(), size: r.size, sha: r.sha, parts: r.parts, part: FULL_PART, ...JSON.parse(r.meta) } : { id: null });
+  }
+  if(path === '/api/relay/full/get'){
+    const r = self.sql.exec('SELECT data FROM full_part WHERE id = ? AND n = ?', str(b.id, 20), Math.floor(+b.n)).toArray()[0];
+    if(!r) return json(404, { error: 'no such part' });
+    return json(200, { data: b64(r.data) });
   }
   if(path === '/api/relay/rpc/wait'){
     // the shop PC waits here (up to 20 s) for phone-app requests that came over the internet
