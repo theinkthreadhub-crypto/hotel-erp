@@ -513,6 +513,8 @@ export class SetuRegistry extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hotel (code TEXT PRIMARY KEY, name TEXT, owner TEXT, phone TEXT, email TEXT,
       created INTEGER, paid_until INTEGER, status TEXT, plan TEXT, version INTEGER DEFAULT 0, seen INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hit (k TEXT PRIMARY KEY, n INTEGER, at INTEGER)`);
+    // staff / manager mobile numbers (hashed) → hotel, so the phone app finds the shop from a mobile number
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS phone_ix (h TEXT NOT NULL, code TEXT NOT NULL, PRIMARY KEY (h, code))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS domain (host TEXT PRIMARY KEY, code TEXT NOT NULL, kind TEXT, status TEXT, cf_id TEXT, info TEXT, created INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS pay (id TEXT PRIMARY KEY, code TEXT, plan TEXT, amount INTEGER, at INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, actor TEXT, action TEXT, code TEXT, detail TEXT)`);
@@ -610,6 +612,31 @@ export class SetuRegistry extends DurableObject {
       const phone = asPhone(body.phone);
       const rows = phone ? this.sql.exec(`SELECT code, name, status FROM hotel WHERE phone = ? AND status <> 'deleted' ORDER BY created`, phone).toArray() : [];
       return json(200, { hotels: rows.map(r => ({ code: r.code, name: r.name || r.code, status: r.status })) });
+    }
+    if(path === '/phoneix/set'){
+      // the shop PC's current staff numbers (hashes only); replaces the hotel's old list
+      const code = String(body.code || '').toUpperCase();
+      const hs = (Array.isArray(body.hs) ? body.hs : []).filter(h => /^[0-9a-f]{64}$/.test(h)).slice(0, 100);
+      if(!code) return json(400, { error: 'code' });
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec('DELETE FROM phone_ix WHERE code = ?', code);
+        for(const h of hs) this.sql.exec('INSERT OR IGNORE INTO phone_ix (h, code) VALUES (?, ?)', h, code);
+      });
+      return json(200, { ok: true, n: hs.length });
+    }
+    if(path === '/app/find'){
+      // Phone app sign-in by mobile number: the hotels of this owner number or where it is a staff number.
+      // Limited per IP so numbers cannot be checked in bulk.
+      const now = Date.now(), k = 'appfind:' + String(body.ip || 'unknown');
+      const hit = one('SELECT n, at FROM hit WHERE k = ?', k);
+      const n = hit && now - hit.at < 3600000 ? hit.n : 0;
+      if(n >= 20) return json(429, { error: 'Too many tries. Please try again in an hour.' });
+      this.sql.exec('INSERT OR REPLACE INTO hit (k, n, at) VALUES (?, ?, ?)', k, n + 1, hit && n ? hit.at : now);
+      const phone = asPhone(body.phone);
+      if(!phone) return json(400, { error: 'Enter a 10-digit mobile number' });
+      const h = await sha256('phone-ix|' + phone);
+      const rows = this.sql.exec(`SELECT code, name, status FROM hotel WHERE status NOT IN ('deleted', 'blocked') AND (phone = ? OR code IN (SELECT code FROM phone_ix WHERE h = ?)) ORDER BY created LIMIT 10`, phone, h).toArray();
+      return json(200, { hotels: rows.map(r => ({ code: r.code, name: r.name || r.code })) });
     }
     if(path === '/byiid'){
       const h = body.iid ? one('SELECT code FROM hotel WHERE iid = ? ORDER BY created DESC LIMIT 1', body.iid) : null;
@@ -1897,6 +1924,7 @@ export class SetuHotel extends DurableObject {
     a.ownerHash2 = await SEC.hashSecret(pw);
     delete a.ownerHash;
     delete a.ownerPass;
+    this.kvDel('app_owner');   // phones signed in with the old password sign in again
     if(mustChange) a.mustChange = true; else delete a.mustChange;
     if(this.meta.version){
       const d = JSON.parse(this.data());
@@ -5092,9 +5120,33 @@ async function relayCloudApp(self, request, path, method, text){
   const pcOn = !!self._pcSeen && Date.now() - self._pcSeen <= 45000;
   if(path === '/api/relay/c/state') return json(200, { pc: pcOn });
   const view = self.kvGet('owner_view') || {};
+  if(method === 'POST' && path === '/api/relay/c/owner-login'){
+    // Owner sign-in while the shop PC is off: the account's mobile number + the cloud (owner) password.
+    // Same wrong-try lock as the owner panel; manager PINs and staff PINs never pass here.
+    let b = {};
+    try { b = JSON.parse(text || '{}'); } catch { return json(400, { error: 'bad json' }); }
+    const a = self.account || {};
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown', now0 = Date.now();
+    const fails = self.kvGet('fail:' + ip) || { n: 0, at: now0 };
+    if(now0 - fails.at > FAIL_WINDOW){ fails.n = 0; fails.at = now0; }
+    if(fails.n >= FAIL_LIMIT) return json(429, { error: 'Too many wrong tries. Please try again in 15 minutes.' });
+    const phone = asPhone(b.phone);
+    const okPhone = !!phone && phone === asPhone(a.phone);
+    if(!okPhone || !(await self.ownerMatches(String(b.password || '')))){
+      fails.n++; self.kvSet('fail:' + ip, fails);
+      return json(401, { error: 'Wrong mobile number or password. Use the owner mobile number and the cloud password.' });
+    }
+    self.kvDel('fail:' + ip);
+    const tok = randomHex(32);
+    const list = (self.kvGet('app_owner') || []).filter(x => x.exp > now0).slice(-9);
+    list.push({ h: await sha256('mobile|' + tok), exp: now0 + 90 * DAY });
+    self.kvSet('app_owner', list);
+    return json(200, { token: tok, name: a.owner || 'Owner', role: 'owner', shop: (view.snap && view.snap.shop) || a.name || '' });
+  }
   const token = String(request.headers.get('X-Setu-Token') || '');
   const h = token.length >= 32 ? await sha256('mobile|' + token) : '';
-  const me = (view.sessions || []).find(x => x.h === h);
+  let me = (view.sessions || []).find(x => x.h === h);
+  if(!me && h && (self.kvGet('app_owner') || []).some(x => x.h === h && x.exp > Date.now())) me = { h, name: (self.account || {}).owner || 'Owner', role: 'owner', perms: [] };
   if(!me) return json(401, { error: 'While the shop PC is off only the owner or a manager can use the app. Sign in once while the PC is on.' });
   const may = (p) => me.role === 'owner' || (me.perms || []).includes(p);
   const snap = view.snap || {};
@@ -5307,6 +5359,13 @@ async function relayStaff(self, path, text){
     const done = self._rpcPending.get(String(b.id || ''));
     if(done){ self._rpcPending.delete(String(b.id)); done({ status: Math.max(200, Math.min(599, +b.status || 200)), body: String(b.body || '').slice(0, 2000000), ctype: str(b.ctype, 80) }); }
     return json(200, { ok: !!done });
+  }
+  if(path === '/api/relay/phones'){
+    // the shop PC's staff mobile numbers: hashed here, so the phone app can find this hotel from a number
+    const phones = [...new Set((Array.isArray(b.phones) ? b.phones : []).map(asPhone).filter(Boolean))].slice(0, 100);
+    const hs = await Promise.all(phones.map(p => sha256('phone-ix|' + p)));
+    await regJson(self.env, '/phoneix/set', { code: self.account.code, hs });
+    return json(200, { ok: true, n: hs.length });
   }
   if(path === '/api/relay/owner'){
     // the shop PC's snapshot for the owner view + hashes of the open owner links and of the owner / manager
@@ -5833,6 +5892,12 @@ export default {
     if(path === '/api/hotel/activate' && request.method === 'POST') return hotelActivate(request, env);
     if((path === '/api/hotel/login' || path === '/api/hotel/auth' || path === '/api/hotel/password') && request.method === 'POST') return hotelLogin(request, env);
     if(path === '/api/signup' && request.method === 'POST') return signup(request, env);
+    if(path === '/api/app/find' && request.method === 'POST'){
+      let b = {};
+      try{ b = await request.json(); }catch(e){ return json(400, { error: 'bad request' }); }
+      const r = await regCall(env, '/app/find', { phone: b.phone, ip: request.headers.get('CF-Connecting-IP') || 'unknown' });
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
+    }
     if(path === '/api/counter/link' && request.method === 'POST') return counterLink(request, env);
     if(path === '/api/razorpay/webhook' && request.method === 'POST') return webhook(request, env);
     if(path === '/api/integrations/zomato/order')return aggregatorWebhook(request,env,'zomato');
