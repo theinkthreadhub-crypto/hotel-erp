@@ -309,6 +309,30 @@ async function makeLicenseKey(env, installId, days, kind = 1, pem = env.LICENSE_
   all.set(sig, 13);
   return 'SETU-' + b32encode(all).match(/.{1,8}/g).join('-');
 }
+// HoReCa One plan key (kind 9): which features the client bought + the business type, bound to the owner's mobile
+// (the PC's Business ID). Feature order = HoReCa One licence.rs FEATURES; never reorder.
+const PLAN_FEATURES = [['whatsapp', 'WhatsApp bills, KOT and reports'], ['qr', 'QR table ordering'], ['tokens', 'Token numbers and token TV'],
+  ['inventory', 'Stock, recipes, suppliers and purchase'], ['online', 'Zomato / Swiggy orders'], ['bookings', 'Bookings'], ['staff', 'Staff and salary'],
+  ['outlets', 'Multi-outlet view'], ['accounts', 'Income and expenses'], ['banquet', 'Banquet halls and events'], ['loyalty', 'Loyalty points'],
+  ['kitchen', 'Kitchen display and kitchen stations'], ['tally', 'Tally and e-invoice export'], ['phone', 'Phone app and owner app from anywhere'],
+  ['agents', 'Travel agent commission']];
+const PLAN_EDITIONS = ['', 'retail', 'restaurant', 'hotel'];
+async function makePlanKey(pem, business, edition, features){
+  const id = String(business || '').replace(/\D/g, '').slice(-10);
+  if(id.length !== 10) throw new Error("Business ID must be the owner's 10-digit mobile number");
+  const ed = PLAN_EDITIONS.indexOf(edition);
+  if(ed < 1) throw new Error('Choose the business type');
+  let mask = 0;
+  for(const f of features){ const i = PLAN_FEATURES.findIndex(x => x[0] === f); if(i < 0) throw new Error('Unknown feature: ' + f); mask |= 1 << i; }
+  const ih = new Uint8Array(await crypto.subtle.digest('SHA-256', enc(id)));
+  const rnd = new Uint8Array(2); crypto.getRandomValues(rnd);
+  const issued = Math.floor((Date.now() + 330 * 60000 - LIC_EPOCH) / DAY);
+  const payload = new Uint8Array([1, 9, mask >> 8, mask & 255, ih[0], ih[1], ih[2], ih[3], ed, rnd[0], rnd[1], issued >> 8, issued & 255]);
+  const priv = await crypto.subtle.importKey('pkcs8', pemBytes(pem), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, payload));
+  const all = new Uint8Array(77); all.set(payload); all.set(sig, 13);
+  return 'SETU-' + b32encode(all).match(/.{1,8}/g).join('-');
+}
 const pemBytes = pem => Uint8Array.from(atob(String(pem).replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
 
 // Keygen in Super Admin: the LICENSE_PRIVATE_KEY secret, or the key file the vendor pasted once (Super Admin -> Keygen)
@@ -2003,6 +2027,13 @@ export class SetuHotel extends DurableObject {
       }
       notes.push('profile');
     }
+    // HoReCa One plan key (features + business type) from Super Admin → Features: the shop PC picks it up by itself
+    if(b.planKey){
+      const k = String(b.planKey.key || '').toUpperCase().replace(/\s/g, '');
+      if(!/^SETU-[A-Z2-7]{8}(-[A-Z2-7]{1,8}){14,}$/.test(k)) throw new Error('This is not a plan key');
+      a.planKey = { key: k, edition: str(b.planKey.edition, 20), features: (Array.isArray(b.planKey.features) ? b.planKey.features : []).map(f => str(f, 20)).slice(0, 16), business: str(b.planKey.business, 10), at: Date.now() };
+      notes.push('plan key');
+    }
     // Activation key made with Keygen: the counter PC picks it up on its next sync and activates itself
     if(b.pushKey){
       const k = String(b.pushKey).toUpperCase().replace(/\s/g, '');
@@ -3493,7 +3524,7 @@ export class SetuHotel extends DurableObject {
       try{ notes = await this.adminUpdate(body()); }catch(e){ return json(400, { error: e.message }); }
       const syncKey = this.issuedSyncKey, ownerPassword = this.issuedOwnerPassword;
       this.issuedSyncKey = ''; this.issuedOwnerPassword = '';
-      return json(200, { ...this.billingInfo(), config: this.account.config, notes, store: this.account.sqliteCounter ? 'sqlite' : this.account.moveStorage ? 'moving' : 'json', ...(syncKey ? { syncKey } : {}), ...(ownerPassword ? { ownerPassword } : {}), storedSyncKey: this.account.syncKey || '', hasOwnerPass: !!(this.account.ownerHash2 || this.account.ownerHash), mustChange: !!this.account.mustChange });
+      return json(200, { ...this.billingInfo(), config: this.account.config, notes, plan: this.account.planKey || null, store: this.account.sqliteCounter ? 'sqlite' : this.account.moveStorage ? 'moving' : 'json', ...(syncKey ? { syncKey } : {}), ...(ownerPassword ? { ownerPassword } : {}), storedSyncKey: this.account.syncKey || '', hasOwnerPass: !!(this.account.ownerHash2 || this.account.ownerHash), mustChange: !!this.account.mustChange });
     }
     if(path === '/internal/errors'){
       let d = null;
@@ -5360,6 +5391,7 @@ async function relayStaff(self, path, text){
     if(done){ self._rpcPending.delete(String(b.id)); done({ status: Math.max(200, Math.min(599, +b.status || 200)), body: String(b.body || '').slice(0, 2000000), ctype: str(b.ctype, 80) }); }
     return json(200, { ok: !!done });
   }
+  if(path === '/api/relay/plan') return json(200, { key: ((self.account || {}).planKey || {}).key || '' });
   if(path === '/api/relay/phones'){
     // the shop PC's staff mobile numbers: hashed here, so the phone app can find this hotel from a number
     const phones = [...new Set((Array.isArray(b.phones) ? b.phones : []).map(asPhone).filter(Boolean))].slice(0, 100);
@@ -5608,6 +5640,25 @@ async function admin(request, env, path){
       else { try{ test = { ok: true, answer: (await gemini(env, c, 'Sirf "OK" likho.', 'Short reply.')).slice(0, 80) }; await aiKeepModel(env, c); }catch(e){ test = { ok: false, error: e.message }; } }
     }
     return json(200, { hasKey: !!c.key, keyEnd: c.key ? c.key.slice(-4) : '', model: c.model, limit: c.limit, today: u.total || 0, hotelsToday: u.hotels || 0, test });
+  }
+  // Features & business type of a HoReCa One client: make the plan key and send it to the shop PC
+  if(path === '/api/admin/planKey'){
+    const code = String(body.code || '').toUpperCase();
+    if(!validCode(code)) return json(400, { error: 'Choose a hotel' });
+    if(!body.edition){
+      const r = await hotelCall(code, '/internal/admin', {});
+      const d = await r.json().catch(() => ({}));
+      return json(r.ok ? 200 : 400, r.ok ? { plan: d.plan || null, features: PLAN_FEATURES } : { error: d.error || 'Hotel not found' });
+    }
+    const lp = await licPriv(env);
+    if(!lp.pem) return json(400, { error: 'Keygen is not set up yet. First add the key file in Keygen → Setup.' });
+    const features = Array.isArray(body.features) ? body.features.map(String) : [];
+    let key;
+    try { key = await makePlanKey(lp.pem, body.business, String(body.edition), features); } catch(e){ return json(400, { error: e.message }); }
+    const r = await hotelCall(code, '/internal/admin', { planKey: { key, edition: String(body.edition), features, business: String(body.business).replace(/\D/g, '').slice(-10) } });
+    if(!r.ok) return json(400, { error: (await r.json().catch(() => ({}))).error || 'Could not save it for this hotel' });
+    await log('Plan key', code, `${body.edition} · ${features.length ? features.join(', ') : 'basic only'}`);
+    return json(200, { key, sent: true });
   }
   if(path === '/api/admin/keygen'){
     if(body.setKey !== undefined){

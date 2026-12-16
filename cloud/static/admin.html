@@ -724,6 +724,7 @@ function hotelSheet(code){
     <div class="muted" style="font-size:12px;margin:-6px 0 4px">Bills in the last 7 days</div>${billBars(h)}
     <div class="tiles">
       ${tile('msg', 'WhatsApp', 'Allow / stop', `waPermAsk('${C}')`, 'blue')}
+      ${tile('key', 'Features & type', 'HoReCa One plan', `planAsk('${C}')`, 'blue')}
       ${+h.offmode && h.iid ? tile('key', 'Renewal key', d === Infinity ? 'lifetime' : d === null ? 'make key' : d < 0 ? 'expired' : d + ' days left', `renewAsk('${C}')`, renewDue(h) ? 'amber on' : 'blue') : h.plan === 'counter' ? tile('key', 'Activate', 'Send key', `keygenFor('${C}')`, 'blue') : tile('key', 'Activate', 'Give days (mobile)', `cloudDays('${C}')`, 'blue')}
       ${lk === 2 ? tile('unlock', 'Unlock', 'Turn Setu on', `setLock('${C}', 0)`, 'green on') : tile('lock', 'Lock', 'Turn Setu off', `lockAsk('${C}')`, 'red')}
       ${lk === 1 ? tile('warn', 'Remove warning', 'showing now', `setLock('${C}', 0)`, 'amber on') : tile('warn', 'Warning', 'Setu keeps running', `warnAsk('${C}')`, 'amber')}
@@ -748,6 +749,36 @@ const adminUpdate = async (code, update, msg, op) => {
   if(VIEW === 'hotels') drawHotelsBody();
   if($('#sheet').classList.contains('open')) hotelSheet(code);
 };
+// HoReCa One plan: tick the features the client bought and the business type; the key goes to the shop PC by itself
+// (within 10 minutes, Cloud sync on). The client cannot switch features on or change the business type.
+let PK = null;
+const planAsk = run(async code => {
+  const h = hotelBy(code);
+  const d = await api('/api/admin/planKey', {code});
+  const p = d.plan || {};
+  PK = {code, features: d.features, on: new Set(p.features || []), edition: p.edition || (/hotel|resort|lodge/i.test(h.btype || '') ? 'hotel' : /retail|shop|store/i.test(h.btype || '') ? 'retail' : 'restaurant'), business: p.business || String(h.phone || '').replace(/\D/g, '').slice(-10), key: p.key || '', at: p.at || 0};
+  planDraw();
+});
+function planDraw(){
+  const h = hotelBy(PK.code), C = esc(PK.code);
+  const types = [['retail', 'Shop', 'billing only'], ['restaurant', 'Restaurant', 'tables, KOT'], ['hotel', 'Hotel', 'rooms + restaurant']];
+  sheet(`<h2>Features & type — ${esc(h.name)}</h2>
+    <p class="muted" style="margin-top:0">Basic is always on: billing, tables and KOT, menu, customers, reports, printing, backups. Tick only what the client paid for.</p>
+    <label>Business type</label>
+    <div class="plans">${types.map(([k, l, s]) => `<button class="plan ${PK.edition === k ? 'on' : ''}" onclick="PK.edition='${k}';planDraw()">${l}<small>${s}</small></button>`).join('')}</div>
+    <label>Features</label>
+    <div class="plans">${PK.features.map(([k, l]) => `<button class="plan ${PK.on.has(k) ? 'on' : ''}" onclick="PK.on.has('${k}') ? PK.on.delete('${k}') : PK.on.add('${k}');planDraw()">${esc(l)}<small>${PK.on.has(k) ? 'On' : 'Off'}</small></button>`).join('')}</div>
+    <label>Business ID (owner's mobile, shown on the PC in Settings → Plan & features)</label>
+    <input id="pk_bid" inputmode="numeric" maxlength="10" value="${esc(PK.business)}" oninput="PK.business=this.value">
+    ${PK.key ? `<p class="muted" style="font-size:13px">Last key: ${d8(PK.at)} · <code onclick="copyText('${esc(PK.key)}', 'Key')">copy</code></p>` : ''}
+    <div class="btns"><button class="g" onclick="hotelSheet('${C}')">‹ Back</button><button onclick="planSave()">Make key & send</button></div>`);
+}
+const planSave = run(async () => {
+  const r = await api('/api/admin/planKey', {code: PK.code, edition: PK.edition, features: [...PK.on], business: PK.business});
+  PK.key = r.key; PK.at = Date.now();
+  toast('Key sent: the shop PC switches it on within 10 minutes (Cloud sync on)');
+  planDraw();
+});
 // Phone-only hotel (no counter PC, plan is not 'counter'): its licence is the cloud period, no key needed
 let CD = {days: 30, set: true, life: false};
 function cloudDays(code){
