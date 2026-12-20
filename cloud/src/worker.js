@@ -840,6 +840,10 @@ export class SetuHotel extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS full_bk (id TEXT PRIMARY KEY, at INTEGER NOT NULL, size INTEGER NOT NULL, sha TEXT NOT NULL,
       parts INTEGER NOT NULL, meta TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS full_part (id TEXT NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (id, n))`);
+    // "tree" check of big copies: the SHA-256 of each part and of the list of part hashes (no whole copy in memory)
+    { const fb = this.sql.exec('PRAGMA table_info(full_bk)').toArray().map(r => r.name), fp = this.sql.exec('PRAGMA table_info(full_part)').toArray().map(r => r.name);
+      if(!fb.includes('tree')) this.sql.exec('ALTER TABLE full_bk ADD COLUMN tree TEXT');
+      if(!fp.includes('psha')) this.sql.exec('ALTER TABLE full_part ADD COLUMN psha TEXT'); }
     // HoReCa One online booking requests (guest → cloud → hotel PC, which books the rooms and answers)
     this.sql.exec(`CREATE TABLE IF NOT EXISTS book_req (id TEXT PRIMARY KEY, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
       result TEXT, at INTEGER NOT NULL, done_at INTEGER)`);
@@ -3551,9 +3555,9 @@ export class SetuHotel extends DurableObject {
     if(path === '/internal/backup') return rawJson(200, this.dbText(`"hotel": ${JSON.stringify(this.account.code)}, `));
     // newest finished full backup of the shop PC's database (gzip bytes), for the Google Drive copy
     if(path === '/internal/fullbk'){
-      const b = this.sql.exec('SELECT id, at FROM full_bk WHERE done = 1 ORDER BY at DESC LIMIT 1').toArray()[0];
+      const b = this.sql.exec('SELECT id, at, size FROM full_bk WHERE done = 1 ORDER BY at DESC LIMIT 1').toArray()[0];
       if(!b) return new Response(null, { status: 204 });
-      return new Response(fullBytes(this, b.id), { headers: { 'content-type': 'application/gzip', 'x-backup-at': String(b.at) } });
+      return new Response(fullStream(this, b.id), { headers: { 'content-type': 'application/gzip', 'x-backup-at': String(b.at), 'x-backup-size': String(b.size) } });
     }
     // Bulk delete in the hotel's Setu needs a one-time code from the vendor (Super Admin): 6 digits, 30 minutes, one use
     if(path === '/internal/delcode'){
@@ -4869,9 +4873,10 @@ async function driveFolder(tok, name, parent){
 }
 
 // Resumable upload: works for any size (a big hotel can be tens of MB)
-async function driveUpload(tok, name, parent, bytes){
+async function driveUpload(tok, name, parent, bytes, length){
+  const len = length ?? bytes.length;
   const start = await gapi(tok, GAPI + '/upload/drive/v3/files?uploadType=resumable&fields=id',
-    { method: 'POST', json: { name, parents: [parent], mimeType: 'application/gzip' }, headers: { 'X-Upload-Content-Type': 'application/gzip', 'X-Upload-Content-Length': String(bytes.length) } });
+    { method: 'POST', json: { name, parents: [parent], mimeType: 'application/gzip' }, headers: { 'X-Upload-Content-Type': 'application/gzip', 'X-Upload-Content-Length': String(len) } });
   const loc = start.headers.get('location');
   if(!loc) throw new Error('Google Drive did not start the upload');
   return (await (await gapi(tok, loc, { method: 'PUT', body: bytes, headers: { 'content-type': 'application/gzip' } })).json()).id;
@@ -4921,8 +4926,15 @@ async function driveBackupRun(env, opts = {}){
       if(dow === 0 || day.endsWith('-01') || opts.full){
         const fr = await hotelStub(env, h.code).fetch('https://hotel/internal/fullbk', { method: 'POST', body: '{}' });
         if(fr.status === 200){
-          const fb = new Uint8Array(await fr.arrayBuffer());
-          await driveUpload(tok, `${h.code} ${day}.setu.db.gz`, folders[h.code], fb);
+          // streamed from the hotel's storage straight to Google Drive (a big copy never sits in memory)
+          const size = +fr.headers.get('x-backup-size') || 0;
+          if(size > 0){
+            const { readable, writable } = new FixedLengthStream(size);
+            fr.body.pipeTo(writable).catch(() => {});
+            await driveUpload(tok, `${h.code} ${day}.setu.db.gz`, folders[h.code], readable, size);
+          } else {
+            await driveUpload(tok, `${h.code} ${day}.setu.db.gz`, folders[h.code], new Uint8Array(await fr.arrayBuffer()));
+          }
         }
       }
       // Retention (a year of history): every day for `keep` days, every Sunday for 3 months, the 1st of every month for 13 months
@@ -5063,7 +5075,8 @@ async function relayGuest(self, request, path, method, body){
 
 // Desktop PC side (sync key only)
 const FULL_PART = 1048576;            // 1 MB parts (a Durable Object row holds up to 2 MB)
-const FULL_MAX = 400 * FULL_PART;      // one backup at most 400 MB (gzip)
+const FULL_MAX = 1024 * FULL_PART;     // one backup at most 1 GB (gzip): 10+ years of a busy restaurant
+const FULL_WHOLE_MAX = 48 * FULL_PART; // older PCs (no part hashes) are checked whole, so only up to 48 MB
 function fullBytes(self, id){
   const rows = self.sql.exec('SELECT data FROM full_part WHERE id = ? ORDER BY n', id).toArray();
   const total = rows.reduce((a, r) => a + r.data.byteLength, 0);
@@ -5072,6 +5085,20 @@ function fullBytes(self, id){
   for(const r of rows){ out.set(new Uint8Array(r.data), at); at += r.data.byteLength; }
   return out;
 }
+// the copy as a stream, one part at a time (never the whole copy in memory)
+function fullStream(self, id){
+  const n = self.sql.exec('SELECT COUNT(*) AS c FROM full_part WHERE id = ?', id).one().c;
+  let i = 0;
+  return new ReadableStream({
+    pull(ctl){
+      if(i >= n){ ctl.close(); return; }
+      const r = self.sql.exec('SELECT data FROM full_part WHERE id = ? AND n = ?', id, i++).toArray()[0];
+      if(!r){ ctl.error(new Error('backup part missing')); return; }
+      ctl.enqueue(new Uint8Array(r.data));
+    },
+  });
+}
+async function sha256hex(bytes){ return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function fullDrop(self, id){
   self.sql.exec('DELETE FROM full_part WHERE id = ?', id);
   self.sql.exec('DELETE FROM full_bk WHERE id = ?', id);
@@ -5337,12 +5364,14 @@ async function relayStaff(self, path, text){
   // ---- Full backup of the shop PC's database (HoReCa One): start → parts → finish; latest / part to restore
   if(path === '/api/relay/full/start'){
     const size = Math.floor(+b.size || 0), parts = Math.floor(+b.parts || 0);
+    const tree = /^[0-9a-f]{64}$/.test(String(b.tree || '')) ? String(b.tree) : null;
     if(!(size > 0 && size <= FULL_MAX) || parts !== Math.ceil(size / FULL_PART) || !/^[0-9a-f]{64}$/.test(String(b.sha || ''))) return json(400, { error: 'bad backup' });
+    if(!tree && size > FULL_WHOLE_MAX) return json(400, { error: 'This backup is too big for this HoReCa One version. Update HoReCa One.' });
     // unfinished uploads older than a day are dropped
     for(const r of self.sql.exec('SELECT id FROM full_bk WHERE done = 0 AND at < ?', Date.now() - 86400000).toArray()) fullDrop(self, r.id);
     const id = randomHex(8);
     const meta = { version: str(b.version, 20), bills: Math.max(0, +b.bills || 0), last_bill: str(b.last_bill, 40), shop: str(b.shop, 80), raw: Math.max(0, +b.raw || 0) };
-    self.sql.exec('INSERT INTO full_bk (id, at, size, sha, parts, meta) VALUES (?, ?, ?, ?, ?, ?)', id, Date.now(), size, b.sha, parts, JSON.stringify(meta));
+    self.sql.exec('INSERT INTO full_bk (id, at, size, sha, parts, meta, tree) VALUES (?, ?, ?, ?, ?, ?, ?)', id, Date.now(), size, b.sha, parts, JSON.stringify(meta), tree);
     return json(200, { id, part: FULL_PART });
   }
   if(path === '/api/relay/full/part'){
@@ -5352,18 +5381,32 @@ async function relayStaff(self, path, text){
     let bytes;
     try { bytes = unb64(String(b.data || '')); } catch { return json(400, { error: 'bad part' }); }
     if(!bytes.length || bytes.length > FULL_PART) return json(400, { error: 'bad part' });
-    self.sql.exec('INSERT OR REPLACE INTO full_part (id, n, data) VALUES (?, ?, ?)', str(b.id, 20), n, bytes);
+    let psha = null;
+    if(b.psha !== undefined){
+      psha = await sha256hex(bytes);
+      if(psha !== String(b.psha)) return json(400, { error: 'part damaged on the way, try again' });
+    }
+    self.sql.exec('INSERT OR REPLACE INTO full_part (id, n, data, psha) VALUES (?, ?, ?, ?)', str(b.id, 20), n, bytes, psha);
     return json(200, { ok: true });
   }
   if(path === '/api/relay/full/finish'){
     const id = str(b.id, 20);
-    const r = self.sql.exec('SELECT size, sha, parts, done FROM full_bk WHERE id = ?', id).toArray()[0];
+    const r = self.sql.exec('SELECT size, sha, parts, done, tree FROM full_bk WHERE id = ?', id).toArray()[0];
     if(!r) return json(404, { error: 'no such backup' });
     const have = self.sql.exec('SELECT COUNT(*) AS c FROM full_part WHERE id = ?', id).one().c;
     if(have !== r.parts) return json(400, { error: `missing parts (${have}/${r.parts})` });
-    const all = fullBytes(self, id);
-    const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', all))].map(x => x.toString(16).padStart(2, '0')).join('');
-    if(all.length !== r.size || sha !== r.sha){ fullDrop(self, id); return json(400, { error: 'backup did not arrive whole, try again' }); }
+    let whole = false;
+    if(r.tree){
+      // each part was checked when it came; now the list of part hashes and the total size
+      const rows = self.sql.exec('SELECT psha, length(data) AS len FROM full_part WHERE id = ? ORDER BY n', id).toArray();
+      const size = rows.reduce((a, x) => a + x.len, 0);
+      const tree = rows.every(x => x.psha) ? await sha256hex(new TextEncoder().encode(rows.map(x => x.psha).join(''))) : '';
+      whole = size === r.size && tree === r.tree;
+    } else {
+      const all = fullBytes(self, id);
+      whole = all.length === r.size && (await sha256hex(all)) === r.sha;
+    }
+    if(!whole){ fullDrop(self, id); return json(400, { error: 'backup did not arrive whole, try again' }); }
     self.sql.exec('UPDATE full_bk SET done = 1, at = ? WHERE id = ?', Date.now(), id);
     for(const o of self.sql.exec('SELECT id FROM full_bk WHERE done = 1 ORDER BY at DESC LIMIT -1 OFFSET 3').toArray()) fullDrop(self, o.id);
     return json(200, { ok: true });
