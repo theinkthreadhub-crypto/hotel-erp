@@ -3523,6 +3523,31 @@ export class SetuHotel extends DurableObject {
       if(b.subStatus){ this.account.rzpStatus = b.subStatus; this.saveAccount(); }
       return json(200, { ok: true });
     }
+    if(path === '/internal/support'){
+      // Super Admin → the shop PC, only inside a support session the shop opened, with its 6-digit code
+      const b = body();
+      const s = this.kvGet('support');
+      if(!s || s.exp < Date.now()) return json(403, { error: 'No support session. Ask the shop to press "Allow remote support" and read you the code.', code: 'NO_SESSION' });
+      if((await sha256('support|' + String(b.pin || ''))) !== s.h){
+        s.fails = (s.fails || 0) + 1;
+        if(s.fails >= 5){ this.kvDel('support'); return json(403, { error: 'Wrong code 5 times. The session is closed; ask the shop for a new code.', code: 'NO_SESSION' }); }
+        this.kvSet('support', s);
+        return json(403, { error: 'Wrong code', code: 'BAD_CODE' });
+      }
+      rpcInit(this);
+      if(!this._pcSeen || Date.now() - this._pcSeen > 45000) return json(503, { error: 'The shop PC is offline or has no internet.', code: 'PC_OFFLINE' });
+      const cmd = String(b.cmd || '');
+      if(!/^[a-z_]{2,30}$/.test(cmd)) return json(400, { error: 'bad command' });
+      const args = JSON.stringify(b.args || {});
+      if(args.length > 65536) return json(413, { error: 'too large' });
+      const id = randomHex(8);
+      return new Promise(resolve => {
+        const t = setTimeout(() => { this._rpcPending.delete(id); resolve(json(504, { error: 'The shop PC did not answer. Please try again.' })); }, 25000);
+        this._rpcPending.set(id, a => { clearTimeout(t); resolve(new Response(a.body, { status: a.status, headers: { 'content-type': 'application/json' } })); });
+        this._rpcQueue.push({ id, method: 'POST', path: '/support/' + cmd, token: s.h, body: args });
+        for(const w of this._rpcWaiters.splice(0)) w();
+      });
+    }
     if(path === '/internal/admin'){
       let notes;
       try{ notes = await this.adminUpdate(body()); }catch(e){ return json(400, { error: e.message }); }
@@ -5434,6 +5459,13 @@ async function relayStaff(self, path, text){
     if(done){ self._rpcPending.delete(String(b.id)); done({ status: Math.max(200, Math.min(599, +b.status || 200)), body: String(b.body || '').slice(0, 2000000), ctype: str(b.ctype, 80) }); }
     return json(200, { ok: !!done });
   }
+  if(path === '/api/relay/support/open'){
+    // the shop said "Allow remote support": a 6-digit code (only its hash is kept here) for 30 minutes
+    if(!/^[0-9a-f]{64}$/.test(String(b.h || ''))) return json(400, { error: 'bad code' });
+    self.kvSet('support', { h: String(b.h), exp: Date.now() + 30 * 60000, fails: 0, at: Date.now() });
+    return json(200, { ok: true, minutes: 30 });
+  }
+  if(path === '/api/relay/support/close'){ self.kvDel('support'); return json(200, { ok: true }); }
   if(path === '/api/relay/plan') return json(200, { key: ((self.account || {}).planKey || {}).key || '' });
   if(path === '/api/relay/phones'){
     // the shop PC's staff mobile numbers: hashed here, so the phone app can find this hotel from a number
@@ -5685,6 +5717,15 @@ async function admin(request, env, path){
     return json(200, { hasKey: !!c.key, keyEnd: c.key ? c.key.slice(-4) : '', model: c.model, limit: c.limit, today: u.total || 0, hotelsToday: u.hotels || 0, test });
   }
   // Features & business type of a HoReCa One client: make the plan key and send it to the shop PC
+  if(path === '/api/admin/support'){
+    // Remote support: every command goes to the shop PC only while the shop's support session is open
+    const code = String(body.code || '').toUpperCase();
+    if(!validCode(code)) return json(400, { error: 'Choose a hotel' });
+    const r = await hotelCall(code, '/internal/support', { pin: String(body.pin || '').replace(/\D/g, '').slice(0, 6), cmd: body.cmd, args: body.args || {} });
+    const d = await r.json().catch(() => ({ error: 'The shop PC sent a bad answer' }));
+    if(r.ok && body.cmd !== 'overview' && body.cmd !== 'errors' && body.cmd !== 'settings') await log('Remote support', code, String(body.cmd) + (body.args && body.args.key ? ' ' + String(body.args.key) : ''));
+    return json(r.status, d);
+  }
   if(path === '/api/admin/planKey'){
     const code = String(body.code || '').toUpperCase();
     if(!validCode(code)) return json(400, { error: 'Choose a hotel' });
