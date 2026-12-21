@@ -449,6 +449,7 @@ const ICONS = {
   back: 'M20 12H5M11 5l-7 7 7 7',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   chev: 'M9 6l6 6-6 6',
+  remote: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z',
   finger: 'M12 11v4M8.5 8.5A5 5 0 0 1 17 12v2M7 12.5V15a5 5 0 0 0 2 4M17 17a5 5 0 0 1-1 2.5M12 3a9 9 0 0 1 9 9v1M3 13v-1a9 9 0 0 1 4-7.5'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -732,6 +733,7 @@ function hotelSheet(code){
       ${h.store === 'sqlite' ? tile('gear', 'Storage: SQLite', 'fast at any size', `storageInfo('${C}')`, 'green on') : h.store === 'moving' ? tile('gear', 'Moving to SQLite', 'at the next start of Setu · tap to cancel', `moveAsk('${C}', false)`, 'amber on') : tile('gear', 'Storage: JSON', 'move to SQLite (faster)', `moveAsk('${C}', true)`)}
       ${+h.offmode ? tile('cloud', 'Offline hotel', 'licence key only · tap for online', `setOffline('${C}', false)`, 'amber on') : tile('cloud', 'Online hotel', '30-day cloud check · tap if no internet', `setOffline('${C}', true)`)}
       ${h.plan === 'counter' ? tile('play', 'Website billing', '5 a day · unlock 24 h', `webUnlock('${C}')`) : ''}
+      ${tile('remote', 'Remote support', 'shop gives a code', `rsAsk('${C}')`, 'blue')}
       ${tile('msg', 'Message', h.notice ? 'showing' : 'send a popup', `noticeBox('${C}')`)}
       ${tile('warn', 'Error Log', +h.errs ? h.errs + ' (24 hours)' : 'see all', `hotelErrors('${C}')`, +h.errs ? 'red' : '')}
       ${tile('ticket', 'Tickets', h.tickets ? h.tickets + ' new' : '', `hotelTickets('${C}')`)}
@@ -779,6 +781,107 @@ const planSave = run(async () => {
   toast('Key sent: the shop PC switches it on within 10 minutes (Cloud sync on)');
   planDraw();
 });
+// Remote support: the shop opens Help -> Remote support on its PC and reads out a 6-digit code (30 minutes).
+// Commands go to that PC over the cloud relay; secrets never come back, and the shop sees a blue band with Stop.
+let RS = null;
+function rsAsk(code){
+  RS = {code, pin: '', tab: 'overview', data: null, errs: null, sets: null};
+  const h = hotelBy(code), C = esc(code);
+  sheet(`<h2>Remote support — ${esc(h.name)}</h2>
+    <p class="muted" style="margin-top:0">Ask the shop to open <b>Help → Remote support → Allow</b> on the PC and read out the 6-digit code. Cloud sync must be on.</p>
+    <label>Code from the shop</label>
+    <input id="rs_pin" inputmode="numeric" maxlength="6" autocomplete="off" style="font-size:24px;letter-spacing:6px;text-align:center" onkeydown="if(event.key==='Enter')rsConnect()">
+    <div class="btns"><button class="g" onclick="hotelSheet('${C}')">‹ Back</button><button onclick="rsConnect()">Connect</button></div>
+    <h3 style="margin:22px 0 6px">Full-screen help</h3>
+    <p class="muted" style="margin-top:0">To see and use the whole screen, the shop presses <b>Full-screen help</b> (RustDesk) and tells you its ID and password. Open RustDesk on this computer and type them.</p>
+    <button class="g" style="width:100%" onclick="window.open('https://rustdesk.com/download', '_blank', 'noopener')">Download RustDesk</button>`);
+  setTimeout(() => { const e = $('#rs_pin'); e && e.focus(); }, 60);
+}
+const rsMsg = e => e.code === 'NO_SESSION' ? 'Support is not allowed on this shop PC now. Ask the shop to press Allow again.' : e.code === 'BAD_CODE' ? 'Wrong code. Check the code on the shop PC.' : e.code === 'PC_OFFLINE' ? 'The shop PC is not online. Check its internet and that HoReCa One is open.' : e.message;
+async function rsCall(cmd, args){
+  try{ return await api('/api/admin/support', {code: RS.code, pin: RS.pin, cmd, args: args || {}}); }
+  catch(e){ throw new Error(rsMsg(e)); }
+}
+const rsConnect = run(async () => {
+  const p = ($('#rs_pin').value || '').replace(/\D/g, '');
+  if(p.length !== 6) return toast('Enter the 6-digit code', true);
+  RS.pin = p;
+  RS.data = await rsCall('overview');
+  RS.tab = 'overview'; rsDraw();
+  toast('Connected to the shop PC');
+});
+const rsRow = (k, v, bad) => `<div><span>${k}</span><b class="${bad ? 'err' : ''}">${v === undefined || v === null || v === '' ? '-' : esc(String(v))}</b></div>`;
+const rsWhen = t => t ? (isNaN(Date.parse(t)) ? t : ago(Date.parse(t))) : '';
+function rsDraw(){
+  const h = hotelBy(RS.code), C = esc(RS.code), o = RS.data || {};
+  const tabs = [['overview', 'Overview'], ['settings', 'Settings'], ['errors', 'Errors']];
+  let body = '';
+  if(RS.tab === 'overview'){
+    body = `<div class="facts">
+      ${rsRow('Shop', o.shop)}${rsRow('Version', o.version ? 'v' + o.version : '')}${rsRow('Business type', o.edition)}${rsRow('Windows', o.os)}
+      ${rsRow('Database', o.database_mb !== undefined ? o.database_mb + ' MB' : '')}${rsRow('Bills today', o.bills_today)}
+      ${rsRow('Waiting to sync', o.bills_waiting_to_sync, +o.bills_waiting_to_sync > 0)}${rsRow('Last cloud sync', rsWhen(o.last_cloud_sync))}
+      ${o.cloud_error ? rsRow('Cloud error', o.cloud_error, true) : ''}
+      ${rsRow('Last PC backup', o.last_local_backup)}${rsRow('Last cloud backup', rsWhen(o.last_cloud_full_copy))}
+      ${rsRow('Errors (24 hours)', o.errors_last_24h, +o.errors_last_24h > 0)}
+      ${rsRow('Bill printer', o.bill_printer)}${rsRow('KOT printer', o.kot_printer)}
+      ${rsRow('Printers on PC', (o.printers_on_pc || []).join(', '))}${rsRow('WhatsApp', o.whatsapp)}
+      ${rsRow('Time left', o.minutes_left !== undefined ? o.minutes_left + ' min' : '')}</div>
+      <div class="tiles">
+        <button class="tile blue" onclick="rsDo('sync_now')">${ic('refresh')}Sync now<small>send to cloud</small></button>
+        <button class="tile blue" onclick="rsDo('backup_now')">${ic('download')}Back up now<small>on the PC</small></button>
+        <button class="tile" onclick="rsDo('test_print')">${ic('list')}Test print<small>bill printer</small></button>
+        <button class="tile" onclick="rsMessage()">${ic('msg')}Message<small>on the shop screen</small></button>
+        <button class="tile" onclick="rsRefresh()">${ic('refresh')}Refresh<small>read again</small></button>
+        <button class="tile red" onclick="rsEnd()">${ic('out')}End session<small>close access</small></button>
+      </div>`;
+  } else if(RS.tab === 'settings'){
+    const list = RS.sets ? RS.sets.settings || [] : [];
+    body = RS.sets ? `<p class="muted" style="margin-top:0">Passwords, keys, plan and business type are never shown or changed here. Tap a setting to change it.</p>
+      <div class="facts">${list.map(([k, v]) => `<div style="cursor:pointer" onclick="rsEdit('${esc(k)}')"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('') || '<div><span>None</span><b></b></div>'}</div>` : '<p class="muted">Loading…</p>';
+  } else {
+    const list = RS.errs ? RS.errs.errors || [] : null;
+    body = list ? (list.length ? `<div class="facts">${list.map(e => `<div><span>${esc(rsWhen(e.at))} · ${esc(e.source)}</span><b>${esc(e.message)}</b></div>`).join('')}</div>` : '<p class="muted">No errors on the shop PC.</p>') : '<p class="muted">Loading…</p>';
+  }
+  sheet(`<h2>Remote support — ${esc(h.name)}</h2>
+    <p class="ok" style="margin-top:0">Connected · the shop sees a blue band and can press Stop at any time</p>
+    <div class="plans" style="grid-template-columns:repeat(3,1fr)">${tabs.map(([k, l]) => `<button class="plan ${RS.tab === k ? 'on' : ''}" onclick="rsTab('${k}')">${l}</button>`).join('')}</div>
+    ${body}
+    <div class="btns"><button class="g" onclick="hotelSheet('${C}')">‹ Back</button></div>`);
+}
+const rsTab = run(async t => {
+  RS.tab = t; rsDraw();
+  if(t === 'settings') RS.sets = await rsCall('settings');
+  if(t === 'errors') RS.errs = await rsCall('errors');
+  rsDraw();
+});
+const rsRefresh = run(async () => { RS.data = await rsCall('overview'); rsDraw(); toast('Updated'); });
+const rsDo = run(async cmd => {
+  const r = await rsCall(cmd);
+  toast(r.message || (cmd === 'sync_now' ? 'Sync done' : cmd === 'backup_now' ? 'Backup made on the shop PC' : 'Test print sent'));
+  RS.data = await rsCall('overview'); rsDraw();
+});
+const rsMessage = run(async () => {
+  const v = await ask('Message on the shop screen', '<textarea id="rs_m" rows="3" maxlength="300" placeholder="For example: Please restart the printer and tell me"></textarea>', 'Send');
+  if(!v || !v.rs_m.trim()) return;
+  await rsCall('message', {text: v.rs_m.trim()});
+  toast('Message shown on the shop PC');
+});
+const rsEdit = run(async k => {
+  const cur = ((RS.sets && RS.sets.settings || []).find(x => x[0] === k) || [])[1] || '';
+  const v = await ask('Change ' + k, `<input id="rs_v" value="${esc(String(cur))}">`, 'Save');
+  if(!v) return;
+  await rsCall('set_setting', {key: k, value: v.rs_v});
+  toast('Saved on the shop PC');
+  RS.sets = await rsCall('settings'); rsDraw();
+});
+const rsEnd = run(async () => {
+  if(!await ask('End remote support?', '<p class="muted" style="margin-top:0">Access closes now. The shop must press Allow again for a new code.</p>', 'End session', true)) return;
+  await rsCall('end').catch(() => {});
+  toast('Remote support ended');
+  hotelSheet(RS.code);
+});
+
 // Phone-only hotel (no counter PC, plan is not 'counter'): its licence is the cloud period, no key needed
 let CD = {days: 30, set: true, life: false};
 function cloudDays(code){
