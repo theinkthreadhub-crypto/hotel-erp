@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7">
+<title>Book a table</title>
+<style>
+:root{--bg:#F5F5F7;--card:#fff;--ink:#1D1D1F;--mute:#6E6E73;--blue:#0071E3;--soft:#E8F2FD;--green:#1A7F37;--gsoft:#E8F5EC;--red:#D70015}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 6px;max-width:640px;margin:0 auto}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.035em}
+.sub{color:var(--mute);font-size:14px;font-weight:600;margin-top:4px;line-height:1.45}
+main{padding:8px 14px 40px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--mute);font-weight:700}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 6px}
+input,textarea{width:100%;min-width:0;height:46px;border:0;border-radius:14px;background:#F0F0F3;padding:0 14px;font:inherit;font-size:16px;color:var(--ink)}
+textarea{height:64px;padding:12px 14px;resize:vertical}
+.row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:0 0 auto;border:0;border-radius:14px;background:#F0F0F3;color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:10px 14px;cursor:pointer;text-align:center;line-height:1.2}
+.chip small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.chip.on{background:var(--blue);color:#fff}.chip.on small{color:#dbe9ff}
+.chip:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.party{display:flex;align-items:center;gap:14px}
+.party button{width:46px;height:46px;border:0;border-radius:14px;background:var(--soft);color:var(--blue);font-size:22px;font-weight:700;cursor:pointer}
+.party b{font-size:24px;min-width:40px;text-align:center}
+.btn{width:100%;height:54px;border:0;border-radius:18px;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:16px;margin-top:14px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.err{color:var(--red);font-weight:600;font-size:14px;margin-top:10px;min-height:18px}
+.hint{font-size:13px;color:var(--mute);line-height:1.45;margin-top:8px}
+.msg{text-align:center;padding:50px 24px}.msg b{display:block;font-size:22px;margin-bottom:8px}.msg p{color:var(--mute);line-height:1.5}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--gsoft);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 14px}
+.foot{text-align:center;color:var(--mute);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<header><div class="sub" id="addr"></div><h1 id="shop">Book a table</h1><div class="sub" id="note"></div></header>
+<main id="main"><div class="msg"><b>Loading…</b></div></main>
+<script>
+const hotel = (location.pathname.split('/').filter(Boolean)[1] || '').toUpperCase()
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const H = { 'X-Setu-Hotel': hotel, 'Content-Type': 'application/json' }
+let info = null, day = 0, time = '', party = 2
+const KEY = 'table-req-' + hotel
+const dayOf = (i) => { const d = new Date(info.from + 'T00:00:00'); d.setDate(d.getDate() + i); return d }
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const ampm = (t) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+function done(title, text, good) { $('main').innerHTML = `<div class="msg">${good ? '<div class="ok">✓</div>' : ''}<b>${esc(title)}</b><p>${text}</p></div><div class="foot">Powered by HoReCa One</div>` }
+async function load() {
+  let d
+  try { d = await (await fetch('/api/relay/t/info', { headers: H, cache: 'no-store' })).json() } catch { return done('No internet', 'Please check your internet and open the page again.') }
+  if (!d.on) return done('Online booking is closed', d.phone ? `Please call <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> to book.` : 'Please call us to book.')
+  info = d
+  $('shop').textContent = d.shop || 'Book a table'; document.title = 'Book a table · ' + (d.shop || '')
+  $('addr').textContent = d.address || ''; $('note').textContent = d.note || ''
+  const last = localStorage.getItem(KEY)
+  if (last) return status(last)
+  form()
+}
+function firstFree() { for (let i = 0; i < info.free.length; i++) if (info.free[i].some((n) => n >= party)) return i; return 0 }
+function form() {
+  day = Math.min(day, info.free.length - 1); if (!info.free[day].some((n) => n >= party)) day = firstFree()
+  const days = info.free.map((f, i) => { const d = dayOf(i); const any = f.some((n) => n >= party)
+    return `<button class="chip ${i === day ? 'on' : ''}" ${any ? '' : 'disabled'} data-day="${i}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'short' })}<small>${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></button>` }).join('')
+  if (!info.times.includes(time) || (info.free[day][info.times.indexOf(time)] || 0) < party) time = ''
+  const times = info.times.map((t, i) => `<button class="chip ${t === time ? 'on' : ''}" ${info.free[day][i] >= party ? '' : 'disabled'} data-time="${t}">${ampm(t)}</button>`).join('')
+  $('main').innerHTML = `
+  <div class="card"><h3>How many people?</h3><div class="party"><button id="pm" aria-label="Fewer">−</button><b id="pn">${party}</b><button id="pp" aria-label="More">+</button></div></div>
+  <div class="card"><h3>Day</h3><div class="row">${days}</div></div>
+  <div class="card"><h3>Time</h3><div class="grid">${times}</div>${info.times.length ? '' : '<p class="hint">No times set.</p>'}</div>
+  <div class="card"><h3>Your details</h3>
+    <label for="nm">Name</label><input id="nm" maxlength="60" autocomplete="name" value="${esc(sessionStorage.nm || '')}">
+    <label for="ph">Mobile (confirmation on WhatsApp)</label><input id="ph" inputmode="numeric" maxlength="10" autocomplete="tel" value="${esc(sessionStorage.ph || '')}">
+    <label for="nt">Note (optional)</label><textarea id="nt" maxlength="200" placeholder="Birthday, high chair, near a window…">${esc(sessionStorage.nt || '')}</textarea>
+    <div class="err" id="err"></div>
+    <button class="btn" id="go">Book table${time ? ' for ' + ampm(time) : ''}</button>
+    ${info.phone ? `<p class="hint" style="text-align:center">Large group? Call <a href="tel:${esc(info.phone)}">${esc(info.phone)}</a></p>` : ''}
+  </div><div class="foot">Powered by HoReCa One</div>`
+  const keep = () => { sessionStorage.nm = $('nm').value; sessionStorage.ph = $('ph').value; sessionStorage.nt = $('nt').value }
+  $('pm').onclick = () => { keep(); party = Math.max(1, party - 1); form() }
+  $('pp').onclick = () => { keep(); party = Math.min(20, party + 1); form() }
+  document.querySelectorAll('[data-day]').forEach((b) => (b.onclick = () => { keep(); day = +b.dataset.day; form() }))
+  document.querySelectorAll('[data-time]').forEach((b) => (b.onclick = () => { keep(); time = b.dataset.time; form() }))
+  $('ph').oninput = (e) => (e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10))
+  $('go').onclick = send
+}
+async function send() {
+  const err = (t) => ($('err').textContent = t)
+  const nm = $('nm').value.trim(), ph = $('ph').value.trim()
+  if (!time) return err('Choose a time')
+  if (nm.length < 2) return err('Enter your name')
+  if (!/^[6-9]\d{9}$/.test(ph)) return err('Enter a 10-digit mobile number')
+  $('go').disabled = true; $('go').textContent = 'Booking…'
+  const cid = Math.random().toString(36).slice(2) + Date.now().toString(36)
+  try {
+    const r = await fetch('/api/relay/t/request', { method: 'POST', headers: H, body: JSON.stringify({ cid, day: ymd(dayOf(day)), time, party, guest: nm, phone: ph, note: $('nt').value.trim() }) })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(d.error || 'Please try again')
+    localStorage.setItem(KEY, d.id); status(d.id)
+  } catch (e) { err(e.message); $('go').disabled = false; $('go').textContent = 'Book table for ' + ampm(time) }
+}
+async function status(id, n = 0) {
+  let d
+  try { const r = await fetch('/api/relay/t/status?id=' + encodeURIComponent(id), { headers: H, cache: 'no-store' }); if (r.status === 404) { localStorage.removeItem(KEY); return form() } d = await r.json() } catch { d = { status: 'pending' } }
+  const again = '<p><button class="btn" id="new">Book another table</button></p>'
+  if (d.status === 'confirmed') done('Table booked!', `${esc(d.party)} people · ${new Date(d.day + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} · ${ampm(d.time)}${d.table ? ' · Table ' + esc(d.table) : ''}.<br>The confirmation is on your WhatsApp. See you soon!${again}`, true)
+  else if (d.status === 'declined') done('Not booked', `${esc(d.msg || 'That time is not free.')}${again}`)
+  else { done('Booking…', 'The restaurant is confirming your table. This takes about a minute; keep this page open.'); if (n < 60) setTimeout(() => status(id, n + 1), 8000) ; return }
+  $('new').onclick = () => { localStorage.removeItem(KEY); time = ''; form() }
+}
+load()
+</script>
+</body>
+</html>
