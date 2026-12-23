@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7">
+<meta name="robots" content="noindex">
+<title>Rate your visit</title>
+<style>
+:root{--bg:#F5F5F7;--card:#fff;--ink:#1D1D1F;--mute:#6E6E73;--blue:#0071E3;--gold:#FF9F0A;--green:#1A7F37;--gsoft:#E8F5EC;--red:#D70015}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+main{padding:calc(28px + env(safe-area-inset-top)) 16px 40px;max-width:520px;margin:0 auto}
+.card{background:var(--card);border-radius:22px;padding:22px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);text-align:center}
+h1{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.03em}
+.sub{color:var(--mute);font-size:15px;font-weight:600}
+.stars{display:flex;justify-content:center;gap:6px;margin:22px 0 8px}
+.stars button{border:0;background:none;font-size:46px;line-height:1;cursor:pointer;color:#D2D2D7;padding:4px;transition:transform .1s}
+.stars button.on{color:var(--gold)}
+.stars button:active{transform:scale(.9)}
+.word{height:20px;font-weight:700;color:var(--mute)}
+textarea{width:100%;min-width:0;height:90px;border:0;border-radius:14px;background:#F0F0F3;padding:12px 14px;font:inherit;font-size:16px;color:var(--ink);margin-top:14px;resize:vertical}
+.btn{display:block;width:100%;height:54px;line-height:54px;border:0;border-radius:18px;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:16px;margin-top:14px;cursor:pointer;text-decoration:none;line-height:54px}
+.btn:disabled{opacity:.45}
+.err{color:var(--red);font-weight:600;font-size:14px;margin-top:10px;min-height:18px}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--gsoft);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 14px}
+p{color:var(--mute);line-height:1.5}
+.foot{text-align:center;color:var(--mute);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<main id="main"><div class="card"><h1>Loading…</h1></div></main>
+<script>
+const parts = location.pathname.split('/').filter(Boolean), hotel = (parts[1] || '').toUpperCase(), token = parts[2] || ''
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const H = { 'X-Setu-Hotel': hotel, 'Content-Type': 'application/json' }
+const WORDS = ['', 'Very bad', 'Not good', 'Okay', 'Good', 'Excellent!']
+let info = null, stars = 0
+function thanks(review) {
+  $('main').innerHTML = `<div class="card"><div class="ok">✓</div><h1>Thank you!</h1><p>${review ? 'We are so glad you liked it. Would you share it on Google? It helps us a lot.' : 'Your feedback goes straight to the owner. We will do better.'}</p>${review ? `<a class="btn" href="${esc(review)}" target="_blank" rel="noopener">Write a Google review</a>` : ''}</div><div class="foot">Powered by HoReCa One</div>`
+}
+function ended(t) { $('main').innerHTML = `<div class="card"><h1>Thank you!</h1><p>${esc(t)}</p></div><div class="foot">Powered by HoReCa One</div>` }
+async function load() {
+  let r, d
+  try { r = await fetch('/api/relay/f/info?t=' + encodeURIComponent(token), { headers: H, cache: 'no-store' }); d = await r.json() } catch { return ended('Please check your internet and open the link again.') }
+  if (!r.ok) return ended(d.error || 'This feedback link has ended.')
+  info = d; document.title = 'Rate ' + (d.shop || 'us')
+  if (d.done) return thanks(d.review)
+  draw()
+}
+function draw() {
+  $('main').innerHTML = `<div class="card">
+    <h1>${esc(info.shop || 'Thank you')}</h1>
+    <div class="sub">How was your ${info.kind === 'stay' ? 'stay' : 'visit'}?</div>
+    <div class="stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map((n) => `<button role="radio" aria-checked="${n === stars}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= stars ? 'on' : ''}" data-n="${n}">★</button>`).join('')}</div>
+    <div class="word">${WORDS[stars]}</div>
+    <textarea id="cm" maxlength="500" placeholder="${stars && stars <= 3 ? 'What went wrong? The owner reads this.' : 'Anything you want to tell us? (optional)'}"></textarea>
+    <div class="err" id="err"></div>
+    <button class="btn" id="go" ${stars ? '' : 'disabled'}>Send</button>
+  </div><div class="foot">Powered by HoReCa One</div>`
+  document.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { const c = $('cm').value; stars = +b.dataset.n; draw(); $('cm').value = c }))
+  $('go').onclick = send
+}
+async function send() {
+  $('go').disabled = true; $('go').textContent = 'Sending…'
+  try {
+    const r = await fetch('/api/relay/f/submit', { method: 'POST', headers: H, body: JSON.stringify({ t: token, stars, comment: $('cm').value.trim() }) })
+    const d = await r.json().catch(() => ({}))
+    if (r.status === 409) return ended(d.error)
+    if (!r.ok) throw new Error(d.error || 'Please try again')
+    thanks(d.review)
+  } catch (e) { $('err').textContent = e.message; $('go').disabled = false; $('go').textContent = 'Send' }
+}
+load()
+</script>
+</body>
+</html>
