@@ -758,7 +758,7 @@ const planAsk = run(async code => {
   const h = hotelBy(code);
   const d = await api('/api/admin/planKey', {code});
   const p = d.plan || {};
-  PK = {code, features: d.features, on: new Set(p.features || []), edition: p.edition || (/hotel|resort|lodge/i.test(h.btype || '') ? 'hotel' : /retail|shop|store/i.test(h.btype || '') ? 'retail' : 'restaurant'), business: p.business || String(h.phone || '').replace(/\D/g, '').slice(-10), key: p.key || '', at: p.at || 0, pulled: p.pulled || 0, report: p.report || null};
+  PK = {code, features: d.features, on: new Set(p.features || []), edition: p.edition || (/hotel|resort|lodge/i.test(h.btype || '') ? 'hotel' : /retail|shop|store/i.test(h.btype || '') ? 'retail' : 'restaurant'), business: p.business || String(h.phone || '').replace(/\D/g, '').slice(-10), key: p.key || '', at: p.at || 0, pulled: p.pulled || 0, report: p.report || null, until: p.until || null, days: 30};
   planDraw();
 });
 function planDraw(){
@@ -770,6 +770,9 @@ function planDraw(){
     <div class="plans">${types.map(([k, l, s]) => `<button class="plan ${PK.edition === k ? 'on' : ''}" onclick="PK.edition='${k}';planDraw()">${l}<small>${s}</small></button>`).join('')}</div>
     <label>Features</label>
     <div class="plans">${PK.features.map(([k, l]) => `<button class="plan ${PK.on.has(k) ? 'on' : ''}" onclick="PK.on.has('${k}') ? PK.on.delete('${k}') : PK.on.add('${k}');planDraw()">${esc(l)}<small>${PK.on.has(k) ? 'On' : 'Off'}</small></button>`).join('')}</div>
+    <label>How long does the plan run?</label>
+    <select id="pk_days" onchange="PK.days=+this.value">${[[30, 'Trial / 1 Month (30 days)'], [90, '3 Months'], [180, '6 Months'], [365, '1 Year'], [730, '2 Years'], [0, 'Lifetime (no end date)']].map(([d, l]) => `<option value="${d}" ${PK.days === d ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <p class="muted" style="font-size:12px;margin:4px 0 0">${PK.until ? 'Now valid till ' + d8(PK.until) + (PK.until > Date.now() ? ' · new days are added after it' : ' · ended') : 'No end date yet'}. After the last day the shop PC stops billing until a new key is entered (offline too).</p>
     <label>Business ID (owner's mobile, shown on the PC in Settings → Plan & features)</label>
     <input id="pk_bid" inputmode="numeric" maxlength="10" value="${esc(PK.business)}" oninput="PK.business=this.value">
     ${PK.key ? `<p class="muted" style="font-size:13px">Last key: ${d8(PK.at)} · <code onclick="copyText('${esc(PK.key)}', 'Key')">copy</code></p>` : ''}
@@ -777,7 +780,11 @@ function planDraw(){
     <div class="btns"><button class="g" onclick="hotelSheet('${C}')">‹ Back</button><button onclick="planSave()">Make key & send</button></div>`);
 }
 const planSave = run(async () => {
-  const r = await api('/api/admin/planKey', {code: PK.code, edition: PK.edition, features: [...PK.on], business: PK.business});
+  const day0 = Date.parse(new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10));
+  const base = PK.until && PK.until >= day0 ? Date.parse(new Date(PK.until + 330 * 60000).toISOString().slice(0, 10)) + DAYMS : day0;
+  const until = PK.days ? base + (PK.days - 1) * DAYMS + 12 * 36e5 : null;
+  const r = await api('/api/admin/planKey', {code: PK.code, edition: PK.edition, features: [...PK.on], business: PK.business, ...(until ? {until} : {lifetime: true})});
+  PK.until = until;
   PK.key = r.key; PK.at = Date.now(); PK.pulled = 0; PK.report = null;
   toast('Key sent: the shop PC switches it on within 2 minutes (Cloud sync on)');
   planDraw();

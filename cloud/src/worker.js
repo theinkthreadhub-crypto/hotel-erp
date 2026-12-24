@@ -317,7 +317,8 @@ const PLAN_FEATURES = [['whatsapp', 'WhatsApp bills, KOT and reports'], ['qr', '
   ['kitchen', 'Kitchen display and kitchen stations'], ['tally', 'Tally and e-invoice export'], ['phone', 'Phone app and owner app from anywhere'],
   ['agents', 'Travel agent commission']];
 const PLAN_EDITIONS = ['', 'retail', 'restaurant', 'hotel'];
-async function makePlanKey(pem, business, edition, features){
+// until: last day the plan runs (ms, India date) → a kind 10 subscription key; null → kind 9 (no end date)
+async function makePlanKey(pem, business, edition, features, until){
   const id = String(business || '').replace(/\D/g, '').slice(-10);
   if(id.length !== 10) throw new Error("Business ID must be the owner's 10-digit mobile number");
   const ed = PLAN_EDITIONS.indexOf(edition);
@@ -327,7 +328,11 @@ async function makePlanKey(pem, business, edition, features){
   const ih = new Uint8Array(await crypto.subtle.digest('SHA-256', enc(id)));
   const rnd = new Uint8Array(2); crypto.getRandomValues(rnd);
   const issued = Math.floor((Date.now() + 330 * 60000 - LIC_EPOCH) / DAY);
-  const payload = new Uint8Array([1, 9, mask >> 8, mask & 255, ih[0], ih[1], ih[2], ih[3], ed, rnd[0], rnd[1], issued >> 8, issued & 255]);
+  const last = until ? Math.floor((until + 330 * 60000 - LIC_EPOCH) / DAY) : 0;
+  if(until && !(last >= issued && last < 65535)) throw new Error('The plan end date must be today or later');
+  const payload = until
+    ? new Uint8Array([1, 10, mask >> 8, mask & 255, ih[0], ih[1], ih[2], ih[3], ed, last >> 8, last & 255, issued >> 8, issued & 255])
+    : new Uint8Array([1, 9, mask >> 8, mask & 255, ih[0], ih[1], ih[2], ih[3], ed, rnd[0], rnd[1], issued >> 8, issued & 255]);
   const priv = await crypto.subtle.importKey('pkcs8', pemBytes(pem), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, payload));
   const all = new Uint8Array(77); all.set(payload); all.set(sig, 13);
@@ -2041,7 +2046,7 @@ export class SetuHotel extends DurableObject {
     if(b.planKey){
       const k = String(b.planKey.key || '').toUpperCase().replace(/\s/g, '');
       if(!/^SETU-[A-Z2-7]{8}(-[A-Z2-7]{1,8}){14,}$/.test(k)) throw new Error('This is not a plan key');
-      a.planKey = { key: k, edition: str(b.planKey.edition, 20), features: (Array.isArray(b.planKey.features) ? b.planKey.features : []).map(f => str(f, 20)).slice(0, 16), business: str(b.planKey.business, 10), at: Date.now() };
+      a.planKey = { key: k, edition: str(b.planKey.edition, 20), features: (Array.isArray(b.planKey.features) ? b.planKey.features : []).map(f => str(f, 20)).slice(0, 16), business: str(b.planKey.business, 10), until: +b.planKey.until || null, at: Date.now() };
       notes.push('plan key');
     }
     // Activation key made with Keygen: the counter PC picks it up on its next sync and activates itself
@@ -5609,7 +5614,10 @@ async function relayStaff(self, path, text){
         pk.pulled = now; self.saveAccount();
       } else if(!pk.pulled || now - pk.pulled > 10 * 60000){ pk.pulled = now; self.saveAccount(); }
     }
-    return json(200, { key: (pk || {}).key || '' });
+    // Super Admin's Lock / Warning / Suspend for a HoReCa One PC (the PC stops or warns billing)
+    const a = self.account || {};
+    const lock = a.status === 'suspended' ? { lv: 2, msg: '' } : a.lock ? { lv: +a.lock.lv || 0, msg: a.lock.msg || '' } : { lv: 0, msg: '' };
+    return json(200, { key: (pk || {}).key || '', lock, status: a.status === 'suspended' ? 'suspended' : 'active' });
   }
   if(path === '/api/relay/phones'){
     // the shop PC's staff mobile numbers: hashed here, so the phone app can find this hotel from a number
@@ -5939,11 +5947,16 @@ async function admin(request, env, path){
     const lp = await licPriv(env);
     if(!lp.pem) return json(400, { error: 'Keygen is not set up yet. First add the key file in Keygen → Setup.' });
     const features = Array.isArray(body.features) ? body.features.map(String) : [];
+    // subscription: until (ms) = last day the shop PC may bill; lifetime: no end date
+    const until = body.lifetime ? null : +body.until || null;
+    if(!body.lifetime && !until) return json(400, { error: 'Choose how long the plan runs (days or lifetime)' });
     let key;
-    try { key = await makePlanKey(lp.pem, body.business, String(body.edition), features); } catch(e){ return json(400, { error: e.message }); }
-    const r = await hotelCall(code, '/internal/admin', { planKey: { key, edition: String(body.edition), features, business: String(body.business).replace(/\D/g, '').slice(-10) } });
+    try { key = await makePlanKey(lp.pem, body.business, String(body.edition), features, until); } catch(e){ return json(400, { error: e.message }); }
+    const r = await hotelCall(code, '/internal/admin', { planKey: { key, edition: String(body.edition), features, business: String(body.business).replace(/\D/g, '').slice(-10), until } });
     if(!r.ok) return json(400, { error: (await r.json().catch(() => ({}))).error || 'Could not save it for this hotel' });
-    await log('Plan key', code, `${body.edition} · ${features.length ? features.join(', ') : 'basic only'}`);
+    // the plan end shows as the client's licence in Super Admin (lists, renewals due, dashboard)
+    await regCall(env, '/update', { code, lic: licText(!until, until || 0) });
+    await log('Plan key', code, `${body.edition} · ${features.length ? features.join(', ') : 'basic only'} · ${until ? 'till ' + new Date(until).toISOString().slice(0, 10) : 'lifetime'}`);
     return json(200, { key, sent: true });
   }
   if(path === '/api/admin/keygen'){
