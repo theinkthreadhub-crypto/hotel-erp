@@ -5598,7 +5598,19 @@ async function relayStaff(self, path, text){
     return json(200, { ok: true, minutes: 30 });
   }
   if(path === '/api/relay/support/close'){ self.kvDel('support'); return json(200, { ok: true }); }
-  if(path === '/api/relay/plan') return json(200, { key: ((self.account || {}).planKey || {}).key || '' });
+  if(path === '/api/relay/plan'){
+    // The shop PC asks for its plan key (every 2 minutes) and reports once per key whether it applied (or why not),
+    // so Super Admin can show: waiting for the PC / reached the PC / applied / the error
+    const pk = (self.account || {}).planKey;
+    if(pk){
+      const now = Date.now();
+      if(b.report && typeof b.report === 'object'){
+        pk.report = { at: now, ok: !!b.report.ok, error: str(b.report.error, 200), business: str(b.report.business, 10), keyEnd: str(b.report.keyEnd, 12) };
+        pk.pulled = now; self.saveAccount();
+      } else if(!pk.pulled || now - pk.pulled > 10 * 60000){ pk.pulled = now; self.saveAccount(); }
+    }
+    return json(200, { key: (pk || {}).key || '' });
+  }
   if(path === '/api/relay/phones'){
     // the shop PC's staff mobile numbers: hashed here, so the phone app can find this hotel from a number
     const phones = [...new Set((Array.isArray(b.phones) ? b.phones : []).map(asPhone).filter(Boolean))].slice(0, 100);

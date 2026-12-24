@@ -758,7 +758,7 @@ const planAsk = run(async code => {
   const h = hotelBy(code);
   const d = await api('/api/admin/planKey', {code});
   const p = d.plan || {};
-  PK = {code, features: d.features, on: new Set(p.features || []), edition: p.edition || (/hotel|resort|lodge/i.test(h.btype || '') ? 'hotel' : /retail|shop|store/i.test(h.btype || '') ? 'retail' : 'restaurant'), business: p.business || String(h.phone || '').replace(/\D/g, '').slice(-10), key: p.key || '', at: p.at || 0};
+  PK = {code, features: d.features, on: new Set(p.features || []), edition: p.edition || (/hotel|resort|lodge/i.test(h.btype || '') ? 'hotel' : /retail|shop|store/i.test(h.btype || '') ? 'retail' : 'restaurant'), business: p.business || String(h.phone || '').replace(/\D/g, '').slice(-10), key: p.key || '', at: p.at || 0, pulled: p.pulled || 0, report: p.report || null};
   planDraw();
 });
 function planDraw(){
@@ -773,12 +773,13 @@ function planDraw(){
     <label>Business ID (owner's mobile, shown on the PC in Settings → Plan & features)</label>
     <input id="pk_bid" inputmode="numeric" maxlength="10" value="${esc(PK.business)}" oninput="PK.business=this.value">
     ${PK.key ? `<p class="muted" style="font-size:13px">Last key: ${d8(PK.at)} · <code onclick="copyText('${esc(PK.key)}', 'Key')">copy</code></p>` : ''}
+    ${PK.key ? `<p style="font-size:13px;margin-top:-4px" class="${PK.report ? (PK.report.ok ? 'ok' : 'err') : 'muted'}">Shop PC: ${PK.report ? (PK.report.ok ? 'applied ' + ago(PK.report.at) : 'not applied — ' + esc(PK.report.error)) : PK.pulled ? 'reached the PC ' + ago(PK.pulled) : 'waiting for the PC (HoReCa One open, Cloud sync on). Or copy the key and paste it on the PC.'}</p>` : ''}
     <div class="btns"><button class="g" onclick="hotelSheet('${C}')">‹ Back</button><button onclick="planSave()">Make key & send</button></div>`);
 }
 const planSave = run(async () => {
   const r = await api('/api/admin/planKey', {code: PK.code, edition: PK.edition, features: [...PK.on], business: PK.business});
-  PK.key = r.key; PK.at = Date.now();
-  toast('Key sent: the shop PC switches it on within 10 minutes (Cloud sync on)');
+  PK.key = r.key; PK.at = Date.now(); PK.pulled = 0; PK.report = null;
+  toast('Key sent: the shop PC switches it on within 2 minutes (Cloud sync on)');
   planDraw();
 });
 // Remote support: the shop opens Help -> Remote support on its PC and reads out a 6-digit code (30 minutes).
