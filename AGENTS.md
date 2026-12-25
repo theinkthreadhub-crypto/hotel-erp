@@ -50,6 +50,7 @@ Read it fully before changing anything: licensing, sync and printing carry real 
 | `Install-*.bat`, `Start-ERP-Server.bat` | Old script installs (kept for existing sites). The installer EXE is the normal way now. |
 | `cloud/src/worker.js` | Cloudflare Worker: `SetuHotel` Durable Object per hotel (SQLite), `SetuRegistry` (hotels, domains, payments, audit, tickets, blocked, conf), Super Admin API, Setu AI, licence verify / sign. |
 | `cloud/static/admin.html` | Super Admin page (served at `/admin.html`). `cloud/static/_headers` = no-cache for pages. |
+| `cloud/static/super-admin/` | The new Super Admin (same screens as Setu Pro Admin for Windows), served at `/super-admin/`. Built files only: build in repo `Staydex` (`admin-desktop/`, `npm run build`) and copy `dist/` here. |
 | `cloud/scripts/copy-assets.mjs` | Allow-list copy of public files into `cloud/public` before deploy (never `app_main.py`, `keygen.py`, keys). |
 | `cloud/wrangler.toml` | Worker config (`keep_vars = true`, assets binding). |
 | `android-pos/` | **Setu POS** APK (`com.aghanya.setupos`): first screen `assets/start.html` picks the counter PC on the WiFi (`http://<IP>:8000`, cleartext allowed) or Hotel Setu Cloud; choice in SharedPreferences. `SA` bridge: `open/saved/change`, `save` (files), `print` (WebView has no `window.print`; the page calls `appPrint()`), `copy`, `share`. Built by `build-pos-apk.yml` → `SetuPOS.apk`. |

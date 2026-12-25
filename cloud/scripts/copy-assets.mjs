@@ -30,4 +30,10 @@ copyFileSync(join(here, '..', 'static', 'admin.html'), join(out, 'admin.html'));
 copyFileSync(join(here, '..', 'static', 'qr.html'), join(out, 'qr.html'));
 copyFileSync(join(here, '..', 'static', 'admin.webmanifest'), join(out, 'admin.webmanifest'));
 copyFileSync(join(here, '..', 'static', '_headers'), join(out, '_headers'));
+// The new Super Admin (built from Staydex admin-desktop, the same screens as the Windows app): /super-admin/
+const sa = join(here, '..', 'static', 'super-admin');
+if(existsSync(sa)){
+  const copyDir = (from, to) => { mkdirSync(to, { recursive: true }); for(const f of readdirSync(from, { withFileTypes: true })) f.isDirectory() ? copyDir(join(from, f.name), join(to, f.name)) : copyFileSync(join(from, f.name), join(to, f.name)); };
+  copyDir(sa, join(out, 'super-admin'));
+}
 console.log('Copied ' + FILES.length + ' app files + admin.html to cloud/public');
