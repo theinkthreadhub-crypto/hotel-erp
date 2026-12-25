@@ -1289,6 +1289,8 @@ export class SetuHotel extends DurableObject {
   // Server-owned parts of the data: config, license keys, modules that are switched off.
   // Async (signing), so callers check the version AFTER this and then write synchronously.
   async prepare(d){
+    // a hotel whose saved data is empty (null) — e.g. a HoReCa One shop that only uses the relay — has nothing to prepare
+    if(!d || typeof d !== 'object') return false;
     let changed = false;
     const a = this.account;
     d.subscription = d.subscription && typeof d.subscription === 'object' ? d.subscription : {};
@@ -1794,7 +1796,9 @@ export class SetuHotel extends DurableObject {
   // Re-save the current data so devices pick up new config / keys
   async refresh(){
     if(!this.meta.version) return;
-    const d = JSON.parse(this.data());
+    let d = null;
+    try{ d = JSON.parse(this.data()); }catch(e){}
+    if(!d || typeof d !== 'object') return;
     if(await this.prepare(d)) this.commit(d);
   }
 
@@ -1857,7 +1861,7 @@ export class SetuHotel extends DurableObject {
     this.saveAccount();
     this.ctx.waitUntil(regCall(this.env, '/payment', { id: paymentId, code: a.code, plan: planId, amount: amount || 0 }).catch(() => {}));
     if(key && this.meta.version){
-      const d = JSON.parse(this.data());
+      const d = JSON.parse(this.data()) || {};
       d.subscription = d.subscription || {};
       d.subscription.cloudKeys = [...(d.subscription.cloudKeys || []), key];
       await this.prepare(d);
@@ -1966,8 +1970,8 @@ export class SetuHotel extends DurableObject {
     this.kvDel('app_owner');   // phones signed in with the old password sign in again
     if(mustChange) a.mustChange = true; else delete a.mustChange;
     if(this.meta.version){
-      const d = JSON.parse(this.data());
-      const old = JSON.parse(this.data());
+      const d = JSON.parse(this.data()) || {};
+      const old = JSON.parse(this.data()) || {};
       d.auth = { ...(d.auth && typeof d.auth === 'object' ? d.auth : {}), password: pw };
       d.settings = { ...(d.settings || {}), adminPin: pw };
       await SEC.absorbSecrets(d, old, true);      // stored as salted hashes only
@@ -2054,7 +2058,7 @@ export class SetuHotel extends DurableObject {
       const k = String(b.pushKey).toUpperCase().replace(/\s/g, '');
       if(!/^SETU-[A-Z2-7]{8}(-[A-Z2-7]{1,8}){14,}$/.test(k)) throw new Error('This is not a Setu activation key');
       if(this.meta.version){
-        const d = JSON.parse(this.data());
+        const d = JSON.parse(this.data()) || {};
         d.subscription = d.subscription && typeof d.subscription === 'object' ? d.subscription : {};
         d.subscription.cloudKeys = [...new Set([...(d.subscription.cloudKeys || []), k])];
         await this.prepare(d);
