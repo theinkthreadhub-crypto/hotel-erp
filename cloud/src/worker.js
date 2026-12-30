@@ -338,6 +338,29 @@ async function makePlanKey(pem, business, edition, features, until){
   const all = new Uint8Array(77); all.set(payload); all.set(sig, 13);
   return 'SETU-' + b32encode(all).match(/.{1,8}/g).join('-');
 }
+// Short plan code (12 letters/digits, e.g. 7K4M-Q2XP-9WRT) for reading out on the phone; checked by HoReCa One
+// (src-tauri/src/licence.rs verify_short). 60 bits: features(15) business type(2) last day(12, 0 = lifetime) and a
+// 31-bit check over those + the owner's mobile. SHORT_PEPPER must match licence.rs; never change it.
+const SHORT_PEPPER = 'a2737c77a73e32e8f7b06eebce476d1f';
+const SHORT_ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+async function makeShortCode(business, edition, features, until){
+  const id = String(business || '').replace(/\D/g, '').slice(-10);
+  const ed = PLAN_EDITIONS.indexOf(edition);
+  let mask = 0;
+  for(const f of features){ const i = PLAN_FEATURES.findIndex(x => x[0] === f); if(i >= 0 && i < 15) mask |= 1 << i; }
+  const last = until ? Math.floor((until + 330 * 60000 - LIC_EPOCH) / DAY) : 0;
+  if(id.length !== 10 || ed < 1 || last > 4095) return '';
+  const p = ((mask & 0x7fff) << 14 | (ed & 3) << 12 | last) >>> 0;
+  const inner = new Uint8Array(await crypto.subtle.digest('SHA-256', enc('SETU-SHORT-1|' + SHORT_PEPPER)));
+  const tail = enc('|' + id + '|');
+  const pb = new Uint8Array([p >>> 24, (p >>> 16) & 255, (p >>> 8) & 255, p & 255]);
+  const all = new Uint8Array(inner.length + tail.length + 4); all.set(inner); all.set(tail, inner.length); all.set(pb, inner.length + tail.length);
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', all));
+  const mac = (((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]) >>> 0) >>> 1;
+  let n = (BigInt(p) << 31n) | BigInt(mac), s = '';
+  for(let i = 0; i < 12; i++){ s = SHORT_ABC[Number(n & 31n)] + s; n >>= 5n; }
+  return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
+}
 const pemBytes = pem => Uint8Array.from(atob(String(pem).replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
 
 // Keygen in Super Admin: the LICENSE_PRIVATE_KEY secret, or the key file the vendor pasted once (Super Admin -> Keygen)
@@ -2050,7 +2073,7 @@ export class SetuHotel extends DurableObject {
     if(b.planKey){
       const k = String(b.planKey.key || '').toUpperCase().replace(/\s/g, '');
       if(!/^SETU-[A-Z2-7]{8}(-[A-Z2-7]{1,8}){14,}$/.test(k)) throw new Error('This is not a plan key');
-      a.planKey = { key: k, edition: str(b.planKey.edition, 20), features: (Array.isArray(b.planKey.features) ? b.planKey.features : []).map(f => str(f, 20)).slice(0, 16), business: str(b.planKey.business, 10), until: +b.planKey.until || null, at: Date.now() };
+      a.planKey = { key: k, short: str(b.planKey.short, 20), edition: str(b.planKey.edition, 20), features: (Array.isArray(b.planKey.features) ? b.planKey.features : []).map(f => str(f, 20)).slice(0, 16), business: str(b.planKey.business, 10), until: +b.planKey.until || null, at: Date.now() };
       notes.push('plan key');
     }
     // Activation key made with Keygen: the counter PC picks it up on its next sync and activates itself
@@ -5956,12 +5979,13 @@ async function admin(request, env, path){
     if(!body.lifetime && !until) return json(400, { error: 'Choose how long the plan runs (days or lifetime)' });
     let key;
     try { key = await makePlanKey(lp.pem, body.business, String(body.edition), features, until); } catch(e){ return json(400, { error: e.message }); }
-    const r = await hotelCall(code, '/internal/admin', { planKey: { key, edition: String(body.edition), features, business: String(body.business).replace(/\D/g, '').slice(-10), until } });
+    const short = await makeShortCode(body.business, String(body.edition), features, until);
+    const r = await hotelCall(code, '/internal/admin', { planKey: { key, short, edition: String(body.edition), features, business: String(body.business).replace(/\D/g, '').slice(-10), until } });
     if(!r.ok) return json(400, { error: (await r.json().catch(() => ({}))).error || 'Could not save it for this hotel' });
     // the plan end shows as the client's licence in Super Admin (lists, renewals due, dashboard)
     await regCall(env, '/update', { code, lic: licText(!until, until || 0) });
     await log('Plan key', code, `${body.edition} · ${features.length ? features.join(', ') : 'basic only'} · ${until ? 'till ' + new Date(until).toISOString().slice(0, 10) : 'lifetime'}`);
-    return json(200, { key, sent: true });
+    return json(200, { key, short, sent: true });
   }
   if(path === '/api/admin/keygen'){
     if(body.setKey !== undefined){
